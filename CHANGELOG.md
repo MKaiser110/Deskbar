@@ -34,6 +34,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Give the compact Island enough height for its 36-DIP buttons instead of clipping them.
 - Report rejected media commands and avoid showing stale metadata after an overlapping session refresh.
 - Show CPU usage as pending until two valid samples are available rather than reporting a fabricated initial 0%.
 - Keep the Island open while moving from its header into the expanded controls, and keep Shelf available when the pointer leaves it.

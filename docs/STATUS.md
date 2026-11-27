@@ -14,6 +14,7 @@
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Open top-level window enumeration and activation from the Dock.
 - GPU-backed opacity transition for Island expansion/collapse.
+- The compact Island uses a 62-DIP window for its 36-DIP header buttons; visible button height was verified at 96 DPI.
 - GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time and a completion sound. One-minute timers completed while the Island was collapsed and while a borderless fullscreen window suppressed it on one display; sleep/resume still needs validation.
@@ -44,6 +45,7 @@
 - Not yet release-tested; no performance benchmark series available.
 - Physical monitor hot-plug and DPI changes have not yet been validated.
 - Dock sizing and dialogs still need visual testing on high-DPI and mixed-DPI monitors.
+- Compact Island sizing has not been validated on high-DPI and mixed-DPI monitors.
 - Settings currently cover edge, monitor, size, theme, enabled widgets and optional autostart; further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification still needs testing with games, video players and multiple monitors.

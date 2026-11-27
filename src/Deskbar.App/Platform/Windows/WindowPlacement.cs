@@ -84,7 +84,7 @@ public static class WindowPlacement
         Place(
             window,
             DipToPixels(window, expanded ? 500 : 156),
-            DipToPixels(window, expanded ? 270 : 42),
+            DipToPixels(window, expanded ? 270 : 62),
             DipToPixels(window, 10),
             true,
             monitorDeviceName);

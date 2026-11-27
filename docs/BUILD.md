@@ -59,6 +59,14 @@ The interactive media test requires Firefox, an unlocked desktop and a Release x
 
 It verifies session metadata, previous/next, disabled unsupported commands, play/pause and normal shutdown. The temporary profile is removed afterwards; no existing browser profile is modified.
 
+The interactive compact-Island sizing test verifies both header buttons fit at the active window DPI:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\IslandSizingSmoke.ps1
+```
+
+It starts and closes its own Deskbar process; high-DPI and mixed-DPI monitors still require separate testing.
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:
