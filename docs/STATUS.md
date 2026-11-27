@@ -43,6 +43,7 @@
 
 - Visually validate fullscreen classification with games, video players and maximized windows.
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.
+- GitHub Actions runs for recent feature-branch pushes were still queued when checked on 2026-11-27; no successful clean-runner result has been confirmed.
 - Optimize and profile memory; current WinUI idle sample is over budget.
 - Sign and install the MSIX on a clean Windows 11 machine; implement externally managed release signing.
 - Validate real monitor hot-plug and DPI changes; add a broader widget registry.
