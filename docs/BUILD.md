@@ -33,7 +33,15 @@ The fullscreen smoke test temporarily opens its own maximized and borderless ful
 .\tests\Deskbar.IntegrationTests\FullscreenSmoke.ps1
 ```
 
-It verifies overlay visibility and restoration; games, video players and multi-monitor cases still need testing.
+It checks maximized/fullscreen visibility and restoration, including resizing a foreground window without changing focus. The resize extension has not yet been validated because its window could not obtain foreground on the shared desktop; games, video players and multi-monitor cases also still need testing.
+
+For a nonintrusive dispatcher-level test of location-event filtering and coalescing, with a foreground window available:
+
+```powershell
+dotnet run --project .\tests\Deskbar.IntegrationTests\FullscreenEventProbe\FullscreenEventProbe.csproj -c Release -p:Platform=x64
+```
+
+The probe does not move or activate other windows. It injects callback arguments directly and does not replace the interactive resize test.
 
 An interactive timer smoke test takes about 150 seconds and plays the Windows information sound twice:
 

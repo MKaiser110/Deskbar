@@ -17,7 +17,7 @@
 | Files | `FileOpenPicker`, `DataPackage`/`StorageItems`, `Launcher.LaunchFileAsync` / `LaunchFolderAsync`, ShellExecute | Shelf holds temporary references, not copies; folder drops and packaged behavior need validation. AirDrop has no direct Windows equivalent |
 | Sign-in startup | Per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` or packaged `Windows.ApplicationModel.StartupTask` | Opt-in only; Windows may block startup. MSIX startup requires signed-installation validation |
 | Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power and network-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |
-| Fullscreen | WinEvent hooks, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Maximized and borderless test windows validated on one display; games and multi-monitor still require testing |
+| Fullscreen | WinEvent hooks, one-shot dispatcher timer for foreground location-event coalescing, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Filter and coalescing verified by unit tests and dispatcher probe; resize regression, games and multi-monitor still require testing |
 | Running windows | `EnumWindows`, `GetWindowText`, process metadata, `ShowWindow`, `SetForegroundWindow` | Foreground activation remains subject to Windows foreground-lock policy |
 | Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |
 | Notifications | `AppNotificationManager` | Receiving other apps' notifications requires user consent and platform support |

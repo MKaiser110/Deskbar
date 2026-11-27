@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 64 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 69 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -58,6 +58,7 @@
 - Settings currently cover edge, monitor, size, theme, enabled widgets and optional autostart; further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification still needs testing with games, video players and multiple monitors.
+- A new fullscreen resize regression could not run because its test window could not obtain foreground on the shared desktop; filtering and coalescing were verified by unit tests and a nonintrusive dispatcher probe, but actual resize behavior still needs interactive validation.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
 - A later countdown regression run passed the collapsed completion and peek checks but was interrupted during the fullscreen phase when another app took foreground; the earlier fullscreen countdown smoke test passed.
 - Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.

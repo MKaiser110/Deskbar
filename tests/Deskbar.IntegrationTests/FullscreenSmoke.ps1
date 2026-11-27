@@ -10,6 +10,7 @@ public static class DeskbarFullscreenTest {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint message, UIntPtr wparam, IntPtr lparam);
+    [DllImport("user32.dll", SetLastError=true)] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
 }
 '@
 
@@ -75,6 +76,32 @@ try {
         throw 'A fullscreen window did not hide both overlays.'
     }
     Write-Output 'PASS fullscreen window hides overlays'
+    if (-not [DeskbarFullscreenTest]::SetWindowPos($windowProcess.MainWindowHandle, [IntPtr]::Zero,
+            $bounds.X, $bounds.Y, $bounds.Width, $bounds.Height, 0x14) -or
+        -not [DeskbarFullscreenTest]::SetWindowPos($windowProcess.MainWindowHandle, [IntPtr]::Zero,
+            ($bounds.X + 50), ($bounds.Y + 50), 500, 300, 0x14)) {
+        throw 'Could not resize the fullscreen test window.'
+    }
+    Start-Sleep -Seconds 2
+    if ([DeskbarFullscreenTest]::GetForegroundWindow() -ne $windowProcess.MainWindowHandle) {
+        throw 'Test window lost foreground during resize.'
+    }
+    if (-not [DeskbarFullscreenTest]::IsWindowVisible($dock) -or -not [DeskbarFullscreenTest]::IsWindowVisible($island)) {
+        throw 'Overlays did not return after foreground window resize.'
+    }
+    Write-Output 'PASS foreground resize restores overlays without foreground change'
+    if (-not [DeskbarFullscreenTest]::SetWindowPos($windowProcess.MainWindowHandle, [IntPtr]::Zero,
+            $bounds.X, $bounds.Y, $bounds.Width, $bounds.Height, 0x14)) {
+        throw 'Could not restore the fullscreen test window.'
+    }
+    Start-Sleep -Seconds 2
+    if ([DeskbarFullscreenTest]::GetForegroundWindow() -ne $windowProcess.MainWindowHandle) {
+        throw 'Test window lost foreground while restoring fullscreen.'
+    }
+    if ([DeskbarFullscreenTest]::IsWindowVisible($dock) -or [DeskbarFullscreenTest]::IsWindowVisible($island)) {
+        throw 'Overlays did not hide after the foreground window returned to fullscreen.'
+    }
+    Write-Output 'PASS foreground resize hides overlays without foreground change'
     Close-TestWindow $windowProcess
     $windowProcess = $null
     Start-Sleep -Seconds 3

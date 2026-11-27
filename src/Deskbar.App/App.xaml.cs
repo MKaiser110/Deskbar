@@ -82,7 +82,7 @@ public partial class App : Application
         StartAudioVolume();
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
-        _fullscreenMonitor = new FullscreenMonitor();
+        _fullscreenMonitor = new FullscreenMonitor(_dockWindow.DispatcherQueue);
         _fullscreenMonitor.FullscreenChanged += OnFullscreenChanged;
         _fullscreenMonitor.RefreshState(force: true);
     }

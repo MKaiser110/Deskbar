@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Deskbar.Diagnostics;
+using Microsoft.UI.Dispatching;
 
 namespace Deskbar.Platform.Windows;
 
@@ -17,15 +18,19 @@ public sealed class FullscreenMonitor : IDisposable
     private readonly WinEventProc _callback;
     private readonly nint _foregroundHook;
     private readonly nint _locationHook;
-    private long _lastLocationCheck;
+    private readonly DispatcherQueueTimer _locationTimer;
     private nint _lastMonitor;
     private bool? _lastFullscreen;
     private int _disposed;
 
     public event Action<nint, bool>? FullscreenChanged;
 
-    public FullscreenMonitor()
+    public FullscreenMonitor(DispatcherQueue dispatcher)
     {
+        _locationTimer = dispatcher.CreateTimer();
+        _locationTimer.Interval = TimeSpan.FromMilliseconds(60);
+        _locationTimer.IsRepeating = false;
+        _locationTimer.Tick += OnLocationTimerTick;
         _callback = OnWinEvent;
         _foregroundHook = SetWinEventHook(
             EventSystemForeground,
@@ -73,20 +78,42 @@ public sealed class FullscreenMonitor : IDisposable
 
         if (eventType == EventObjectLocationChange)
         {
-            if (objectId != ObjIdWindow || childId != 0)
+            if (!IsForegroundLocationEvent(eventWindow, GetForegroundWindow(), objectId, childId))
             {
                 return;
             }
 
-            var now = Environment.TickCount64;
-            if (now - Interlocked.Read(ref _lastLocationCheck) < 60)
+            try
             {
-                return;
+                if (!_locationTimer.IsRunning)
+                {
+                    _locationTimer.Start();
+                }
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not schedule fullscreen detection.", exception);
             }
 
-            Interlocked.Exchange(ref _lastLocationCheck, now);
+            return;
         }
 
+        RefreshAndLogErrors();
+    }
+
+    internal static bool IsForegroundLocationEvent(nint eventWindow, nint foreground, int objectId, int childId) =>
+        eventWindow != nint.Zero && eventWindow == foreground && objectId == ObjIdWindow && childId == 0;
+
+    private void OnLocationTimerTick(DispatcherQueueTimer sender, object args)
+    {
+        if (Volatile.Read(ref _disposed) == 0)
+        {
+            RefreshAndLogErrors();
+        }
+    }
+
+    private void RefreshAndLogErrors()
+    {
         try
         {
             RefreshState();
@@ -181,6 +208,8 @@ public sealed class FullscreenMonitor : IDisposable
             return;
         }
 
+        _locationTimer.Stop();
+        _locationTimer.Tick -= OnLocationTimerTick;
         UnhookWinEvent(_foregroundHook);
         UnhookWinEvent(_locationHook);
         GC.KeepAlive(_callback);
