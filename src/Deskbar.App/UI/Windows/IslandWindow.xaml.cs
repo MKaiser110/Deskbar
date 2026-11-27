@@ -14,6 +14,7 @@ using System.Runtime.InteropServices;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.UI.ViewManagement;
 using WinRT.Interop;
 
 namespace Deskbar;
@@ -25,6 +26,7 @@ public sealed partial class IslandWindow : Window
     private readonly SystemMetricsService _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly UISettings _uiSettings = new();
     private readonly ObservableCollection<IStorageItem> _shelfItems = [];
     private long? _timerStartedAt;
     private TimeSpan _timerDuration;
@@ -163,25 +165,34 @@ public sealed partial class IslandWindow : Window
         _expanded = expanded;
         var transitionVersion = ++_panelTransitionVersion;
         var visual = ElementCompositionPreview.GetElementVisual(ExpandedPanel);
-        var animation = visual.Compositor.CreateScalarKeyFrameAnimation();
-        animation.Duration = TimeSpan.FromMilliseconds(180);
-        var easing = visual.Compositor.CreateCubicBezierEasingFunction(
-            new Vector2(0.2f, 0f),
-            new Vector2(0f, 1f));
-        animation.InsertKeyFrame(1f, expanded ? 1f : 0f, easing);
-
-        if (expanded)
+        if (!_uiSettings.AnimationsEnabled)
         {
-            ExpandedPanel.Visibility = Visibility.Visible;
-            visual.Opacity = 0;
+            visual.StopAnimation(nameof(visual.Opacity));
+            visual.Opacity = expanded ? 1 : 0;
+            ExpandedPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         }
         else
         {
-            visual.Opacity = 1;
-            _ = CollapsePanelAfterFadeAsync(transitionVersion);
-        }
+            var animation = visual.Compositor.CreateScalarKeyFrameAnimation();
+            animation.Duration = TimeSpan.FromMilliseconds(180);
+            var easing = visual.Compositor.CreateCubicBezierEasingFunction(
+                new Vector2(0.2f, 0f),
+                new Vector2(0f, 1f));
+            animation.InsertKeyFrame(1f, expanded ? 1f : 0f, easing);
 
-        visual.StartAnimation(nameof(visual.Opacity), animation);
+            if (expanded)
+            {
+                ExpandedPanel.Visibility = Visibility.Visible;
+                visual.Opacity = 0;
+            }
+            else
+            {
+                visual.Opacity = 1;
+                _ = CollapsePanelAfterFadeAsync(transitionVersion);
+            }
+
+            visual.StartAnimation(nameof(visual.Opacity), animation);
+        }
         WindowPlacement.PlaceIslandExpanded(this, expanded, _monitorDeviceName);
         UpdateTimerLoop();
     }

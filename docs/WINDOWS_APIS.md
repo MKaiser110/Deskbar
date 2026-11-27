@@ -3,7 +3,7 @@
 | Capability | Current or planned Windows API | Limitation |
 |---|---|---|
 | Overlay window | WinUI `AppWindow`, `SetWindowPos` with `SWP_FRAMECHANGED`, window style interop, WinUI `MicaBackdrop` | Recalculates the client area after removing the frame; topmost behavior must be tested with exclusive/fullscreen apps |
-| Island animation | WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms; full window resize is still immediate |
+| Island animation | `UISettings.AnimationsEnabled`, WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms when Windows animations are enabled; disabled behavior needs interactive validation; full window resize is immediate |
 | DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `SetWindowSubclass` | User can select a display; real hot-plug and DPI changes still need validation |
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Taskbar settings | `Windows.System.Launcher.LaunchUriAsync` with `ms-settings:taskbar` | Opens Windows Settings; Deskbar does not change auto-hide or restart Explorer |

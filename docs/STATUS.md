@@ -14,6 +14,7 @@
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Open top-level window enumeration and activation from the Dock.
 - GPU-backed opacity transition for Island expansion/collapse.
+- Island expansion and collapse check the Windows animation setting; the animations-enabled path was smoke-tested, while the disabled path still needs interactive validation.
 - The compact Island uses a 62-DIP window for its 36-DIP header buttons; visible button height was verified at 96 DPI.
 - GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
