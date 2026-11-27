@@ -16,7 +16,7 @@
 - GPU-backed opacity transition for Island expansion/collapse.
 - GSMTC media controls, timer and basic CPU/RAM view.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
-- The timer uses monotonic elapsed time and a completion sound. A one-minute timer completed while the Island was collapsed; actual fullscreen suppression and sleep/resume still need validation.
+- The timer uses monotonic elapsed time and a completion sound. One-minute timers completed while the Island was collapsed and while a borderless fullscreen window suppressed it on one display; sleep/resume still needs validation.
 - Configurable clock, CPU, RAM, media and optional battery dock tiles with a picker.
 - Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
 - Single-instance mutex/pipe implementation and persistence tests.

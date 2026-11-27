@@ -35,13 +35,13 @@ The fullscreen smoke test temporarily opens its own maximized and borderless ful
 
 It verifies overlay visibility and restoration; games, video players and multi-monitor cases still need testing.
 
-An interactive timer smoke test takes about 75 seconds and plays the Windows information sound:
+An interactive timer smoke test takes about 150 seconds and plays the Windows information sound twice:
 
 ```powershell
 .\tests\Deskbar.IntegrationTests\CountdownSmoke.ps1
 ```
 
-It starts and closes its own Deskbar process and verifies long-duration display and completion while the Island is collapsed. Fullscreen suppression and sleep/resume require separate validation.
+It starts and closes its own Deskbar process and verifies long-duration display and completion while the Island is collapsed and while a borderless fullscreen test window suppresses it. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
 
 The power-status smoke test checks the actual Windows reading, CPU sampling, picker availability and a synthetic power message without changing power settings:
 

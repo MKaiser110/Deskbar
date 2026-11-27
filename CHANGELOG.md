@@ -29,6 +29,7 @@ All notable changes to Deskbar are documented here.
 
 ### Changed
 - Add an interactive fullscreen smoke test covering maximized, borderless fullscreen and restoration behavior.
+- Extend the interactive countdown smoke test to cover expiry during fullscreen suppression and overlay restoration.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
