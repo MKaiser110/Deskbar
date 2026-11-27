@@ -16,4 +16,6 @@ Current keys:
 
 Dock edge, monitor, size and theme are editable through the Settings dialog. Monitor selection applies to both the Dock and Island without changing the Island's expanded state. Widgets are toggled and reordered with the Dock's **Widgets** picker. Select a row and use the up/down buttons; changes take effect only after saving.
 
+The optional **Deskbar bei der Anmeldung starten** setting is stored by Windows rather than in JSON. Unpackaged builds register the current `Deskbar.exe` in the current user's `Software\Microsoft\Windows\CurrentVersion\Run` key as `MKaiser110.Deskbar`. The checkbox reflects registration, not whether Windows Startup settings or policies subsequently block it. Moving the executable requires enabling startup again from the new location; enabling from a different installation explicitly replaces the existing Deskbar entry. MSIX uses the `DeskbarStartup` startup task, initially disabled; Windows can prevent or override its activation. Signed MSIX installation and startup remain untested.
+
 Secrets and access tokens must never be written to this JSON file. Use DPAPI or a platform token store when online providers are added.

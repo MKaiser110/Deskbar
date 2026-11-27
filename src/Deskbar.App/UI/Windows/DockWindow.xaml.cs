@@ -21,6 +21,7 @@ public sealed partial class DockWindow : Window
     private readonly MediaSessionService _media;
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
+    private readonly StartupService _startup = new();
     private readonly MenuFlyout _dockContextFlyout = new();
     private readonly MenuFlyoutItem _removePinnedItem = new() { Text = "App aus Dock entfernen" };
     private readonly MenuFlyoutSeparator _pinnedSeparator = new();
@@ -493,6 +494,26 @@ public sealed partial class DockWindow : Window
             }
         };
 
+        StartupStatus? startupStatus = null;
+        string startupDescription;
+        try
+        {
+            startupStatus = await _startup.GetStatusAsync();
+            startupDescription = StartupDescription(startupStatus.Value);
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not read the Windows startup setting.", exception);
+            startupDescription = "Autostart ist nicht verfügbar. Details stehen im Deskbar-Protokoll.";
+        }
+
+        var startupPicker = new CheckBox
+        {
+            Content = "Deskbar bei der Anmeldung starten",
+            IsChecked = startupStatus is StartupStatus.Enabled or StartupStatus.EnabledByPolicy,
+            IsEnabled = startupStatus is StartupStatus.Disabled or StartupStatus.Enabled or StartupStatus.OtherInstallation
+        };
+
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock { Text = "Position des Docks" });
         panel.Children.Add(edgePicker);
@@ -502,6 +523,12 @@ public sealed partial class DockWindow : Window
         panel.Children.Add(themePicker);
         panel.Children.Add(new TextBlock { Text = "Monitor" });
         panel.Children.Add(monitorPicker);
+        panel.Children.Add(startupPicker);
+        panel.Children.Add(new TextBlock
+        {
+            Text = startupDescription,
+            TextWrapping = TextWrapping.Wrap
+        });
         panel.Children.Add(new TextBlock
         {
             Text = "Die Windows-Taskleiste wird von Deskbar nicht verändert.",
@@ -524,11 +551,29 @@ public sealed partial class DockWindow : Window
             return;
         }
 
+        var oldEdge = _settings.Dock.Edge;
+        var oldSize = _settings.Dock.Size;
+        var oldTheme = _settings.Dock.Theme;
+        var oldMonitor = _settings.Dock.MonitorDeviceName;
         _settings.Dock.Edge = edge;
         _settings.Dock.Size = size;
         _settings.Dock.Theme = theme;
         _settings.Dock.MonitorDeviceName = (monitorPicker.SelectedItem as ComboBoxItem)?.Tag as string;
-        await _settingsStore.SaveAsync(_settings);
+        try
+        {
+            await _settingsStore.SaveAsync(_settings);
+        }
+        catch (Exception exception)
+        {
+            _settings.Dock.Edge = oldEdge;
+            _settings.Dock.Size = oldSize;
+            _settings.Dock.Theme = oldTheme;
+            _settings.Dock.MonitorDeviceName = oldMonitor;
+            FileLog.Write("ERROR", "Could not save Dock settings.", exception);
+            await ShowErrorAsync($"Deskbar konnte die Einstellungen nicht speichern.\n{exception.Message}");
+            return;
+        }
+
         ApplyAppearance();
         LoadPinnedApps();
         WindowPlacement.PlaceDock(this, edge, _settings.Dock.MonitorDeviceName);
@@ -536,7 +581,36 @@ public sealed partial class DockWindow : Window
         {
             _island.SetMonitor(_settings.Dock.MonitorDeviceName);
         }
+
+        var wasEnabled = startupStatus is StartupStatus.Enabled or StartupStatus.EnabledByPolicy;
+        var enableStartup = startupPicker.IsChecked == true;
+        if (startupPicker.IsEnabled && startupStatus is { } initialStatus && enableStartup != wasEnabled)
+        {
+            try
+            {
+                var result = await _startup.SetEnabledAsync(enableStartup, initialStatus);
+                var isEnabled = result is StartupStatus.Enabled or StartupStatus.EnabledByPolicy;
+                if (isEnabled != enableStartup)
+                {
+                    await ShowErrorAsync($"Die Dock-Einstellungen wurden gespeichert, aber der Autostart wurde nicht geändert. {StartupDescription(result)}");
+                }
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not change the Windows startup setting.", exception);
+                await ShowErrorAsync($"Die Dock-Einstellungen wurden gespeichert, aber der Autostart konnte nicht geändert werden.\n{exception.Message}");
+            }
+        }
     }
+
+    private static string StartupDescription(StartupStatus status) => status switch
+    {
+        StartupStatus.OtherInstallation => "Der Autostart verweist auf eine andere Deskbar-Installation. Aktivieren ersetzt diesen Eintrag.",
+        StartupStatus.DisabledByUser => "Autostart wurde in Windows deaktiviert. Zum Aktivieren die Windows-Autostarteinstellungen verwenden.",
+        StartupStatus.DisabledByPolicy => "Autostart ist durch Windows oder eine Richtlinie deaktiviert.",
+        StartupStatus.EnabledByPolicy => "Autostart ist durch eine Windows-Richtlinie aktiviert.",
+        _ => "Windows kann den Autostart in den Systemeinstellungen oder durch Richtlinien deaktivieren."
+    };
 
     private async void Widgets_Click(object sender, RoutedEventArgs args)
     {

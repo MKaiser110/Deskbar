@@ -12,8 +12,9 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Fullscreen suppression (event-driven detector implemented; desktop validation pending)
 - 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
+- 🚧 Optional sign-in startup (unpackaged flow tested; signed MSIX startup validation pending)
 
-This is an early development build. The app builds and nine unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and eleven unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -44,7 +45,7 @@ The package is written under `artifacts\msix`. Its four-part package version is 
 
 ## Use
 
-Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it and select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, select a row and use **Nach oben** or **Nach unten** to reorder widgets; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size and theme can also be changed in Settings; the selected monitor also applies to the Island. Use **×** to exit.
+Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it and select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, select a row and use **Nach oben** or **Nach unten** to reorder widgets; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme and optional sign-in startup can be changed in Settings; the selected monitor also applies to the Island. Use **×** to exit.
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, configure taskbar auto-hide in Windows Settings.
 
@@ -56,7 +57,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 
 - Current UI is an early functional shell, not feature parity with Lumabar or Atoll.
 - Fullscreen classification is implemented but not yet interactively validated.
-- The widget picker currently exposes only clock, CPU, RAM and media; notifications, calendar integrations, drag-and-drop ordering and autostart are not implemented.
+- The widget picker currently exposes only clock, CPU, RAM and media; notifications, calendar integrations and drag-and-drop ordering are not implemented.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.
 - MSIX creation is configured, but signed installation, certificate management and release automation are pending.

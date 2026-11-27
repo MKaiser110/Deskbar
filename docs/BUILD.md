@@ -20,7 +20,7 @@ The development run is unpackaged. Unsigned MSIX generation is available through
 
 ## Unsigned x64 MSIX
 
-The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version and required resources:
+The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:
 
 ```powershell
 .\scripts\package-msix.ps1

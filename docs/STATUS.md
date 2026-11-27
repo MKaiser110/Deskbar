@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; nine unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; eleven unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -16,6 +16,7 @@
 - GSMTC media controls, timer and basic CPU/RAM view.
 - Configurable clock, CPU, RAM and media dock tiles with a picker.
 - Single-instance mutex/pipe implementation and persistence tests.
+- Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
 - Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
@@ -38,6 +39,6 @@
 - Not yet release-tested; no performance benchmark series available.
 - Monitor hot-plug and DPI changes are not yet observed after startup.
 - Dock sizing and dialogs still need visual testing on high-DPI and mixed-DPI monitors.
-- Settings currently cover edge, monitor, size, theme and enabled widgets; autostart and further preferences are not implemented.
+- Settings currently cover edge, monitor, size, theme, enabled widgets and optional autostart; further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification is implemented but not yet interactively validated.

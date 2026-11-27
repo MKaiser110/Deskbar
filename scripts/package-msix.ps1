@@ -121,6 +121,11 @@ $verifiedIdentity = $verifiedManifest.SelectSingleNode("/*[local-name()='Package
 if ($null -eq $verifiedIdentity -or $verifiedIdentity.GetAttribute('Version') -ne $packageVersion) {
     throw "Packaged MSIX did not preserve expected version $packageVersion."
 }
+$startupTask = $verifiedManifest.SelectSingleNode(
+    "//*[local-name()='Extension' and @Category='windows.startupTask']/*[local-name()='StartupTask' and @TaskId='DeskbarStartup']")
+if ($null -eq $startupTask -or $startupTask.GetAttribute('Enabled') -ne 'false') {
+    throw 'Packaged MSIX must contain the Deskbar startup task, disabled by default.'
+}
 if (-not (Test-Path -LiteralPath (Join-Path $verificationDirectory 'resources.pri'))) {
     throw 'Packaged MSIX is missing resources.pri.'
 }

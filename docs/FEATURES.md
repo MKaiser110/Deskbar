@@ -9,6 +9,7 @@
 | Pinned apps | Add executable/shortcut, launch it and remove it via context menu | In progress | 0.1.0 |
 | Running windows | Enumerate visible top-level windows and request activation | In progress | 0.1.0 |
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
+| Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
 | Widget picker | Enable/disable and reorder clock, CPU, RAM and GSMTC media tiles using up/down controls | In progress | 0.1.0 |
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition | In progress | 0.1.0 |

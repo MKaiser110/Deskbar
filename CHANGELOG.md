@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Opt-in Windows sign-in startup: a per-user Run entry for unpackaged builds and a disabled-by-default MSIX startup task.
 - Right-click removal of pinned apps, with confirmation and without uninstalling the app.
 - Widget ordering through selection and up/down controls in the widget picker, persisted across restarts.
 - Initial WinUI 3 and .NET 10 x64 application shell.
