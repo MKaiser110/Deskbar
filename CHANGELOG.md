@@ -18,12 +18,13 @@ All notable changes to Deskbar are documented here.
 - Single-instance activation pipe and settings validation tests.
 - Initial build and architecture documentation.
 - Unsigned x64 MSIX packaging with versioned manifest and CI artifact upload.
+- Right-click Dock context menu for widget customization and Settings.
 
 ### Changed
 - None.
 
 ### Fixed
-- None.
+- Scale Dock and Island window sizes from DIPs to physical pixels to prevent clipping on high-DPI displays.
 
 ### Removed
 - None.

@@ -16,7 +16,7 @@ dotnet test .\Deskbar.sln -c Debug -p:Platform=x64
 dotnet run --project .\src\Deskbar.App\Deskbar.App.csproj -c Debug -p:Platform=x64
 ```
 
-The first iteration is unpackaged. MSIX generation, installation, signing and clean-machine verification are not implemented yet. NuGet packages are centrally pinned and `RestorePackagesWithLockFile` generates package lockfiles during restore.
+The development run is unpackaged. Unsigned MSIX generation is available through the script below; signing and clean-machine installation verification are still pending. NuGet packages are centrally pinned and `RestorePackagesWithLockFile` generates package lockfiles during restore.
 
 ## Unsigned x64 MSIX
 

@@ -5,6 +5,7 @@
 | Overlay window | WinUI `AppWindow`, `SetWindowPos`, window style interop, WinUI `MicaBackdrop` | Topmost behavior must be tested with exclusive/fullscreen apps |
 | Island animation | WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms; full window resize is still immediate |
 | DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW` | User can select a display; hot-plug/DPI change handling pending |
+| Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Media | GSMTC session manager/session | Player must expose GSMTC controls and metadata |
 | CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |

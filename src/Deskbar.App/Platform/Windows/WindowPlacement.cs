@@ -74,14 +74,20 @@ public static class WindowPlacement
             window,
             currentSize.Width,
             currentSize.Height,
-            edge == "top" ? 16 : 0,
+            edge == "top" ? DipToPixels(window, 16) : 0,
             edge == "top",
             monitorDeviceName);
     }
 
     public static void PlaceIsland(Window window, bool expanded, string? monitorDeviceName = null)
     {
-        Place(window, expanded ? 500 : 156, expanded ? 270 : 42, 10, true, monitorDeviceName);
+        Place(
+            window,
+            DipToPixels(window, expanded ? 500 : 156),
+            DipToPixels(window, expanded ? 270 : 42),
+            DipToPixels(window, 10),
+            true,
+            monitorDeviceName);
     }
 
     public static void PlaceIslandExpanded(Window window, bool expanded, string? monitorDeviceName = null)
@@ -91,7 +97,20 @@ public static class WindowPlacement
 
     public static void Resize(Window window, int width, int height)
     {
-        GetAppWindow(window).Resize(new SizeInt32(width, height));
+        GetAppWindow(window).Resize(new SizeInt32(
+            DipToPixels(window, width),
+            DipToPixels(window, height)));
+    }
+
+    private static int DipToPixels(Window window, int value)
+    {
+        var dpi = GetDpiForWindow(WindowNative.GetWindowHandle(window));
+        if (dpi == 0)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not read the window DPI.");
+        }
+
+        return checked((int)Math.Round(value * (double)dpi / 96, MidpointRounding.AwayFromZero));
     }
 
     public static void SetVisible(Window window, bool visible)
@@ -186,4 +205,7 @@ public static class WindowPlacement
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern nint MonitorFromWindow(nint hwnd, uint flags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetDpiForWindow(nint hwnd);
 }

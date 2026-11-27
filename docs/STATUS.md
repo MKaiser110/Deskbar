@@ -17,6 +17,7 @@
 - Single-instance mutex/pipe implementation and persistence tests.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
+- Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
 
 ## Open
 
