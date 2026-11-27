@@ -8,7 +8,7 @@
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Taskbar settings | `Windows.System.Launcher.LaunchUriAsync` with `ms-settings:taskbar` | Opens Windows Settings; Deskbar does not change auto-hide or restart Explorer |
 | Media | `GlobalSystemMediaTransportControlsSessionManager`, session playback controls, `TryTogglePlayPauseAsync`, `TryPlayAsync`, `TryPauseAsync`, `TrySkipPreviousAsync`, `TrySkipNextAsync` | Player must expose GSMTC controls and metadata; unsupported actions are disabled and rejected commands are reported |
-| Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; no wake-from-sleep or timer toast |
+| Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; visual completion peek is deferred during fullscreen; no wake-from-sleep or timer toast |
 | CPU | `GetSystemTimes` | Two valid samples are needed; Stats samples while expanded and the Dock samples while its CPU widget is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
 | Battery | `GetSystemPowerStatus`, `WM_POWERBROADCAST` / `PBT_APMPOWERSTATUSCHANGE` | No battery and unknown readings are explicit; Windows may report percentage changes in increments rather than every percent; real hardware transitions unverified |

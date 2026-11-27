@@ -26,12 +26,15 @@ public sealed partial class IslandWindow : Window
     private readonly SystemMetricsService _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly DispatcherTimer _peekTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly UISettings _uiSettings = new();
     private readonly ObservableCollection<IStorageItem> _shelfItems = [];
     private long? _timerStartedAt;
     private TimeSpan _timerDuration;
     private bool _expanded;
     private bool _fullscreenSuppressed;
+    private bool _timerPeek;
+    private MediaSnapshot _mediaSnapshot = MediaSnapshot.Empty;
     private int _panelTransitionVersion;
 
     public IslandWindow(MediaSessionService media, string? monitorDeviceName)
@@ -43,6 +46,7 @@ public sealed partial class IslandWindow : Window
         _monitorDeviceName = monitorDeviceName;
         _timer.Tick += Timer_Tick;
         _hoverTimer.Tick += HoverTimer_Tick;
+        _peekTimer.Tick += PeekTimer_Tick;
         _media.SnapshotChanged += Media_SnapshotChanged;
         Activated += IslandWindow_Activated;
         Closed += IslandWindow_Closed;
@@ -59,8 +63,12 @@ public sealed partial class IslandWindow : Window
         {
             Debug.WriteLine($"Media session access is unavailable: {exception}");
             FileLog.Write("ERROR", "Media session access is unavailable.", exception);
-            MediaTitle.Text = "Medien nicht verfügbar";
-            MediaArtist.Text = "Windows Media Session nicht erreichbar";
+            _mediaSnapshot = MediaSnapshot.Empty with
+            {
+                Title = "Medien nicht verfügbar",
+                Artist = "Windows Media Session nicht erreichbar"
+            };
+            UpdateMediaText();
         }
     }
 
@@ -75,12 +83,23 @@ public sealed partial class IslandWindow : Window
     {
         _timer.Stop();
         _hoverTimer.Stop();
+        _peekTimer.Stop();
         _media.SnapshotChanged -= Media_SnapshotChanged;
     }
 
     public void SetFullscreenSuppressed(bool suppressed)
     {
+        var wasSuppressed = _fullscreenSuppressed;
         _fullscreenSuppressed = suppressed;
+        if (suppressed)
+        {
+            _peekTimer.Stop();
+        }
+        else if (wasSuppressed && _timerPeek)
+        {
+            _peekTimer.Start();
+        }
+
         UpdateTimerLoop();
     }
 
@@ -98,13 +117,39 @@ public sealed partial class IslandWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            MediaTitle.Text = string.IsNullOrWhiteSpace(snapshot.Title) ? "Nothing playing" : snapshot.Title;
-            MediaArtist.Text = snapshot.Artist;
+            _mediaSnapshot = snapshot;
+            UpdateMediaText();
             PlaybackButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
             PlaybackButton.IsEnabled = snapshot.CanTogglePlayback;
             PreviousTrackButton.IsEnabled = snapshot.CanSkipPrevious;
             NextTrackButton.IsEnabled = snapshot.CanSkipNext;
         });
+    }
+
+    private void UpdateMediaText()
+    {
+        MediaTitle.Text = _timerPeek
+            ? "Timer beendet"
+            : string.IsNullOrWhiteSpace(_mediaSnapshot.Title) ? "Nothing playing" : _mediaSnapshot.Title;
+        MediaArtist.Text = _timerPeek ? "Countdown" : _mediaSnapshot.Artist;
+    }
+
+    private void ShowTimerPeek()
+    {
+        _timerPeek = true;
+        UpdateMediaText();
+        _peekTimer.Stop();
+        if (!_fullscreenSuppressed)
+        {
+            _peekTimer.Start();
+        }
+    }
+
+    private void PeekTimer_Tick(object? sender, object args)
+    {
+        _peekTimer.Stop();
+        _timerPeek = false;
+        UpdateMediaText();
     }
 
     private async void Playback_Click(object sender, RoutedEventArgs args) =>
@@ -226,6 +271,9 @@ public sealed partial class IslandWindow : Window
             return;
         }
 
+        _peekTimer.Stop();
+        _timerPeek = false;
+        UpdateMediaText();
         _timerDuration = TimeSpan.FromMinutes(minutes);
         _timerStartedAt = Stopwatch.GetTimestamp();
         TimerButton.Content = "Timer stoppen";
@@ -243,6 +291,7 @@ public sealed partial class IslandWindow : Window
                 _timerStartedAt = null;
                 TimerButton.Content = "Timer starten";
                 IslandStatus.Text = "Timer beendet.";
+                ShowTimerPeek();
                 if (!MessageBeep(0x00000040))
                 {
                     FileLog.Write("ERROR", "Could not play the timer completion sound.");

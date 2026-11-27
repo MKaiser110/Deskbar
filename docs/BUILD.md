@@ -41,7 +41,7 @@ An interactive timer smoke test takes about 150 seconds and plays the Windows in
 .\tests\Deskbar.IntegrationTests\CountdownSmoke.ps1
 ```
 
-It starts and closes its own Deskbar process and verifies long-duration display and completion while the Island is collapsed and while a borderless fullscreen test window suppresses it. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
+It starts and closes its own Deskbar process and verifies long-duration display, the five-second completion peek while collapsed, and its deferral while a borderless fullscreen test window suppresses the Island. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
 
 The power-status smoke test checks the actual Windows reading, CPU sampling, picker availability and a synthetic power message without changing power settings:
 

@@ -28,13 +28,21 @@ try {
         [System.Windows.Automation.AutomationElement]::ProcessIdProperty, $process.Id)
 
     function Find-Control([string]$name, $type) {
-        $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
-        $control = @(foreach ($window in $windows) {
-            $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-            $all | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType -eq $type }
-        }) | Select-Object -First 1
-        if (-not $control) { throw "Control not found: $name" }
-        return $control
+        for ($attempt = 0; $attempt -lt 3; $attempt++) {
+            $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+            $control = @(foreach ($window in $windows) {
+                try {
+                    $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                    $all | Where-Object { $_.Current.Name -like $name -and $_.Current.ControlType -eq $type }
+                }
+                catch [System.Management.Automation.MethodInvocationException] {
+                    if ($_.Exception.InnerException -isnot [System.Windows.Automation.ElementNotAvailableException]) { throw }
+                }
+            }) | Select-Object -First 1
+            if ($control) { return $control }
+            Start-Sleep -Milliseconds 250
+        }
+        throw "Control not found: $name"
     }
 
     function Invoke-Button([string]$name) {
@@ -64,7 +72,18 @@ try {
     Invoke-Button 'Timer starten'
     $watch = [Diagnostics.Stopwatch]::StartNew()
     Invoke-Button $expand
-    Start-Sleep -Seconds 65
+    Start-Sleep -Seconds 62
+    [void](Find-Control 'Timer beendet' ([System.Windows.Automation.ControlType]::Text))
+    Write-Output 'PASS collapsed timer completion peek'
+    Start-Sleep -Seconds 5
+    $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
+    foreach ($window in $windows) {
+        $all = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        if (@($all | Where-Object { $_.Current.Name -eq 'Timer beendet' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text }).Count -ne 0) {
+            throw 'Timer completion peek did not disappear.'
+        }
+    }
+    Write-Output 'PASS timer completion peek expires'
     Invoke-Button $expand
     Start-Sleep -Seconds 1
     [void](Find-Control 'Timer beendet.' ([System.Windows.Automation.ControlType]::Text))
@@ -114,6 +133,8 @@ try {
     Start-Sleep -Seconds 3
     if (-not [DeskbarCountdownFullscreenTest]::IsWindowVisible($dockHandle) -or
         -not [DeskbarCountdownFullscreenTest]::IsWindowVisible($islandHandle)) { throw 'Overlays did not return after fullscreen.' }
+    [void](Find-Control 'Timer beendet' ([System.Windows.Automation.ControlType]::Text))
+    Write-Output 'PASS deferred fullscreen timer completion peek'
     [void](Find-Control 'Timer beendet.' ([System.Windows.Automation.ControlType]::Text))
     [void](Find-Control 'Timer starten' ([System.Windows.Automation.ControlType]::Button))
     Write-Output 'PASS fullscreen-suppressed countdown completed and overlays returned'
