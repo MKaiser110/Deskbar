@@ -24,6 +24,7 @@ public partial class App : Application
     private SystemEventListener? _islandSystemListener;
     private bool _displayRefreshPending;
     private bool _powerRefreshPending;
+    private bool _resumeRefreshPending;
     private int _networkRefreshPending;
     private bool _isShuttingDown;
 
@@ -77,6 +78,7 @@ public partial class App : Application
         _islandSystemListener.Changed += OnDisplayChanged;
         _dockSystemListener.PowerStatusChanged += OnPowerStatusChanged;
         _dockSystemListener.ClockChanged += OnClockChanged;
+        _dockSystemListener.Resumed += OnResumed;
         RefreshPowerStatus();
         StartNetworkStatus();
         StartAudioVolume();
@@ -195,6 +197,28 @@ public partial class App : Application
         if (!_isShuttingDown)
         {
             _dockWindow?.RefreshClock();
+        }
+    }
+
+    private void OnResumed()
+    {
+        if (_isShuttingDown || _resumeRefreshPending || _dockWindow is null)
+        {
+            return;
+        }
+
+        _resumeRefreshPending = true;
+        if (!_dockWindow.DispatcherQueue.TryEnqueue(() =>
+        {
+            _resumeRefreshPending = false;
+            if (!_isShuttingDown)
+            {
+                _islandWindow?.RefreshAfterResume();
+            }
+        }))
+        {
+            _resumeRefreshPending = false;
+            FileLog.Write("ERROR", "Could not dispatch resume handling.");
         }
     }
 

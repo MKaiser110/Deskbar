@@ -1,4 +1,5 @@
 using Deskbar.Core;
+using System.Diagnostics;
 using Xunit;
 
 namespace Deskbar.UnitTests;
@@ -29,5 +30,18 @@ public sealed class CountdownTimingTests
     {
         Assert.Equal(TimeSpan.FromSeconds(1), CountdownTiming.NextInterval(TimeSpan.FromMinutes(5), true, false));
         Assert.Equal(TimeSpan.FromSeconds(1), CountdownTiming.NextInterval(null, true, true));
+    }
+
+    [Fact]
+    public void DelayedResumeRecalculatesRemainingFromMonotonicElapsedTime()
+    {
+        var start = 10 * Stopwatch.Frequency;
+        var duration = TimeSpan.FromMinutes(1);
+
+        Assert.Equal(TimeSpan.FromSeconds(45),
+            CountdownTiming.Remaining(duration, start, start + 15 * Stopwatch.Frequency));
+        Assert.True(CountdownTiming.Remaining(duration, start, start + 90 * Stopwatch.Frequency) < TimeSpan.Zero);
+        Assert.Equal(TimeSpan.FromMilliseconds(1),
+            CountdownTiming.NextInterval(CountdownTiming.Remaining(duration, start, start + 90 * Stopwatch.Frequency), false, false));
     }
 }

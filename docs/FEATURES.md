@@ -18,7 +18,7 @@
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition; uses immediate transitions when Windows animations are disabled. Compact sizing smoke-tested at 96 DPI; animations-disabled behavior needs interactive validation | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session, play/pause and previous/next; unsupported commands disabled, tested with a local Firefox media session | In progress | 0.1.0 |
-| Timer | Monotonic local countdown with completion sound and five-second Island peek; fullscreen defers the peek until the overlay returns. Collapsed and borderless fullscreen expiry smoke-tested on one display; sleep/resume validation pending | In progress | 0.1.0 |
+| Timer | Monotonic local countdown with completion sound and five-second Island peek; fullscreen defers the peek until the overlay returns. Resume rechecks the countdown; synthetic messages and elapsed-time edge cases tested, physical sleep/resume pending | In progress | 0.1.0 |
 | Shelf | Temporary file/folder references with picker, open, remove and drag in/out; references are discarded on exit and originals are not deleted by Deskbar | In progress | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open; CPU displays a pending state until a valid interval is sampled | In progress | 0.1.0 |
 | Battery | Optional Dock widget and Island Stats status; event-driven charging/low-battery peeks, explicit no-battery/unknown states | In progress; physical power changes and visual peeks unverified | 0.1.0 |

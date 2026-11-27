@@ -117,6 +117,18 @@ public sealed partial class IslandWindow : Window
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
 
+    public void RefreshAfterResume()
+    {
+        if (_timerStartedAt is not null)
+        {
+            RefreshTimerAndStats();
+            if (_timerStartedAt is not null)
+            {
+                UpdateTimerLoop();
+            }
+        }
+    }
+
     public void SetNetworkStatus(string text) => NetworkText.Text = $"Netzwerk: {text}";
 
     public void SetVolumeStatus(AudioVolumeStatus? status, bool changed)
@@ -334,11 +346,13 @@ public sealed partial class IslandWindow : Window
         UpdateTimerLoop();
     }
 
-    private void Timer_Tick(object? sender, object args)
+    private void Timer_Tick(object? sender, object args) => RefreshTimerAndStats();
+
+    private void RefreshTimerAndStats()
     {
         if (_timerStartedAt is { } startedAt)
         {
-            var remaining = _timerDuration - Stopwatch.GetElapsedTime(startedAt);
+            var remaining = CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp());
             if (remaining <= TimeSpan.Zero)
             {
                 _timerStartedAt = null;
@@ -392,7 +406,7 @@ public sealed partial class IslandWindow : Window
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = _timerStartedAt is { } startedAt
-            ? $"Timer: {CountdownTiming.FormatRemaining(_timerDuration - Stopwatch.GetElapsedTime(startedAt))}"
+            ? $"Timer: {CountdownTiming.FormatRemaining(CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp()))}"
             : "Timer bereit";
         UpdateTimerLoop();
     }
@@ -550,7 +564,7 @@ public sealed partial class IslandWindow : Window
     {
         var visible = _expanded && !_fullscreenSuppressed;
         var remaining = _timerStartedAt is { } startedAt
-            ? _timerDuration - Stopwatch.GetElapsedTime(startedAt)
+            ? CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp())
             : (TimeSpan?)null;
         var interval = CountdownTiming.NextInterval(
             remaining,

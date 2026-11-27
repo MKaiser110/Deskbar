@@ -44,6 +44,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Recheck and reschedule a running countdown after Windows resume notifications.
 - Keep Dock controls accessible through horizontal scrolling when content exceeds the available width.
 - Give the compact Island enough height for its 36-DIP buttons instead of clipping them.
 - Report rejected media commands and avoid showing stale metadata after an overlapping session refresh.

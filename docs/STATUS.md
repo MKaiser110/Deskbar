@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 69 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 70 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -19,7 +19,7 @@
 - The compact Island uses a 62-DIP window for its 36-DIP header buttons; visible button height was verified at 96 DPI.
 - GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
-- The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. One-minute timers and peek visibility/expiry were tested collapsed and after a borderless fullscreen window on one display; sleep/resume still needs validation.
+- The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. Resume messages re-evaluate and reschedule a running timer; synthetic resume and elapsed-time edge cases were tested, but actual sleep/resume still needs validation. One-minute timers and peek visibility/expiry were previously tested collapsed and after a borderless fullscreen window on one display.
 - An idle measurement script is available; its short-run, early-exit and full ten-minute paths were tested. A single full run exceeded both CPU and private-memory budgets.
 - Configurable clock, CPU, RAM, media and optional battery/network Dock tiles with a picker.
 - Island Stats and the optional network widget use Windows connectivity status and change notifications. Current status and picker availability were smoke-tested; real network changes and packaged behavior remain unverified.

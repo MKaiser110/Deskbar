@@ -15,6 +15,8 @@ public sealed class SystemEventListener : IDisposable
     private const uint WmNcDestroy = 0x0082;
     private const uint WmPowerBroadcast = 0x0218;
     private const nuint PbtPowerStatusChange = 0x000A;
+    private const nuint PbtResumeSuspend = 0x0007;
+    private const nuint PbtResumeAutomatic = 0x0012;
     private const nuint SpiSetWorkArea = 0x002F;
     private readonly SubclassProc _callback;
     private nint _window;
@@ -22,6 +24,7 @@ public sealed class SystemEventListener : IDisposable
     public event Action? Changed;
     public event Action? PowerStatusChanged;
     public event Action? ClockChanged;
+    public event Action? Resumed;
 
     public SystemEventListener(Window window)
     {
@@ -61,6 +64,17 @@ public sealed class SystemEventListener : IDisposable
             catch (Exception exception)
             {
                 FileLog.Write("ERROR", "Could not schedule power status update.", exception);
+            }
+        }
+        else if (message == WmPowerBroadcast && wParam is PbtResumeSuspend or PbtResumeAutomatic)
+        {
+            try
+            {
+                Resumed?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not schedule resume handling.", exception);
             }
         }
 

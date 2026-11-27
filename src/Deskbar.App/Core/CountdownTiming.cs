@@ -1,7 +1,12 @@
+using System.Diagnostics;
+
 namespace Deskbar.Core;
 
 public static class CountdownTiming
 {
+    public static TimeSpan Remaining(TimeSpan duration, long startedAt, long timestamp) =>
+        duration - Stopwatch.GetElapsedTime(startedAt, timestamp);
+
     public static string FormatRemaining(TimeSpan remaining)
     {
         var seconds = (long)Math.Ceiling(Math.Max(0, remaining.TotalSeconds));

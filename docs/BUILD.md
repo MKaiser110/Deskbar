@@ -51,6 +51,14 @@ An interactive timer smoke test takes about 150 seconds and plays the Windows in
 
 It starts and closes its own Deskbar process and verifies long-duration display, the five-second completion peek while collapsed, and its deferral while a borderless fullscreen test window suppresses the Island. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
 
+A short resume-message smoke test starts a countdown and sends synthetic resume notifications to its own Deskbar window without putting the computer to sleep:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\ResumeSmoke.ps1
+```
+
+The test checks that the countdown remains active and updates after the messages. Actual sleep/resume and completion while asleep still require separate validation.
+
 The power-status smoke test checks actual Windows battery, network and default multimedia output volume readings, CPU sampling, picker availability and a synthetic power message without changing system settings:
 
 ```powershell
