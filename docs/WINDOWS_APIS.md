@@ -11,7 +11,7 @@
 | CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
 | Battery | `GetSystemPowerStatus`, power notifications | Not applicable on desktop systems without a battery |
-| Files | WinUI picker and ShellExecute | AirDrop has no direct Windows equivalent |
+| Files | `FileOpenPicker`, `DataPackage`/`StorageItems`, `Launcher.LaunchFileAsync` / `LaunchFolderAsync`, ShellExecute | Shelf holds temporary references, not copies; folder drops and packaged behavior need validation. AirDrop has no direct Windows equivalent |
 | Sign-in startup | Per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` or packaged `Windows.ApplicationModel.StartupTask` | Opt-in only; Windows may block startup. MSIX startup requires signed-installation validation |
 | Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC | CPU/RAM sampling is limited to enabled visible dock tiles |
 | Fullscreen | WinEvent hooks, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Must be visually validated against maximized and borderless applications |

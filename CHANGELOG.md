@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Temporary Island Shelf with file selection, file/folder drag-and-drop, opening and safe removal of references.
 - Event-driven overlay repositioning for display, work-area and DPI changes, including fullscreen-state refresh.
 - Widget-picker drag handles for reordering, with the destination shown while dragging; up/down controls remain available.
 - Opt-in Windows sign-in startup: a per-user Run entry for unpackaged builds and a disabled-by-default MSIX startup task.
@@ -29,6 +30,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Keep the Island open while moving from its header into the expanded controls, and keep Shelf available when the pointer leaves it.
 - Keep countdown timing independent of system clock adjustments, display durations longer than an hour correctly, and handle expiry while the Island is suppressed.
 - Scale the bottom Dock's edge offset with the window DPI.
 - Scale Dock and Island window sizes from DIPs to physical pixels to prevent clipping on high-DPI displays.

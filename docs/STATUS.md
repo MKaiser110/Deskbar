@@ -15,6 +15,7 @@
 - Open top-level window enumeration and activation from the Dock.
 - GPU-backed opacity transition for Island expansion/collapse.
 - GSMTC media controls, timer and basic CPU/RAM view.
+- The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time and a completion sound. A one-minute timer completed while the Island was collapsed; actual fullscreen suppression and sleep/resume still need validation.
 - Configurable clock, CPU, RAM and media dock tiles with a picker.
 - Single-instance mutex/pipe implementation and persistence tests.
@@ -45,3 +46,4 @@
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification is implemented but not yet interactively validated.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
+- Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.

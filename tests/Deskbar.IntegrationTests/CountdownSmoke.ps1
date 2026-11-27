@@ -37,6 +37,12 @@ try {
     Start-Sleep -Seconds 2
     $longTimer = Find-Control 'Timer: 60:*' ([System.Windows.Automation.ControlType]::Text)
     Write-Output "PASS long countdown: $($longTimer.Current.Name)"
+    Invoke-Button 'Shelf'
+    Start-Sleep -Seconds 2
+    [void](Find-Control 'Tempor* Dateiablage' ([System.Windows.Automation.ControlType]::Text))
+    Invoke-Button 'Timer'
+    [void](Find-Control 'Timer: 60:*' ([System.Windows.Automation.ControlType]::Text))
+    Write-Output 'PASS Shelf status survives running timer'
     Invoke-Button 'Timer stoppen'
 
     $minutes.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('1')

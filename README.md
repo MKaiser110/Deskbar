@@ -9,6 +9,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
 - 🚧 Compact island with media session, timer, basic CPU/RAM display and a short composition fade on expansion
+- 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Fullscreen suppression (event-driven detector implemented; desktop validation pending)
 - 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
@@ -46,7 +47,7 @@ The package is written under `artifacts\msix`. Its four-part package version is 
 
 ## Use
 
-Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it and select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. A completed timer plays the Windows information sound when enabled in system settings; it does not wake a sleeping PC. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, drag the grip to reorder widgets, or select a row and use **Nach oben** or **Nach unten**; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme and optional sign-in startup can be changed in Settings; the selected monitor also applies to the Island. Use **×** to exit.
+Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it and select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer, basic CPU/RAM metrics and **Shelf**. Drop files or folders onto Shelf, or use **Hinzufügen** for files; select an item to open or remove it, or drag it to another app. Shelf retains references only until Deskbar exits and stays open while selected so files can be dragged to it. Removing an entry does not delete the original. A completed timer plays the Windows information sound when enabled in system settings; it does not wake a sleeping PC. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, drag the grip to reorder widgets, or select a row and use **Nach oben** or **Nach unten**; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme and optional sign-in startup can be changed in Settings; the selected monitor also applies to the Island. Use **×** to exit.
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, configure taskbar auto-hide in Windows Settings.
 

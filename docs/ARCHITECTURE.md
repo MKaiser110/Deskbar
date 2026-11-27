@@ -6,6 +6,7 @@
 - `UI/Windows/DialogWindow`: temporary, work-area-bounded host for Dock dialogs, closed when the dialog finishes or the Dock exits.
 - `Core`: settings and application data models.
 - `Services`: GSMTC media session and bounded system metrics.
+- The Island Shelf keeps user-selected `IStorageItem` references in memory; it never deletes source files and discards the collection when the app exits.
 - `Platform/Windows`: window placement, fullscreen monitoring, running-window enumeration and Win32 overlay integration.
 - `Persistence`: versioned JSON settings in the user's local app data.
 - `Activation`: named mutex and per-user named-pipe activation.

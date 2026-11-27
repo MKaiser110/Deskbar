@@ -9,13 +9,15 @@
         BorderBrush="#30FFFFFF"
         BorderThickness="1"
         CornerRadius="24"
-        Padding="12">
+        Padding="12"
+        PointerEntered="Root_PointerEntered"
+        PointerExited="Root_PointerExited">
       <Grid>
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid PointerEntered="Root_PointerEntered" PointerExited="Root_PointerExited">
+        <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -63,6 +65,7 @@
             <Button Content="Media" Click="MediaTab_Click" />
             <Button Content="Timer" Click="TimerTab_Click" />
             <Button Content="Stats" Click="StatsTab_Click" />
+            <Button Content="Shelf" Click="ShelfTab_Click" />
           </StackPanel>
           <TextBlock x:Name="IslandStatus" Text="Bereit" Foreground="#FFA4A7AE" />
           <StackPanel x:Name="TimerControls" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
@@ -72,6 +75,30 @@
           <StackPanel x:Name="StatsControls" Spacing="4" Visibility="Collapsed">
             <TextBlock x:Name="CpuText" Text="CPU: --" Foreground="White" />
             <TextBlock x:Name="MemoryText" Text="RAM: --" Foreground="White" />
+          </StackPanel>
+          <StackPanel x:Name="ShelfControls" Spacing="4" Visibility="Collapsed">
+            <TextBlock Text="Dateien oder Ordner ablegen; nur bis zum Beenden." Foreground="White" />
+            <Border
+                BorderBrush="#60FFFFFF"
+                BorderThickness="1"
+                CornerRadius="4"
+                AllowDrop="True"
+                DragOver="Shelf_DragOver"
+                Drop="Shelf_Drop">
+              <ListView
+                  x:Name="ShelfList"
+                  AutomationProperties.Name="Dateiablage"
+                  Height="56"
+                  SelectionMode="Single"
+                  CanDragItems="True"
+                  DragItemsStarting="Shelf_DragItemsStarting"
+                  DisplayMemberPath="Name" />
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Hinzufügen" Click="ShelfAdd_Click" />
+              <Button Content="Öffnen" Click="ShelfOpen_Click" />
+              <Button Content="Entfernen" Click="ShelfRemove_Click" />
+            </StackPanel>
           </StackPanel>
         </StackPanel>
       </Grid>

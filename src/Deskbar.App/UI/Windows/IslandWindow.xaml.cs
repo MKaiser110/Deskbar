@@ -7,9 +7,14 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace Deskbar;
 
@@ -20,6 +25,7 @@ public sealed partial class IslandWindow : Window
     private readonly SystemMetricsService _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private readonly ObservableCollection<IStorageItem> _shelfItems = [];
     private long? _timerStartedAt;
     private TimeSpan _timerDuration;
     private bool _expanded;
@@ -29,6 +35,7 @@ public sealed partial class IslandWindow : Window
     public IslandWindow(MediaSessionService media, string? monitorDeviceName)
     {
         InitializeComponent();
+        ShelfList.ItemsSource = _shelfItems;
         SystemBackdrop = new MicaBackdrop();
         _media = media;
         _monitorDeviceName = monitorDeviceName;
@@ -118,7 +125,7 @@ public sealed partial class IslandWindow : Window
     private void Root_PointerExited(object sender, PointerRoutedEventArgs args)
     {
         _hoverTimer.Stop();
-        if (_timerStartedAt is null)
+        if (_timerStartedAt is null && ShelfControls.Visibility != Visibility.Visible)
         {
             SetExpanded(false);
         }
@@ -216,7 +223,7 @@ public sealed partial class IslandWindow : Window
                 }
                 UpdateTimerLoop();
             }
-            else
+            else if (TimerControls.Visibility == Visibility.Visible)
             {
                 IslandStatus.Text = $"Timer: {CountdownTiming.FormatRemaining(remaining)}";
             }
@@ -243,6 +250,7 @@ public sealed partial class IslandWindow : Window
     {
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
+        ShelfControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = "Mediensteuerung";
         UpdateTimerLoop();
     }
@@ -251,7 +259,10 @@ public sealed partial class IslandWindow : Window
     {
         TimerControls.Visibility = Visibility.Visible;
         StatsControls.Visibility = Visibility.Collapsed;
-        IslandStatus.Text = _timerStartedAt is null ? "Timer bereit" : IslandStatus.Text;
+        ShelfControls.Visibility = Visibility.Collapsed;
+        IslandStatus.Text = _timerStartedAt is { } startedAt
+            ? $"Timer: {CountdownTiming.FormatRemaining(_timerDuration - Stopwatch.GetElapsedTime(startedAt))}"
+            : "Timer bereit";
         UpdateTimerLoop();
     }
 
@@ -259,8 +270,147 @@ public sealed partial class IslandWindow : Window
     {
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Visible;
+        ShelfControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = "Systemstatus";
         UpdateTimerLoop();
+    }
+
+    private void ShelfTab_Click(object sender, RoutedEventArgs args)
+    {
+        TimerControls.Visibility = Visibility.Collapsed;
+        StatsControls.Visibility = Visibility.Collapsed;
+        ShelfControls.Visibility = Visibility.Visible;
+        IslandStatus.Text = "Temporäre Dateiablage";
+        UpdateTimerLoop();
+    }
+
+    private void Shelf_DragOver(object sender, DragEventArgs args)
+    {
+        args.AcceptedOperation = args.DataView.Contains(StandardDataFormats.StorageItems)
+            ? DataPackageOperation.Copy
+            : DataPackageOperation.None;
+        args.Handled = true;
+    }
+
+    private async void Shelf_Drop(object sender, DragEventArgs args)
+    {
+        if (!args.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            return;
+        }
+
+        var deferral = args.GetDeferral();
+        try
+        {
+            AddShelfItems(await args.DataView.GetStorageItemsAsync());
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not add dropped items to the Shelf.", exception);
+            IslandStatus.Text = "Dateien konnten nicht abgelegt werden.";
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+    }
+
+    private async void ShelfAdd_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            var picker = new FileOpenPicker();
+            picker.FileTypeFilter.Add("*");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+            AddShelfItems(await picker.PickMultipleFilesAsync());
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not select files for the Shelf.", exception);
+            IslandStatus.Text = "Dateien konnten nicht ausgewählt werden.";
+        }
+    }
+
+    private void AddShelfItems(IEnumerable<IStorageItem> items)
+    {
+        var added = 0;
+        foreach (var item in items)
+        {
+            if (!string.IsNullOrEmpty(item.Path) && _shelfItems.Any(existing =>
+                    string.Equals(existing.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            _shelfItems.Add(item);
+            added++;
+        }
+
+        IslandStatus.Text = added == 0 ? "Keine neuen Elemente hinzugefügt." : $"{added} Element(e) hinzugefügt.";
+    }
+
+    private async void ShelfOpen_Click(object sender, RoutedEventArgs args)
+    {
+        if (ShelfList.SelectedItem is not IStorageItem item)
+        {
+            IslandStatus.Text = "Bitte ein Element auswählen.";
+            return;
+        }
+
+        try
+        {
+            var opened = item switch
+            {
+                StorageFile file => await Windows.System.Launcher.LaunchFileAsync(file),
+                StorageFolder folder => await Windows.System.Launcher.LaunchFolderAsync(folder),
+                _ => false
+            };
+            if (!opened)
+            {
+                IslandStatus.Text = "Das Element konnte nicht geöffnet werden.";
+            }
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not open a Shelf item.", exception);
+            IslandStatus.Text = "Das Element konnte nicht geöffnet werden.";
+        }
+    }
+
+    private void ShelfRemove_Click(object sender, RoutedEventArgs args)
+    {
+        if (ShelfList.SelectedItem is IStorageItem item)
+        {
+            _shelfItems.Remove(item);
+            IslandStatus.Text = "Aus der Ablage entfernt; die Datei bleibt erhalten.";
+        }
+        else
+        {
+            IslandStatus.Text = "Bitte ein Element auswählen.";
+        }
+    }
+
+    private void Shelf_DragItemsStarting(object sender, DragItemsStartingEventArgs args)
+    {
+        var items = args.Items.OfType<IStorageItem>().ToArray();
+        if (items.Length == 0)
+        {
+            args.Cancel = true;
+            IslandStatus.Text = "Das Element konnte nicht gezogen werden.";
+            return;
+        }
+
+        try
+        {
+            args.Data.SetStorageItems(items);
+            args.Data.RequestedOperation = DataPackageOperation.Copy;
+        }
+        catch (Exception exception)
+        {
+            args.Cancel = true;
+            FileLog.Write("ERROR", "Could not drag Shelf items.", exception);
+            IslandStatus.Text = "Das Element konnte nicht gezogen werden.";
+        }
     }
 
     private void UpdateTimerLoop()
@@ -271,7 +421,7 @@ public sealed partial class IslandWindow : Window
             : (TimeSpan?)null;
         var interval = CountdownTiming.NextInterval(
             remaining,
-            visible,
+            visible && TimerControls.Visibility == Visibility.Visible,
             visible && StatsControls.Visibility == Visibility.Visible);
         _timer.Stop();
         if (interval is { } nextInterval)
