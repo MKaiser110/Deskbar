@@ -4,20 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Deskbar">
   <Grid x:Name="DockRoot">
-    <Grid.ContextFlyout>
-      <MenuFlyout>
-        <MenuFlyoutItem
-            Text="Widgets anpassen..."
-            Click="Widgets_Click" />
-        <MenuFlyoutItem
-            Text="Einstellungen..."
-            Click="Settings_Click" />
-        <MenuFlyoutSeparator />
-        <MenuFlyoutItem
-            Text="Deskbar beenden"
-            Click="Quit_Click" />
-      </MenuFlyout>
-    </Grid.ContextFlyout>
     <Border
         x:Name="Shell"
         Padding="12,8"

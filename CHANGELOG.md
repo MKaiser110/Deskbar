@@ -18,7 +18,7 @@ All notable changes to Deskbar are documented here.
 - Single-instance activation pipe and settings validation tests.
 - Initial build and architecture documentation.
 - Unsigned x64 MSIX packaging with versioned manifest and CI artifact upload.
-- Right-click Dock context menu for widget customization and Settings.
+- Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
 - None.

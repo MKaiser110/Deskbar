@@ -5,6 +5,7 @@ using Deskbar.Platform.Windows;
 using Deskbar.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
 using Windows.Graphics;
@@ -20,6 +21,7 @@ public sealed partial class DockWindow : Window
     private readonly MediaSessionService _media;
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
+    private readonly MenuFlyout _dockContextFlyout = new();
     private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
@@ -28,6 +30,20 @@ public sealed partial class DockWindow : Window
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
     {
         InitializeComponent();
+        DockRoot.AddHandler(
+            UIElement.PointerPressedEvent,
+            new PointerEventHandler(DockRoot_PointerPressed),
+            handledEventsToo: true);
+        var widgetsMenuItem = new MenuFlyoutItem { Text = "Widgets anpassen..." };
+        widgetsMenuItem.Click += Widgets_Click;
+        _dockContextFlyout.Items.Add(widgetsMenuItem);
+        var settingsMenuItem = new MenuFlyoutItem { Text = "Einstellungen..." };
+        settingsMenuItem.Click += Settings_Click;
+        _dockContextFlyout.Items.Add(settingsMenuItem);
+        _dockContextFlyout.Items.Add(new MenuFlyoutSeparator());
+        var quitMenuItem = new MenuFlyoutItem { Text = "Deskbar beenden" };
+        quitMenuItem.Click += Quit_Click;
+        _dockContextFlyout.Items.Add(quitMenuItem);
         _settings = settings;
         _settingsStore = settingsStore;
         _media = media;
@@ -326,6 +342,16 @@ public sealed partial class DockWindow : Window
         if (_island is not null)
         {
             WindowInterop.BringToFront(_island);
+        }
+    }
+
+    private void DockRoot_PointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        var point = args.GetCurrentPoint(DockRoot);
+        if (point.Properties.IsRightButtonPressed)
+        {
+            _dockContextFlyout.ShowAt(DockRoot, point.Position);
+            args.Handled = true;
         }
     }
 
