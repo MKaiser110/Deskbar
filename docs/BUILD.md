@@ -75,6 +75,14 @@ The interactive taskbar-settings test opens the Windows taskbar settings page fr
 
 It navigates any existing Windows Settings window to the taskbar page and leaves it open; a newly opened Settings window is closed afterwards. An unlocked desktop is required.
 
+For an interactive idle-performance sample, close other Deskbar instances, build Release x64 and leave the app untouched during the ten-minute run:
+
+```powershell
+.\scripts\measure-idle.ps1
+```
+
+The script starts its own Deskbar process, observes one startup, waits five minutes, samples process CPU over the next five minutes and reports private bytes and working set after at least ten minutes. CPU is expressed relative to one logical core. It closes its process afterwards. Results are single observations, not startup p95 or a controlled benchmark; display and foreground activity may affect them.
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:

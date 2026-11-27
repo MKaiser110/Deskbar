@@ -30,6 +30,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Add a repeatable idle measurement script that reports early application exit instead of an incomplete result.
 - Respect the Windows animation setting when expanding or collapsing the Island.
 - Add an interactive fullscreen smoke test covering maximized, borderless fullscreen and restoration behavior.
 - Extend the interactive countdown smoke test to cover expiry during fullscreen suppression and overlay restoration.

@@ -10,6 +10,8 @@ Initial smoke-test sample on the development PC, Windows 11 x64, Release, unpack
 
 A subsequent five-second Release startup smoke sample measured 138.5 MB working set and 151.6 MB private bytes. It confirms the memory target remains unmet; it is not a controlled benchmark.
 
+On Windows 11 Home build 26200 with an Intel Core i5-13500, a Release x64 framework-dependent build at commit `a8b8ead` produced a 0.66-second visible-Dock observation and 145.8 MiB private bytes after approximately eight seconds. This was a warm, single short script check, not a startup percentile or ten-minute memory measurement. A separate ten-minute attempt ended during warmup; no five-minute CPU mean or ten-minute memory result is available from it.
+
 Targets remain:
 
 | Metric | Budget | Status |
@@ -21,3 +23,22 @@ Targets remain:
 | Continuous idle polling | None | Verify during profiling |
 
 Record machine specifications, Windows build, app version, cold/warm status and measurement method with every result.
+
+## Idle-path code scan
+
+The timer and metrics paths in `DockWindow`, `IslandWindow`, `SystemMetricsService` and `CountdownTiming` were reviewed for .NET allocation patterns. Counts below cover those four files, including their cold paths:
+
+- `IndexOf`, `Substring`, `StartsWith`/`EndsWith`, culture-changing case conversions, chained replacements, `params`, character LINQ, new lists/dictionaries and culture-specific comparers: 0 each.
+- `Contains`: 4 collection/data-package checks, not string comparisons. `Select`/`Where`/`Cast`/`Take`/`Aggregate`: 1, during pinned-app removal rather than idle. `ToArray`: 1, during Shelf dragging.
+- `async void`: 12 UI event handlers. Synchronous task waits, regex, JSON and HTTP client patterns: 0. Leaf classes sealed: 3 of 3; static dictionaries and frozen dictionaries: 0 each.
+- No hot-path micro-optimization was justified by this scan. CPU and RAM widgets currently sample on a two-second dispatcher timer while visible; expanded Island Stats samples every second. Thus the no-continuous-polling goal is not yet met.
+
+This scan does not identify the cause of the private-memory overage. Profile and benchmark proposed changes rather than assuming small allocation changes will resolve it.
+
+| Severity | Count | Top issue |
+|---|---:|---|
+| Critical | 0 | None identified in the scanned paths |
+| Moderate | 0 | None identified in the scanned paths |
+| Informational | 1 | Periodic UI metric sampling remains incompatible with the no-continuous-polling goal |
+
+This AI-assisted scan is not exhaustive and may miss issues or contain false positives; verify conclusions through profiling and review.

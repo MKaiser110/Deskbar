@@ -22,5 +22,6 @@
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; maximized and borderless test windows validated, games and multi-monitor pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
 | MSIX | Installable x64 package and signing workflow | Planned | — |
+| Performance measurement | Interactive startup/idle process measurement script; short run and interrupted run validated, ten-minute sample pending | In progress | 0.1.0 |
 
 Unavailable player, hardware and permission capabilities must be shown as unavailable rather than replaced with synthetic values.
