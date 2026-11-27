@@ -67,6 +67,14 @@ The interactive compact-Island sizing test verifies both header buttons fit at t
 
 It starts and closes its own Deskbar process; high-DPI and mixed-DPI monitors still require separate testing.
 
+The interactive taskbar-settings test opens the Windows taskbar settings page from the Dock menu without modifying settings:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\TaskbarSettingsSmoke.ps1
+```
+
+It navigates any existing Windows Settings window to the taskbar page and leaves it open; a newly opened Settings window is closed afterwards. An unlocked desktop is required.
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:

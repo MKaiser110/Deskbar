@@ -25,7 +25,7 @@
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
-- Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
+- Right-click Dock menu for widget, Settings and Windows taskbar settings access; window sizing is DPI-scaled. Opening the Windows taskbar page was smoke-tested without modifying taskbar settings.
 - Dock dialogs use a separate work-area-bounded window rather than the short overlay.
 - The widget picker supports ordering via drag handles and up/down controls. Mouse dragging, checkbox state and dialog cancellation were smoke-tested; touch and saving a dragged order end-to-end remain unverified.
 - The Island uses the updated monitor selection without collapsing when settings are saved. Expanded state and timer were smoke-tested on one display; switching between displays still needs validation.

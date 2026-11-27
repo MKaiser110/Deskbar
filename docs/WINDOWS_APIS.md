@@ -6,6 +6,7 @@
 | Island animation | WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms; full window resize is still immediate |
 | DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `SetWindowSubclass` | User can select a display; real hot-plug and DPI changes still need validation |
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
+| Taskbar settings | `Windows.System.Launcher.LaunchUriAsync` with `ms-settings:taskbar` | Opens Windows Settings; Deskbar does not change auto-hide or restart Explorer |
 | Media | `GlobalSystemMediaTransportControlsSessionManager`, session playback controls, `TryTogglePlayPauseAsync`, `TryPlayAsync`, `TryPauseAsync`, `TrySkipPreviousAsync`, `TrySkipNextAsync` | Player must expose GSMTC controls and metadata; unsupported actions are disabled and rejected commands are reported |
 | Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; no wake-from-sleep or timer toast |
 | CPU | `GetSystemTimes` | Two valid samples are needed; Stats samples while expanded and the Dock samples while its CPU widget is visible |

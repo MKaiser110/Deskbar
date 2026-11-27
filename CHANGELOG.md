@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Open Windows taskbar settings from the Dock context menu; auto-hide remains an explicit Windows setting.
 - Previous/next track controls in the Island Media tab, enabled according to the active media session's capabilities.
 - Optional battery widget and Island Stats battery status, updated on Windows power-status notifications.
 - Temporary Island Shelf with file selection, file/folder drag-and-drop, opening and safe removal of references.

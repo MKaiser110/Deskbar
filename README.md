@@ -49,7 +49,7 @@ The package is written under `artifacts\msix`. Its four-part package version is 
 
 Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it and select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer, basic CPU/RAM metrics and **Shelf**. The Media tab provides previous/next track controls; unavailable player commands are disabled. Drop files or folders onto Shelf, or use **Hinzufügen** for files; select an item to open or remove it, or drag it to another app. Shelf retains references only until Deskbar exits and stays open while selected so files can be dragged to it. Removing an entry does not delete the original. A completed timer plays the Windows information sound when enabled in system settings; it does not wake a sleeping PC. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, drag the grip to reorder widgets, or select a row and use **Nach oben** or **Nach unten**; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme and optional sign-in startup can be changed in Settings; the selected monitor also applies to the Island. Use **×** to exit.
 
-Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, configure taskbar auto-hide in Windows Settings.
+Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, open **Windows-Taskleisteneinstellungen...** from the Dock context menu and enable taskbar auto-hide in Windows Settings.
 
 ## Data and privacy
 

@@ -49,6 +49,9 @@ public sealed partial class DockWindow : Window
         var settingsMenuItem = new MenuFlyoutItem { Text = "Einstellungen..." };
         settingsMenuItem.Click += Settings_Click;
         _dockContextFlyout.Items.Add(settingsMenuItem);
+        var taskbarSettingsMenuItem = new MenuFlyoutItem { Text = "Windows-Taskleisteneinstellungen..." };
+        taskbarSettingsMenuItem.Click += TaskbarSettings_Click;
+        _dockContextFlyout.Items.Add(taskbarSettingsMenuItem);
         _dockContextFlyout.Items.Add(new MenuFlyoutSeparator());
         var quitMenuItem = new MenuFlyoutItem { Text = "Deskbar beenden" };
         quitMenuItem.Click += Quit_Click;
@@ -448,6 +451,22 @@ public sealed partial class DockWindow : Window
         WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
     }
 
+    private async void TaskbarSettings_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:taskbar")))
+            {
+                throw new InvalidOperationException("Windows hat das Öffnen der Taskleisteneinstellungen abgelehnt.");
+            }
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not open Windows taskbar settings.", exception);
+            await ShowErrorAsync($"Die Windows-Taskleisteneinstellungen konnten nicht geöffnet werden.\n{exception.Message}");
+        }
+    }
+
     private async void Settings_Click(object sender, RoutedEventArgs args)
     {
         var edgePicker = new ComboBox
@@ -552,7 +571,7 @@ public sealed partial class DockWindow : Window
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "Die Windows-Taskleiste wird von Deskbar nicht verändert.",
+            Text = "Deskbar verändert die Windows-Taskleiste nicht. Automatisches Ausblenden kann in den Windows-Taskleisteneinstellungen aktiviert werden; diese sind über das Dock-Rechtsklickmenü erreichbar.",
             TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap
         });
 
