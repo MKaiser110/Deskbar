@@ -31,7 +31,7 @@
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
-- Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
+- Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step. An isolated build at commit `9e2029f` produced and unpacked version `0.1.0.0`; signed installation remains untested.
 - Right-click Dock menu for widget, Settings and Windows taskbar settings access; window sizing is DPI-scaled. Opening the Windows taskbar page was smoke-tested without modifying taskbar settings.
 - Dock add/quit and Island playback/expand icon buttons have descriptive accessibility names. UI Automation verified the names and playback-state changes; full screen-reader behavior still needs validation.
 - Dock dialogs use a separate work-area-bounded window rather than the short overlay.
