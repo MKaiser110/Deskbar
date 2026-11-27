@@ -10,14 +10,14 @@
 | Running windows | Enumerate visible top-level windows and request activation | In progress | 0.1.0 |
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
-| Widget picker | Enable/disable and reorder clock, CPU, RAM and GSMTC media tiles using up/down controls | In progress | 0.1.0 |
+| Widget picker | Enable/disable and reorder clock, CPU, RAM and GSMTC media tiles using drag handles or up/down controls | In progress | 0.1.0 |
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session and Play/Pause | In progress | 0.1.0 |
 | Timer | Local deadline-based countdown | In progress | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open | In progress | 0.1.0 |
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; visual validation pending | 0.1.0 |
-| Widget ordering | Persisted widget order via up/down controls; drag-and-drop and broader widget provider registry remain planned | In progress | 0.1.0 |
+| Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
 | MSIX | Installable x64 package and signing workflow | Planned | — |
 
 Unavailable player, hardware and permission capabilities must be shown as unavailable rather than replaced with synthetic values.

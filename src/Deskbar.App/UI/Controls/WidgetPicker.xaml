@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Deskbar">
   <StackPanel Spacing="8">
-    <TextBlock Text="Widget auswählen und mit den Schaltflächen anordnen." TextWrapping="Wrap" />
+    <TextBlock Text="Widget am Griff ziehen oder auswählen und mit den Schaltflächen anordnen." TextWrapping="Wrap" />
+    <TextBlock x:Name="DragStatus" Height="20" TextTrimming="CharacterEllipsis" />
     <ListView
         x:Name="WidgetList"
         ItemsSource="{x:Bind Choices}"
@@ -13,9 +14,35 @@
         MaxHeight="340">
       <ListView.ItemTemplate>
         <DataTemplate x:DataType="local:WidgetChoice">
-          <CheckBox
-              Content="{x:Bind Label}"
-              IsChecked="{x:Bind Enabled, Mode=TwoWay}" />
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <CheckBox
+                Content="{x:Bind Label}"
+                IsChecked="{x:Bind Enabled, Mode=TwoWay}" />
+            <Thumb
+                Grid.Column="1"
+                Width="36"
+                Height="36"
+                AutomationProperties.Name="{x:Bind DragLabel}"
+                DragStarted="DragHandle_DragStarted"
+                DragDelta="DragHandle_DragDelta"
+                DragCompleted="DragHandle_DragCompleted">
+              <Thumb.Template>
+                <ControlTemplate TargetType="Thumb">
+                  <Border
+                      Background="{ThemeResource ButtonBackground}"
+                      BorderBrush="{ThemeResource ButtonBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="4">
+                    <TextBlock Text="⋮⋮" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                </ControlTemplate>
+              </Thumb.Template>
+            </Thumb>
+          </Grid>
         </DataTemplate>
       </ListView.ItemTemplate>
     </ListView>

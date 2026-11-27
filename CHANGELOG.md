@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Widget-picker drag handles for reordering, with the destination shown while dragging; up/down controls remain available.
 - Opt-in Windows sign-in startup: a per-user Run entry for unpackaged builds and a disabled-by-default MSIX startup task.
 - Right-click removal of pinned apps, with confirmation and without uninstalling the app.
 - Widget ordering through selection and up/down controls in the widget picker, persisted across restarts.
