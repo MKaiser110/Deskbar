@@ -49,6 +49,16 @@ The power-status smoke test checks the actual Windows reading, CPU sampling, pic
 .\tests\Deskbar.IntegrationTests\PowerStatusSmoke.ps1
 ```
 
+The interactive media test requires Firefox, an unlocked desktop and a Release x64 build. It starts its own temporary Firefox profile and a local test page with a quiet tone; competing media sessions can interfere:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\MediaSmoke.ps1
+# Or specify a non-default Firefox location:
+.\tests\Deskbar.IntegrationTests\MediaSmoke.ps1 -FirefoxPath 'C:\path\to\firefox.exe'
+```
+
+It verifies session metadata, previous/next, disabled unsupported commands, play/pause and normal shutdown. The temporary profile is removed afterwards; no existing browser profile is modified.
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:

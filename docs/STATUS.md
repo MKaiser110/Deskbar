@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 24 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 32 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -14,7 +14,7 @@
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Open top-level window enumeration and activation from the Dock.
 - GPU-backed opacity transition for Island expansion/collapse.
-- GSMTC media controls, timer and basic CPU/RAM view.
+- GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time and a completion sound. One-minute timers completed while the Island was collapsed and while a borderless fullscreen window suppressed it on one display; sleep/resume still needs validation.
 - Configurable clock, CPU, RAM, media and optional battery dock tiles with a picker.

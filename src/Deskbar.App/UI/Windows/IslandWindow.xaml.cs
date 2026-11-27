@@ -99,18 +99,31 @@ public sealed partial class IslandWindow : Window
             MediaTitle.Text = string.IsNullOrWhiteSpace(snapshot.Title) ? "Nothing playing" : snapshot.Title;
             MediaArtist.Text = snapshot.Artist;
             PlaybackButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
+            PlaybackButton.IsEnabled = snapshot.CanTogglePlayback;
+            PreviousTrackButton.IsEnabled = snapshot.CanSkipPrevious;
+            NextTrackButton.IsEnabled = snapshot.CanSkipNext;
         });
     }
 
-    private async void Playback_Click(object sender, RoutedEventArgs args)
+    private async void Playback_Click(object sender, RoutedEventArgs args) =>
+        await ExecuteMediaCommandAsync(_media.TogglePlaybackAsync);
+
+    private async void PreviousTrack_Click(object sender, RoutedEventArgs args) =>
+        await ExecuteMediaCommandAsync(_media.SkipPreviousAsync);
+
+    private async void NextTrack_Click(object sender, RoutedEventArgs args) =>
+        await ExecuteMediaCommandAsync(_media.SkipNextAsync);
+
+    private async Task ExecuteMediaCommandAsync(Func<Task> command)
     {
         try
         {
-            await _media.TogglePlaybackAsync();
+            await command();
         }
         catch (Exception exception)
         {
             Debug.WriteLine($"Media playback command failed: {exception}");
+            FileLog.Write("ERROR", "Media playback command failed.", exception);
             IslandStatus.Text = "Der Player konnte den Befehl nicht ausführen.";
             SetExpanded(true);
         }
@@ -251,6 +264,7 @@ public sealed partial class IslandWindow : Window
 
     private void MediaTab_Click(object sender, RoutedEventArgs args)
     {
+        MediaControls.Visibility = Visibility.Visible;
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
@@ -260,6 +274,7 @@ public sealed partial class IslandWindow : Window
 
     private void TimerTab_Click(object sender, RoutedEventArgs args)
     {
+        MediaControls.Visibility = Visibility.Collapsed;
         TimerControls.Visibility = Visibility.Visible;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
@@ -271,6 +286,7 @@ public sealed partial class IslandWindow : Window
 
     private void StatsTab_Click(object sender, RoutedEventArgs args)
     {
+        MediaControls.Visibility = Visibility.Collapsed;
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Visible;
         ShelfControls.Visibility = Visibility.Collapsed;
@@ -280,6 +296,7 @@ public sealed partial class IslandWindow : Window
 
     private void ShelfTab_Click(object sender, RoutedEventArgs args)
     {
+        MediaControls.Visibility = Visibility.Collapsed;
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Visible;

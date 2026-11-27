@@ -8,6 +8,7 @@ public sealed class MediaSessionService : IDisposable
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private GlobalSystemMediaTransportControlsSession? _activeSession;
     private bool _disposed;
+    private long _refreshVersion;
 
     public event EventHandler<MediaSnapshot>? SnapshotChanged;
 
@@ -26,6 +27,7 @@ public sealed class MediaSessionService : IDisposable
 
     public async Task RefreshAsync()
     {
+        var refreshVersion = Interlocked.Increment(ref _refreshVersion);
         var session = _manager?.GetCurrentSession();
         if (session is null)
         {
@@ -36,33 +38,64 @@ public sealed class MediaSessionService : IDisposable
 
         SetActiveSession(session);
         var properties = await session.TryGetMediaPropertiesAsync();
-        var playback = session.GetPlaybackInfo();
-        SnapshotChanged?.Invoke(this, new MediaSnapshot(
-            properties.Title ?? string.Empty,
-            properties.Artist ?? string.Empty,
-            playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing));
-    }
-
-    public async Task TogglePlaybackAsync()
-    {
-        var session = _manager?.GetCurrentSession();
-        if (session is null)
+        if (_disposed || refreshVersion != Interlocked.Read(ref _refreshVersion))
         {
             return;
         }
 
+        var playback = session.GetPlaybackInfo();
+        var controls = playback.Controls;
+        SnapshotChanged?.Invoke(this, new MediaSnapshot(
+            properties.Title ?? string.Empty,
+            properties.Artist ?? string.Empty,
+            playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
+            controls.IsPlayPauseToggleEnabled,
+            controls.IsPlayEnabled,
+            controls.IsPauseEnabled,
+            controls.IsPreviousEnabled,
+            controls.IsNextEnabled));
+    }
+
+    public async Task TogglePlaybackAsync()
+    {
+        var session = GetCurrentSession();
         var info = session.GetPlaybackInfo();
-        if (info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+        var succeeded = info.Controls.IsPlayPauseToggleEnabled
+            ? await session.TryTogglePlayPauseAsync()
+            : info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing
+                ? await session.TryPauseAsync()
+                : await session.TryPlayAsync();
+        if (!succeeded)
         {
-            await session.TryPauseAsync();
-        }
-        else
-        {
-            await session.TryPlayAsync();
+            throw new InvalidOperationException("The media player rejected the play/pause command.");
         }
 
         await RefreshAsync();
     }
+
+    public async Task SkipPreviousAsync()
+    {
+        if (!await GetCurrentSession().TrySkipPreviousAsync())
+        {
+            throw new InvalidOperationException("The media player rejected the previous-track command.");
+        }
+
+        await RefreshAsync();
+    }
+
+    public async Task SkipNextAsync()
+    {
+        if (!await GetCurrentSession().TrySkipNextAsync())
+        {
+            throw new InvalidOperationException("The media player rejected the next-track command.");
+        }
+
+        await RefreshAsync();
+    }
+
+    private GlobalSystemMediaTransportControlsSession GetCurrentSession() =>
+        _manager?.GetCurrentSession()
+        ?? throw new InvalidOperationException("There is no active media session.");
 
     private async void OnCurrentSessionChanged(
         GlobalSystemMediaTransportControlsSessionManager sender,
@@ -126,6 +159,7 @@ public sealed class MediaSessionService : IDisposable
         }
 
         _disposed = true;
+        Interlocked.Increment(ref _refreshVersion);
         if (_manager is not null)
         {
             _manager.CurrentSessionChanged -= OnCurrentSessionChanged;
@@ -135,7 +169,16 @@ public sealed class MediaSessionService : IDisposable
     }
 }
 
-public sealed record MediaSnapshot(string Title, string Artist, bool IsPlaying)
+public sealed record MediaSnapshot(
+    string Title,
+    string Artist,
+    bool IsPlaying,
+    bool CanToggle,
+    bool CanPlay,
+    bool CanPause,
+    bool CanSkipPrevious,
+    bool CanSkipNext)
 {
-    public static MediaSnapshot Empty { get; } = new("Nothing playing", string.Empty, false);
+    public bool CanTogglePlayback => CanToggle || (IsPlaying ? CanPause : CanPlay);
+    public static MediaSnapshot Empty { get; } = new("Nothing playing", string.Empty, false, false, false, false, false, false);
 }

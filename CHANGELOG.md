@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Previous/next track controls in the Island Media tab, enabled according to the active media session's capabilities.
 - Optional battery widget and Island Stats battery status, updated on Windows power-status notifications.
 - Temporary Island Shelf with file selection, file/folder drag-and-drop, opening and safe removal of references.
 - Event-driven overlay repositioning for display, work-area and DPI changes, including fullscreen-state refresh.
@@ -33,6 +34,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Report rejected media commands and avoid showing stale metadata after an overlapping session refresh.
 - Show CPU usage as pending until two valid samples are available rather than reporting a fabricated initial 0%.
 - Keep the Island open while moving from its header into the expanded controls, and keep Shelf available when the pointer leaves it.
 - Keep countdown timing independent of system clock adjustments, display durations longer than an hour correctly, and handle expiry while the Island is suppressed.

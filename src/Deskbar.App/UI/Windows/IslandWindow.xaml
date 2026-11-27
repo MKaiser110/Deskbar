@@ -47,6 +47,7 @@
               Margin="8,0,0,0"
               Background="#FF252932"
               Foreground="White"
+              IsEnabled="False"
               Click="Playback_Click"
               ToolTipService.ToolTip="Play/Pause" />
           <Button
@@ -68,6 +69,10 @@
             <Button Content="Shelf" Click="ShelfTab_Click" />
           </StackPanel>
           <TextBlock x:Name="IslandStatus" Text="Bereit" Foreground="#FFA4A7AE" />
+          <StackPanel x:Name="MediaControls" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="PreviousTrackButton" Content="Vorheriger Titel" IsEnabled="False" Click="PreviousTrack_Click" />
+            <Button x:Name="NextTrackButton" Content="Nächster Titel" IsEnabled="False" Click="NextTrack_Click" />
+          </StackPanel>
           <StackPanel x:Name="TimerControls" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
             <TextBox x:Name="TimerMinutes" Text="5" Width="64" Header="Minuten" />
             <Button x:Name="TimerButton" Content="Timer starten" VerticalAlignment="Bottom" Click="Timer_Click" />
