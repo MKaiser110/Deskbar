@@ -8,6 +8,7 @@
 
 - WinUI 3 app skeleton and two topmost overlay windows.
 - Dock top/bottom placement, pinned-app picker and local persistence.
+- Dock content scrolls horizontally when it exceeds the available width; a narrowed window was tested at 96 DPI, while touch and high-DPI behavior remain unverified.
 - Pinned apps can be removed from the Dock context menu after confirmation; cancel and persisted removal were smoke-tested.
 - Monitor enumeration and user-selected monitor placement for Dock and Island.
 - Display, work-area and DPI notifications trigger overlay resizing and repositioning; synthetic display/work-area messages and normal shutdown were tested on one display.

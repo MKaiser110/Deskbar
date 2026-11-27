@@ -3,6 +3,7 @@
 | Feature | Behavior | Status | Introduced |
 |---|---|---:|---:|
 | Dock overlay | Top/bottom placement, monitor selection and topmost floating dock | In progress | 0.1.0 |
+| Dock overflow | Horizontally scrollable controls when the available width is insufficient; automation-tested at 96 DPI | In progress | 0.1.0 |
 | Display changes | Reposition Dock and Island after display, work-area and DPI notifications; synthetic display/work-area smoke tests pass, physical hot-plug and DPI changes remain unverified | In progress | 0.1.0 |
 | Dock appearance | Three density sizes, five theme choices and Mica system backdrop | In progress | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings, Windows taskbar settings and quit; Deskbar does not change taskbar settings | In progress | 0.1.0 |

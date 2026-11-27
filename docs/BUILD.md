@@ -75,6 +75,14 @@ With the clock widget enabled, the interactive clock test sends synthetic Window
 
 Real time-zone or system-time changes still need separate testing.
 
+The interactive Dock overflow test temporarily narrows its own Dock window and scrolls to the quit button:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\DockOverflowSmoke.ps1
+```
+
+It does not change monitor or Deskbar settings. Touch and high-DPI scrolling still need separate testing.
+
 The interactive taskbar-settings test opens the Windows taskbar settings page from the Dock menu without modifying settings:
 
 ```powershell

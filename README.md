@@ -5,6 +5,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 ## Status
 
 - 🚧 Dock overlay with top/bottom placement, monitor selection, three sizes and five visual themes
+- 🚧 Horizontal Dock scrolling when favorites and widgets exceed the available width
 - 🚧 Widget tiles (clock, CPU, RAM, media, optional battery) and a picker to enable, disable and reorder them
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
@@ -62,6 +63,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - Island behavior with Windows animations disabled has not yet been tested interactively.
 - Battery peeks have not yet been validated using real charge or power-source changes.
 - The widget picker currently exposes only clock, CPU, RAM, media and battery; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- Dock overflow scrolling was tested at 96 DPI via UI Automation; touch and high-DPI behavior still need validation.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.
 - MSIX creation is configured, but signed installation, certificate management and release automation are pending.
