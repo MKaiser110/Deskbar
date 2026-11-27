@@ -50,12 +50,29 @@ try {
             $expected += ' (l' + [char]0x00e4 + 'dt)'
         }
     }
+    $network = [Windows.Networking.Connectivity.NetworkInformation,Windows,ContentType=WindowsRuntime]
+    $profile = $network::GetInternetConnectionProfile()
+    if ($null -eq $profile) {
+        $networkExpected = 'Kein Profil'
+    }
+    else {
+        $networkExpected = switch ($profile.GetNetworkConnectivityLevel().ToString()) {
+            'None' { 'Keine Verbindung' }
+            'LocalAccess' { 'Lokales Netz' }
+            'ConstrainedInternetAccess' { 'Eingeschr' + [char]0x00e4 + 'nkt' }
+            'InternetAccess' { 'Internet erkannt' }
+            default { throw 'Windows reported an unexpected connectivity level.' }
+        }
+    }
 
     Invoke-Button ([string][char]0x2304)
     Start-Sleep -Seconds 1
     Invoke-Button 'Stats'
     [void](Find-Control "Akku: $expected" ([System.Windows.Automation.ControlType]::Text))
     Write-Output 'PASS Windows battery status shown in Island'
+    $networkText = Find-Control "Netzwerk: $networkExpected" ([System.Windows.Automation.ControlType]::Text)
+    if ($networkText.Current.BoundingRectangle.Height -lt 12) { throw 'Island network status is clipped.' }
+    Write-Output 'PASS Windows network status shown in Island'
     Start-Sleep -Seconds 3
     $cpu = Find-Control 'CPU: *%' ([System.Windows.Automation.ControlType]::Text)
     if ($cpu.Current.Name -notmatch '^CPU: ([0-9]+)%$' -or
@@ -67,8 +84,9 @@ try {
     Invoke-Button 'Widgets'
     Start-Sleep -Seconds 1
     [void](Find-Control 'Akku * Akkustand und Ladezustand' ([System.Windows.Automation.ControlType]::CheckBox))
+    [void](Find-Control 'Netzwerk * Windows-Verbindungsstatus' ([System.Windows.Automation.ControlType]::CheckBox))
     Invoke-Button 'Abbrechen'
-    Write-Output 'PASS battery widget available without saving settings'
+    Write-Output 'PASS battery and network widgets available without saving settings'
 
     $windows = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $condition)
     $dock = $windows | Where-Object { $_.Current.Name -eq 'Deskbar' -and $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Pane } | Select-Object -First 1

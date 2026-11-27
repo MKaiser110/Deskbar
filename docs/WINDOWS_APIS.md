@@ -13,9 +13,10 @@
 | CPU | `GetSystemTimes` | Two valid samples are needed; Stats samples while expanded and the Dock samples while its CPU widget is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
 | Battery | `GetSystemPowerStatus`, `WM_POWERBROADCAST` / `PBT_APMPOWERSTATUSCHANGE` | Charging changes, low/critical flags and downward 20%/10%/5% crossings trigger Island peeks; no battery and unknown readings are explicit. Real hardware transitions and peeks remain unverified |
+| Network | `NetworkInformation.GetInternetConnectionProfile`, `ConnectionProfile.GetNetworkConnectivityLevel`, `NetworkInformation.NetworkStatusChanged` | Preferred profile may be absent or lack Internet; Windows' assessment does not guarantee reachability. Real network transitions and packaged behavior unverified |
 | Files | `FileOpenPicker`, `DataPackage`/`StorageItems`, `Launcher.LaunchFileAsync` / `LaunchFolderAsync`, ShellExecute | Shelf holds temporary references, not copies; folder drops and packaged behavior need validation. AirDrop has no direct Windows equivalent |
 | Sign-in startup | Per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` or packaged `Windows.ApplicationModel.StartupTask` | Opt-in only; Windows may block startup. MSIX startup requires signed-installation validation |
-| Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |
+| Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power and network-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |
 | Fullscreen | WinEvent hooks, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Maximized and borderless test windows validated on one display; games and multi-monitor still require testing |
 | Running windows | `EnumWindows`, `GetWindowText`, process metadata, `ShowWindow`, `SetForegroundWindow` | Foreground activation remains subject to Windows foreground-lock policy |
 | Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |

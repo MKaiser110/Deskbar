@@ -10,7 +10,8 @@ public static class WidgetCatalog
         new("cpu", "CPU", "Auslastung des Prozessors"),
         new("memory", "RAM", "Belegter Arbeitsspeicher"),
         new("media", "Medien", "Aktuelle Windows-Medienwiedergabe"),
-        new("battery", "Akku", "Akkustand und Ladezustand")
+        new("battery", "Akku", "Akkustand und Ladezustand"),
+        new("network", "Netzwerk", "Windows-Verbindungsstatus")
     ];
 
     public static IReadOnlyList<WidgetDefinition> GetEnabledInOrder(IEnumerable<string> enabledIds)

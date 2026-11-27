@@ -112,6 +112,8 @@ public sealed partial class IslandWindow : Window
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
 
+    public void SetNetworkStatus(string text) => NetworkText.Text = $"Netzwerk: {text}";
+
     public void SetBatteryStatus(string text, BatteryStatus? status)
     {
         BatteryText.Text = $"Akku: {text}";

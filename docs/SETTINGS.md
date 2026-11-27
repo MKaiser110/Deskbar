@@ -18,6 +18,8 @@ Dock edge, monitor, size and theme are editable through the Settings dialog. Mon
 
 The optional `battery` widget is available in the picker but is not enabled by default. It reports no battery or unknown readings explicitly. Island battery peeks are independent of this widget: after an initial baseline, charging changes, low/critical status and downward crossings of 20%, 10% or 5% show a brief notice. The latest battery notice waits behind a timer notice and is deferred during fullscreen. Actual battery and charger changes remain unverified.
 
+The optional `network` widget is also disabled by default. It reports the Windows connectivity assessment, not a guarantee that a particular service is reachable. Island Stats displays the same status regardless of the widget selection.
+
 The optional **Deskbar bei der Anmeldung starten** setting is stored by Windows rather than in JSON. Unpackaged builds register the current `Deskbar.exe` in the current user's `Software\Microsoft\Windows\CurrentVersion\Run` key as `MKaiser110.Deskbar`. The checkbox reflects registration, not whether Windows Startup settings or policies subsequently block it. Moving the executable requires enabling startup again from the new location; enabling from a different installation explicitly replaces the existing Deskbar entry. MSIX uses the `DeskbarStartup` startup task, initially disabled; Windows can prevent or override its activation. Signed MSIX installation and startup remain untested.
 
 Secrets and access tokens must never be written to this JSON file. Use DPAPI or a platform token store when online providers are added.

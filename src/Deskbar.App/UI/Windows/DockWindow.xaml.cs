@@ -32,6 +32,7 @@ public sealed partial class DockWindow : Window
     private PinnedApp? _contextPinnedApp;
     private bool _fullscreenSuppressed;
     private string _batteryStatus = "nicht verfügbar";
+    private string _networkStatus = "nicht verfügbar";
 
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
     {
@@ -73,6 +74,15 @@ public sealed partial class DockWindow : Window
     {
         _batteryStatus = text;
         if (_widgetValues.TryGetValue("battery", out var value))
+        {
+            value.Text = text;
+        }
+    }
+
+    public void SetNetworkStatus(string text)
+    {
+        _networkStatus = text;
+        if (_widgetValues.TryGetValue("network", out var value))
         {
             value.Text = text;
         }
@@ -249,6 +259,7 @@ public sealed partial class DockWindow : Window
         UpdateWidgetTimer();
 
         SetBatteryStatus(_batteryStatus);
+        SetNetworkStatus(_networkStatus);
         if (_widgetValues.ContainsKey("media"))
         {
             _ = RefreshMediaAsync();

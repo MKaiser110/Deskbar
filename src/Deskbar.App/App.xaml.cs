@@ -17,11 +17,13 @@ public partial class App : Application
     private DockWindow? _dockWindow;
     private IslandWindow? _islandWindow;
     private MediaSessionService? _mediaSession;
+    private NetworkStatusService? _networkStatus;
     private FullscreenMonitor? _fullscreenMonitor;
     private SystemEventListener? _dockSystemListener;
     private SystemEventListener? _islandSystemListener;
     private bool _displayRefreshPending;
     private bool _powerRefreshPending;
+    private int _networkRefreshPending;
     private bool _isShuttingDown;
 
     public App()
@@ -75,6 +77,7 @@ public partial class App : Application
         _dockSystemListener.PowerStatusChanged += OnPowerStatusChanged;
         _dockSystemListener.ClockChanged += OnClockChanged;
         RefreshPowerStatus();
+        StartNetworkStatus();
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
         _fullscreenMonitor = new FullscreenMonitor();
@@ -100,6 +103,8 @@ public partial class App : Application
 
         _isShuttingDown = true;
         _lifetime.Cancel();
+        _networkStatus?.Dispose();
+        _networkStatus = null;
         _dockSystemListener?.Dispose();
         _islandSystemListener?.Dispose();
         _dockSystemListener = null;
@@ -206,6 +211,62 @@ public partial class App : Application
 
         _dockWindow?.SetBatteryStatus(text);
         _islandWindow?.SetBatteryStatus(text, status);
+    }
+
+    private void StartNetworkStatus()
+    {
+        try
+        {
+            _networkStatus = new NetworkStatusService();
+            _networkStatus.Changed += OnNetworkStatusChanged;
+            RefreshNetworkStatus();
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not initialize Windows network status notifications.", exception);
+            _networkStatus?.Dispose();
+            _networkStatus = null;
+            _dockWindow?.SetNetworkStatus("nicht verfügbar");
+            _islandWindow?.SetNetworkStatus("nicht verfügbar");
+        }
+    }
+
+    private void OnNetworkStatusChanged()
+    {
+        if (Volatile.Read(ref _isShuttingDown) || Interlocked.Exchange(ref _networkRefreshPending, 1) != 0)
+        {
+            return;
+        }
+
+        if (_dockWindow is null || !_dockWindow.DispatcherQueue.TryEnqueue(() =>
+        {
+            Interlocked.Exchange(ref _networkRefreshPending, 0);
+            if (!_isShuttingDown)
+            {
+                RefreshNetworkStatus();
+            }
+        }))
+        {
+            Interlocked.Exchange(ref _networkRefreshPending, 0);
+            FileLog.Write("ERROR", "Could not dispatch network status update.");
+        }
+    }
+
+    private void RefreshNetworkStatus()
+    {
+        string text;
+        try
+        {
+            text = NetworkStatusService.Read();
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not read Windows network status.", exception);
+            text = "nicht verfügbar";
+        }
+
+        _dockWindow?.SetNetworkStatus(text);
+        _islandWindow?.SetNetworkStatus(text);
     }
 
     private void OnFullscreenChanged(nint monitor, bool fullscreen)

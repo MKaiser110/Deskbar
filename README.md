@@ -6,18 +6,18 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 
 - 🚧 Dock overlay with top/bottom placement, monitor selection, three sizes and five visual themes
 - 🚧 Horizontal Dock scrolling when favorites and widgets exceed the available width
-- 🚧 Widget tiles (clock, CPU, RAM, media, optional battery) and a picker to enable, disable and reorder them
+- 🚧 Widget tiles (clock, CPU, RAM, media, optional battery and network) and a picker to enable, disable and reorder them
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
-- 🚧 Compact island with media playback and track controls, timer, basic CPU/RAM display and an expansion fade that respects Windows animation settings
+- 🚧 Compact island with media playback and track controls, timer, basic CPU/RAM/battery/network display and an expansion fade that respects Windows animation settings
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
-- 🚧 Widget picker for five widget types; expanded catalog remains planned
+- 🚧 Widget picker for six widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
 - 🚧 Optional sign-in startup (unpackaged flow tested; signed MSIX startup validation pending)
 - 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 
-This is an early development build. The app builds and 46 unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 52 unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -62,7 +62,8 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - Fullscreen classification was tested with maximized and borderless test windows, but not yet with games, video players or multiple monitors.
 - Island behavior with Windows animations disabled has not yet been tested interactively.
 - Battery peeks have not yet been validated using real charge or power-source changes.
-- The widget picker currently exposes only clock, CPU, RAM, media and battery; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- The widget picker currently exposes only clock, CPU, RAM, media, battery and network; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- Network status is Windows' connectivity assessment, not an actual connectivity test; live network transitions and packaged behavior remain unverified.
 - Dock overflow scrolling was tested at 96 DPI via UI Automation; touch and high-DPI behavior still need validation.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.

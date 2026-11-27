@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 46 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 52 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -21,7 +21,8 @@
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. One-minute timers and peek visibility/expiry were tested collapsed and after a borderless fullscreen window on one display; sleep/resume still needs validation.
 - An idle measurement script is available; its short-run and early-exit paths were tested. A ten-minute measurement was interrupted during warmup.
-- Configurable clock, CPU, RAM, media and optional battery dock tiles with a picker.
+- Configurable clock, CPU, RAM, media and optional battery/network Dock tiles with a picker.
+- Island Stats and the optional network widget use Windows connectivity status and change notifications. Current status and picker availability were smoke-tested; real network changes and packaged behavior remain unverified.
 - The clock renders immediately and refreshes on time/settings notifications; when CPU/RAM widgets are disabled, its timer is aligned to the next minute. Notification and schedule tests pass; actual system time and time-zone changes were not applied during testing.
 - Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
 - Battery peeks are triggered by charging changes, low/critical status or downward crossings of 20%, 10% and 5%. The first valid reading establishes a baseline; timer peeks take priority, fullscreen defers display, and absent/unknown battery states clear stale notices. Detection and queue ordering are unit-tested; actual hardware changes and visual battery peeks remain unverified.
@@ -56,4 +57,5 @@
 - Fullscreen classification still needs testing with games, video players and multiple monitors.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
 - Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.
+- Network status is Windows' connectivity assessment, not a connectivity guarantee; physical network transitions and packaged behavior remain unverified.
 - Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.
