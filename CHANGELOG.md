@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Event-driven overlay repositioning for display, work-area and DPI changes, including fullscreen-state refresh.
 - Widget-picker drag handles for reordering, with the destination shown while dragging; up/down controls remain available.
 - Opt-in Windows sign-in startup: a per-user Run entry for unpackaged builds and a disabled-by-default MSIX startup task.
 - Right-click removal of pinned apps, with confirmation and without uninstalling the app.
@@ -28,6 +29,7 @@ All notable changes to Deskbar are documented here.
 - None.
 
 ### Fixed
+- Scale the bottom Dock's edge offset with the window DPI.
 - Scale Dock and Island window sizes from DIPs to physical pixels to prevent clipping on high-DPI displays.
 - Recalculate overlay client areas after removing their window frames so Dock contents are not vertically clipped.
 - Keep the Island's expanded state and selected monitor when Dock settings are saved.

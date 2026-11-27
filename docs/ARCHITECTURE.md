@@ -25,13 +25,14 @@ flowchart TD
     DockWindow --> RunningWindowsService
     DockWindow --> WidgetCatalog
     IslandWindow --> WindowPlacement
+    DisplayChangeListener --> WindowPlacement
     FullscreenMonitor --> DockWindow
     FullscreenMonitor --> IslandWindow
 ```
 
 ## Lifecycle
 
-One process creates the dock and Island windows. A second process sends an activation message and exits. Windows system integrations are isolated behind service classes. The current first iteration has not yet generalized every service behind a public interface.
+One process creates the dock and Island windows. A second process sends an activation message and exits. Display notifications are coalesced on the UI dispatcher, reposition both overlays and refresh fullscreen suppression; window subclass listeners are removed on shutdown. Windows system integrations are isolated behind service classes. The current first iteration has not yet generalized every service behind a public interface.
 
 ## Planned boundaries
 

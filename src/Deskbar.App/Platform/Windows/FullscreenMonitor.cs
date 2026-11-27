@@ -97,30 +97,30 @@ public sealed class FullscreenMonitor : IDisposable
         }
     }
 
-    private void RefreshState()
+    public void RefreshState(bool force = false)
     {
         var foreground = GetForegroundWindow();
         if (foreground == nint.Zero)
         {
-            PublishIfChanged(nint.Zero, false);
+            PublishIfChanged(nint.Zero, false, force);
             return;
         }
 
         GetWindowThreadProcessId(foreground, out var processId);
         if (processId == Environment.ProcessId)
         {
-            PublishIfChanged(nint.Zero, false);
+            PublishIfChanged(nint.Zero, false, force);
             return;
         }
 
         var monitor = MonitorFromWindow(foreground, MonitorDefaultToNearest);
         var fullscreen = IsFullscreen(foreground, monitor);
-        PublishIfChanged(monitor, fullscreen);
+        PublishIfChanged(monitor, fullscreen, force);
     }
 
-    private void PublishIfChanged(nint monitor, bool fullscreen)
+    private void PublishIfChanged(nint monitor, bool fullscreen, bool force)
     {
-        if (_lastFullscreen == fullscreen && _lastMonitor == monitor)
+        if (!force && _lastFullscreen == fullscreen && _lastMonitor == monitor)
         {
             return;
         }

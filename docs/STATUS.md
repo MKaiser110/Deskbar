@@ -10,6 +10,7 @@
 - Dock top/bottom placement, pinned-app picker and local persistence.
 - Pinned apps can be removed from the Dock context menu after confirmation; cancel and persisted removal were smoke-tested.
 - Monitor enumeration and user-selected monitor placement for Dock and Island.
+- Display, work-area and DPI notifications trigger overlay resizing and repositioning; synthetic display/work-area messages and normal shutdown were tested on one display.
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Open top-level window enumeration and activation from the Dock.
 - GPU-backed opacity transition for Island expansion/collapse.
@@ -31,13 +32,13 @@
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.
 - Optimize and profile memory; current WinUI idle sample is over budget.
 - Sign and install the MSIX on a clean Windows 11 machine; implement externally managed release signing.
-- Handle monitor hot-plug/DPI changes and add a broader widget registry.
+- Validate real monitor hot-plug and DPI changes; add a broader widget registry.
 - Verify startup/idle budgets with measurements.
 
 ## Known limitations
 
 - Not yet release-tested; no performance benchmark series available.
-- Monitor hot-plug and DPI changes are not yet observed after startup.
+- Physical monitor hot-plug and DPI changes have not yet been validated.
 - Dock sizing and dialogs still need visual testing on high-DPI and mixed-DPI monitors.
 - Settings currently cover edge, monitor, size, theme, enabled widgets and optional autostart; further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.

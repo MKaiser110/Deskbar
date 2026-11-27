@@ -155,11 +155,20 @@ public sealed partial class DockWindow : Window
         }
 
         LoadWidgets();
+        ResizeDock();
+    }
+
+    private void ResizeDock() =>
         WindowPlacement.Resize(this, Math.Clamp(
             520 + _settings.PinnedApps.Count * 110 + _settings.EnabledWidgets.Count * 124,
             700,
             1500),
             DockHeight);
+
+    public void RefreshPlacement()
+    {
+        ResizeDock();
+        WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
     }
 
     private Color GetThemeForeground() =>

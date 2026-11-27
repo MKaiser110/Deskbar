@@ -85,6 +85,8 @@ public sealed partial class IslandWindow : Window
         WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
     }
 
+    public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
+
     private void Media_SnapshotChanged(object? sender, MediaSnapshot snapshot)
     {
         DispatcherQueue.TryEnqueue(() =>

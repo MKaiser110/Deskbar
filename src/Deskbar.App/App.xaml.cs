@@ -18,6 +18,9 @@ public partial class App : Application
     private IslandWindow? _islandWindow;
     private MediaSessionService? _mediaSession;
     private FullscreenMonitor? _fullscreenMonitor;
+    private DisplayChangeListener? _dockDisplayListener;
+    private DisplayChangeListener? _islandDisplayListener;
+    private bool _displayRefreshPending;
     private bool _isShuttingDown;
 
     public App()
@@ -64,10 +67,15 @@ public partial class App : Application
         WindowInterop.ConfigureOverlay(_dockWindow);
         _islandWindow.Activate();
 
+        _dockDisplayListener = new DisplayChangeListener(_dockWindow);
+        _islandDisplayListener = new DisplayChangeListener(_islandWindow);
+        _dockDisplayListener.Changed += OnDisplayChanged;
+        _islandDisplayListener.Changed += OnDisplayChanged;
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
         _fullscreenMonitor = new FullscreenMonitor();
         _fullscreenMonitor.FullscreenChanged += OnFullscreenChanged;
+        _fullscreenMonitor.RefreshState(force: true);
     }
 
     private void ActivateWindows()
@@ -88,6 +96,10 @@ public partial class App : Application
 
         _isShuttingDown = true;
         _lifetime.Cancel();
+        _dockDisplayListener?.Dispose();
+        _islandDisplayListener?.Dispose();
+        _dockDisplayListener = null;
+        _islandDisplayListener = null;
         if (_fullscreenMonitor is not null)
         {
             _fullscreenMonitor.FullscreenChanged -= OnFullscreenChanged;
@@ -109,6 +121,40 @@ public partial class App : Application
         }
     }
 
+    private void OnDisplayChanged()
+    {
+        if (_isShuttingDown || _displayRefreshPending || _dockWindow is null)
+        {
+            return;
+        }
+
+        _displayRefreshPending = true;
+        if (!_dockWindow.DispatcherQueue.TryEnqueue(() =>
+        {
+            _displayRefreshPending = false;
+            if (_isShuttingDown)
+            {
+                return;
+            }
+
+            try
+            {
+                _dockWindow.RefreshPlacement();
+                _islandWindow?.RefreshPlacement();
+                _fullscreenMonitor?.RefreshState(force: true);
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not update overlay positions after a display change.", exception);
+                MessageBoxW(nint.Zero, "Deskbar konnte die Fenster nach einer Anzeigeänderung nicht neu positionieren. Details stehen im Protokoll.", "Deskbar", 0x10);
+            }
+        }))
+        {
+            _displayRefreshPending = false;
+            FileLog.Write("ERROR", "Could not dispatch display update.");
+        }
+    }
+
     private void OnFullscreenChanged(nint monitor, bool fullscreen)
     {
         if (_dockWindow is null || _islandWindow is null)
@@ -118,6 +164,11 @@ public partial class App : Application
 
         _dockWindow.DispatcherQueue.TryEnqueue(() =>
         {
+            if (_isShuttingDown)
+            {
+                return;
+            }
+
             var hideDock = fullscreen && WindowPlacement.GetMonitorHandle(_dockWindow) == monitor;
             var hideIsland = fullscreen && WindowPlacement.GetMonitorHandle(_islandWindow) == monitor;
             _dockWindow.SetFullscreenSuppressed(hideDock);

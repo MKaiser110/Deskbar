@@ -18,6 +18,15 @@ dotnet run --project .\src\Deskbar.App\Deskbar.App.csproj -c Debug -p:Platform=x
 
 The development run is unpackaged. Unsigned MSIX generation is available through the script below; signing and clean-machine installation verification are still pending. NuGet packages are centrally pinned and `RestorePackagesWithLockFile` generates package lockfiles during restore.
 
+For the interactive display-notification smoke test, build Release x64, close any running Deskbar instance and run on an unlocked desktop:
+
+```powershell
+dotnet build .\Deskbar.sln -c Release -p:Platform=x64
+.\tests\Deskbar.IntegrationTests\DisplayChangeSmoke.ps1
+```
+
+The test starts and closes its own Deskbar process, reads the current user settings, moves its windows and sends synthetic display/work-area notifications. It does not change Windows display settings. Real hot-plug, multi-monitor and DPI-change testing is still required.
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:

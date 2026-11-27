@@ -13,6 +13,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
 - 🚧 Optional sign-in startup (unpackaged flow tested; signed MSIX startup validation pending)
+- 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 
 This is an early development build. The app builds and eleven unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 

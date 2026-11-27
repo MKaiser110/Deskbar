@@ -4,7 +4,7 @@
 |---|---|---|
 | Overlay window | WinUI `AppWindow`, `SetWindowPos` with `SWP_FRAMECHANGED`, window style interop, WinUI `MicaBackdrop` | Recalculates the client area after removing the frame; topmost behavior must be tested with exclusive/fullscreen apps |
 | Island animation | WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms; full window resize is still immediate |
-| DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW` | User can select a display; hot-plug/DPI change handling pending |
+| DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `SetWindowSubclass` | User can select a display; real hot-plug and DPI changes still need validation |
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Media | GSMTC session manager/session | Player must expose GSMTC controls and metadata |
 | CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |

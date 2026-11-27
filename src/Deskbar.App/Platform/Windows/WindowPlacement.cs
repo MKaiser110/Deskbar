@@ -74,7 +74,7 @@ public static class WindowPlacement
             window,
             currentSize.Width,
             currentSize.Height,
-            edge == "top" ? DipToPixels(window, 16) : 0,
+            DipToPixels(window, edge == "top" ? 16 : 12),
             edge == "top",
             monitorDeviceName);
     }
@@ -155,7 +155,7 @@ public static class WindowPlacement
         width = Math.Min(width, monitor.WorkWidth);
         height = Math.Min(height, monitor.WorkHeight);
         var x = monitor.WorkX + (monitor.WorkWidth - width) / 2;
-        var y = top ? monitor.WorkY + edgeOffset : monitor.WorkY + monitor.WorkHeight - height - 12;
+        var y = top ? monitor.WorkY + edgeOffset : monitor.WorkY + monitor.WorkHeight - height - edgeOffset;
         appWindow.Resize(new SizeInt32(width, height));
         appWindow.Move(new PointInt32(x, y));
     }

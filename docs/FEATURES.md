@@ -3,6 +3,7 @@
 | Feature | Behavior | Status | Introduced |
 |---|---|---:|---:|
 | Dock overlay | Top/bottom placement, monitor selection and topmost floating dock | In progress | 0.1.0 |
+| Display changes | Reposition Dock and Island after display, work-area and DPI notifications; synthetic display/work-area smoke tests pass, physical hot-plug and DPI changes remain unverified | In progress | 0.1.0 |
 | Dock appearance | Three density sizes, five theme choices and Mica system backdrop | In progress | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings and quit | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |

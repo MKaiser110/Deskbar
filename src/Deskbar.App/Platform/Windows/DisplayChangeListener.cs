@@ -1,0 +1,79 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Deskbar.Diagnostics;
+using Microsoft.UI.Xaml;
+using WinRT.Interop;
+
+namespace Deskbar.Platform.Windows;
+
+public sealed class DisplayChangeListener : IDisposable
+{
+    private const uint WmDisplayChange = 0x007E;
+    private const uint WmSettingChange = 0x001A;
+    private const uint WmDpiChanged = 0x02E0;
+    private const uint WmNcDestroy = 0x0082;
+    private const nuint SpiSetWorkArea = 0x002F;
+    private readonly SubclassProc _callback;
+    private nint _window;
+
+    public event Action? Changed;
+
+    public DisplayChangeListener(Window window)
+    {
+        _window = WindowNative.GetWindowHandle(window);
+        _callback = OnWindowMessage;
+        if (!SetWindowSubclass(_window, _callback, 1, 0))
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not register display change notifications.");
+        }
+    }
+
+    private nint OnWindowMessage(nint hwnd, uint message, nuint wParam, nint lParam, nuint subclassId, nuint referenceData)
+    {
+        var result = DefSubclassProc(hwnd, message, wParam, lParam);
+        if (message == WmNcDestroy)
+        {
+            _window = nint.Zero;
+        }
+        else if (message is WmDisplayChange or WmDpiChanged ||
+                 (message == WmSettingChange && wParam == SpiSetWorkArea))
+        {
+            try
+            {
+                Changed?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not schedule display update.", exception);
+            }
+        }
+
+        return result;
+    }
+
+    public void Dispose()
+    {
+        if (_window != nint.Zero)
+        {
+            if (!RemoveWindowSubclass(_window, _callback, 1))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not unregister display change notifications.");
+            }
+
+            _window = nint.Zero;
+        }
+    }
+
+    private delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint subclassId, nuint referenceData);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowSubclass(nint hwnd, SubclassProc callback, nuint subclassId, nuint referenceData);
+
+    [DllImport("comctl32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RemoveWindowSubclass(nint hwnd, SubclassProc callback, nuint subclassId);
+
+    [DllImport("comctl32.dll")]
+    private static extern nint DefSubclassProc(nint hwnd, uint message, nuint wParam, nint lParam);
+}
