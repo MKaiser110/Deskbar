@@ -17,6 +17,7 @@ All notable changes to Deskbar are documented here.
 - Composition-based Island expansion/collapse fade.
 - Single-instance activation pipe and settings validation tests.
 - Initial build and architecture documentation.
+- Unsigned x64 MSIX packaging with versioned manifest and CI artifact upload.
 
 ### Changed
 - None.

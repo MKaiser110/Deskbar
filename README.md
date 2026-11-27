@@ -11,9 +11,9 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Compact island with media session, timer, basic CPU/RAM display and a short composition fade on expansion
 - 🚧 Fullscreen suppression (event-driven detector implemented; desktop validation pending)
 - 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
-- ⏳ MSIX packaging, signing and release automation
+- 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
 
-This is an early development build. The app builds and six unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaging are not yet release-verified.
+This is an early development build. The app builds and six unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -34,7 +34,13 @@ dotnet test .\Deskbar.sln -c Debug -p:Platform=x64
 dotnet run --project .\src\Deskbar.App\Deskbar.App.csproj -c Debug -p:Platform=x64
 ```
 
-The current app is unpackaged for development. MSIX packaging and signing are not implemented yet.
+The normal app run is unpackaged for development. Build an unsigned x64 MSIX with:
+
+```powershell
+.\scripts\package-msix.ps1
+```
+
+The package is written under `artifacts\msix`. Its four-part package version is derived from the central SemVer version in `Directory.Build.props`. Unsigned packages are for CI inspection only; Windows requires a trusted signing certificate to install a sideloaded MSIX. Never commit signing certificates or passwords.
 
 ## Use
 
@@ -53,7 +59,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - The widget picker currently exposes only clock, CPU, RAM and media; notifications, calendar integrations, drag-and-drop ordering and autostart are not implemented.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.
-- MSIX packaging, signing and measured performance budgets are pending.
+- MSIX creation is configured, but signed installation, certificate management and release automation are pending.
 
 ## License and acknowledgments
 

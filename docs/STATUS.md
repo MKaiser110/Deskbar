@@ -16,13 +16,14 @@
 - Configurable clock, CPU, RAM and media dock tiles with a picker.
 - Single-instance mutex/pipe implementation and persistence tests.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
+- Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
 
 ## Open
 
 - Visually validate fullscreen classification with games, video players and maximized windows.
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.
 - Optimize and profile memory; current WinUI idle sample is over budget.
-- Add MSIX package project and signing workflow.
+- Sign and install the MSIX on a clean Windows 11 machine; implement externally managed release signing.
 - Handle monitor hot-plug/DPI changes and add a broader widget registry.
 - Verify startup/idle budgets with measurements.
 
@@ -31,5 +32,5 @@
 - Not yet release-tested; no performance benchmark series available.
 - Monitor hot-plug and DPI changes are not yet observed after startup.
 - Settings currently cover edge, monitor, size, theme and enabled widgets; autostart and further preferences are not implemented.
-- No broad widget catalog or MSIX packaging.
+- No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification is implemented but not yet interactively validated.

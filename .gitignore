@@ -4,6 +4,7 @@ obj/
 .idea/
 TestResults/
 artifacts/
+AppPackages/
 *.user
 *.suo
 *.log

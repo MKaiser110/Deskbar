@@ -17,3 +17,13 @@ dotnet run --project .\src\Deskbar.App\Deskbar.App.csproj -c Debug -p:Platform=x
 ```
 
 The first iteration is unpackaged. MSIX generation, installation, signing and clean-machine verification are not implemented yet. NuGet packages are centrally pinned and `RestorePackagesWithLockFile` generates package lockfiles during restore.
+
+## Unsigned x64 MSIX
+
+The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version and required resources:
+
+```powershell
+.\scripts\package-msix.ps1
+```
+
+The output is in `artifacts\msix`. The manifest's four-part package version is generated from `Version` in `Directory.Build.props`; its checked-in manifest is only a template. CI uploads the unsigned `.msix` as a build artifact. It is not installable for sideloading until signed with a trusted certificate. Store or release signing must use externally managed secrets and must never commit a certificate or password.

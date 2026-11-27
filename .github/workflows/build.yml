@@ -18,3 +18,11 @@ jobs:
         run: dotnet build .\Deskbar.sln -c Release -p:Platform=x64 --no-restore
       - name: Test
         run: dotnet test .\Deskbar.sln -c Release -p:Platform=x64 --no-build
+      - name: Build unsigned x64 MSIX
+        run: .\scripts\package-msix.ps1
+      - name: Upload unsigned x64 MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deskbar-${{ github.sha }}-x64-msix
+          path: artifacts/msix/*.msix
+          if-no-files-found: error
