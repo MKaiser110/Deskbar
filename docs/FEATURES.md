@@ -15,7 +15,7 @@
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session and Play/Pause | In progress | 0.1.0 |
-| Timer | Local deadline-based countdown | In progress | 0.1.0 |
+| Timer | Monotonic local countdown with completion sound, including while suppressed; collapsed expiry smoke-tested, real fullscreen and sleep/resume validation pending | In progress | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open | In progress | 0.1.0 |
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; visual validation pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |

@@ -27,6 +27,14 @@ dotnet build .\Deskbar.sln -c Release -p:Platform=x64
 
 The test starts and closes its own Deskbar process, reads the current user settings, moves its windows and sends synthetic display/work-area notifications. It does not change Windows display settings. Real hot-plug, multi-monitor and DPI-change testing is still required.
 
+An interactive timer smoke test takes about 75 seconds and plays the Windows information sound:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\CountdownSmoke.ps1
+```
+
+It starts and closes its own Deskbar process and verifies long-duration display and completion while the Island is collapsed. Fullscreen suppression and sleep/resume require separate validation.
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:

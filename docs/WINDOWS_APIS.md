@@ -7,6 +7,7 @@
 | DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `SetWindowSubclass` | User can select a display; real hot-plug and DPI changes still need validation |
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Media | GSMTC session manager/session | Player must expose GSMTC controls and metadata |
+| Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; no wake-from-sleep or timer toast |
 | CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
 | Battery | `GetSystemPowerStatus`, power notifications | Not applicable on desktop systems without a battery |

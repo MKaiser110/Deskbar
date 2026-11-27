@@ -1,5 +1,6 @@
 using Deskbar.Platform.Windows;
 using Deskbar.Diagnostics;
+using Deskbar.Core;
 using Deskbar.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,6 +9,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace Deskbar;
 
@@ -18,7 +20,8 @@ public sealed partial class IslandWindow : Window
     private readonly SystemMetricsService _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
-    private DateTimeOffset? _timerDeadline;
+    private long? _timerStartedAt;
+    private TimeSpan _timerDuration;
     private bool _expanded;
     private bool _fullscreenSuppressed;
     private int _panelTransitionVersion;
@@ -69,14 +72,7 @@ public sealed partial class IslandWindow : Window
     public void SetFullscreenSuppressed(bool suppressed)
     {
         _fullscreenSuppressed = suppressed;
-        if (suppressed)
-        {
-            _timer.Stop();
-        }
-        else
-        {
-            UpdateTimerLoop();
-        }
+        UpdateTimerLoop();
     }
 
     public void SetMonitor(string? monitorDeviceName)
@@ -122,7 +118,7 @@ public sealed partial class IslandWindow : Window
     private void Root_PointerExited(object sender, PointerRoutedEventArgs args)
     {
         _hoverTimer.Stop();
-        if (_timerDeadline is null)
+        if (_timerStartedAt is null)
         {
             SetExpanded(false);
         }
@@ -182,11 +178,11 @@ public sealed partial class IslandWindow : Window
 
     private void Timer_Click(object sender, RoutedEventArgs args)
     {
-        if (_timerDeadline is not null)
+        if (_timerStartedAt is not null)
         {
-            _timerDeadline = null;
+            _timerStartedAt = null;
             TimerButton.Content = "Timer starten";
-            IslandStatus.Text = "Timer beendet.";
+            IslandStatus.Text = "Timer gestoppt.";
             UpdateTimerLoop();
             return;
         }
@@ -197,27 +193,32 @@ public sealed partial class IslandWindow : Window
             return;
         }
 
-        _timerDeadline = DateTimeOffset.UtcNow.AddMinutes(minutes);
+        _timerDuration = TimeSpan.FromMinutes(minutes);
+        _timerStartedAt = Stopwatch.GetTimestamp();
         TimerButton.Content = "Timer stoppen";
-        IslandStatus.Text = $"Timer: {minutes}:00";
+        IslandStatus.Text = $"Timer: {CountdownTiming.FormatRemaining(_timerDuration)}";
         UpdateTimerLoop();
     }
 
     private void Timer_Tick(object? sender, object args)
     {
-        if (_timerDeadline is { } deadline)
+        if (_timerStartedAt is { } startedAt)
         {
-            var remaining = deadline - DateTimeOffset.UtcNow;
+            var remaining = _timerDuration - Stopwatch.GetElapsedTime(startedAt);
             if (remaining <= TimeSpan.Zero)
             {
-                _timerDeadline = null;
+                _timerStartedAt = null;
                 TimerButton.Content = "Timer starten";
                 IslandStatus.Text = "Timer beendet.";
+                if (!MessageBeep(0x00000040))
+                {
+                    FileLog.Write("ERROR", "Could not play the timer completion sound.");
+                }
                 UpdateTimerLoop();
             }
             else
             {
-                IslandStatus.Text = $"Timer: {remaining:mm\\:ss}";
+                IslandStatus.Text = $"Timer: {CountdownTiming.FormatRemaining(remaining)}";
             }
         }
 
@@ -250,7 +251,7 @@ public sealed partial class IslandWindow : Window
     {
         TimerControls.Visibility = Visibility.Visible;
         StatsControls.Visibility = Visibility.Collapsed;
-        IslandStatus.Text = _timerDeadline is null ? "Timer bereit" : IslandStatus.Text;
+        IslandStatus.Text = _timerStartedAt is null ? "Timer bereit" : IslandStatus.Text;
         UpdateTimerLoop();
     }
 
@@ -264,14 +265,23 @@ public sealed partial class IslandWindow : Window
 
     private void UpdateTimerLoop()
     {
-        var statsVisible = _expanded && StatsControls.Visibility == Visibility.Visible;
-        if (!_fullscreenSuppressed && (_timerDeadline is not null || statsVisible))
+        var visible = _expanded && !_fullscreenSuppressed;
+        var remaining = _timerStartedAt is { } startedAt
+            ? _timerDuration - Stopwatch.GetElapsedTime(startedAt)
+            : (TimeSpan?)null;
+        var interval = CountdownTiming.NextInterval(
+            remaining,
+            visible,
+            visible && StatsControls.Visibility == Visibility.Visible);
+        _timer.Stop();
+        if (interval is { } nextInterval)
         {
+            _timer.Interval = nextInterval;
             _timer.Start();
         }
-        else
-        {
-            _timer.Stop();
-        }
     }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool MessageBeep(uint type);
 }

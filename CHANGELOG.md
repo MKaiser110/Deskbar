@@ -26,9 +26,10 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
-- None.
+- Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Keep countdown timing independent of system clock adjustments, display durations longer than an hour correctly, and handle expiry while the Island is suppressed.
 - Scale the bottom Dock's edge offset with the window DPI.
 - Scale Dock and Island window sizes from DIPs to physical pixels to prevent clipping on high-DPI displays.
 - Recalculate overlay client areas after removing their window frames so Dock contents are not vertically clipped.
