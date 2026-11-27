@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; six unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; nine unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -19,6 +19,7 @@
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
 - Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
 - Dock dialogs use a separate work-area-bounded window rather than the short overlay.
+- The widget picker supports persisted ordering with up/down controls; drag-and-drop remains planned.
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
 
 ## Open

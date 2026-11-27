@@ -12,8 +12,8 @@ Current keys:
 | `dock.size` | `medium` | `small`, `medium` or `large` |
 | `dock.theme` | `midnight` | `black`, `white`, `liquid-glass`, `ios-glass` or `midnight`; rendered over the Windows Mica system backdrop |
 | `pinnedApps` | `[]` | User-selected app names and paths |
-| `enabledWidgets` | `clock`, `cpu`, `memory`, `media` | IDs of selected built-in dock widgets |
+| `enabledWidgets` | `clock`, `cpu`, `memory`, `media` | IDs of selected dock widgets in display order; unknown IDs are retained when editing |
 
-Dock edge, monitor, size and theme are editable through the Settings dialog. Widgets are toggled with the Dock's **Widgets** picker.
+Dock edge, monitor, size and theme are editable through the Settings dialog. Widgets are toggled and reordered with the Dock's **Widgets** picker. Select a row and use the up/down buttons; changes take effect only after saving.
 
 Secrets and access tokens must never be written to this JSON file. Use DPAPI or a platform token store when online providers are added.

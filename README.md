@@ -5,7 +5,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 ## Status
 
 - 🚧 Dock overlay with top/bottom placement, monitor selection, three sizes and five visual themes
-- 🚧 Widget tiles (clock, CPU, RAM, media) and a picker to enable/disable them
+- 🚧 Widget tiles (clock, CPU, RAM, media) and a picker to enable, disable and reorder them
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
 - 🚧 Compact island with media session, timer, basic CPU/RAM display and a short composition fade on expansion
@@ -13,7 +13,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
 
-This is an early development build. The app builds and six unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and nine unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ The package is written under `artifacts\msix`. Its four-part package version is 
 
 ## Use
 
-Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Right-click the Dock for quick access to widget customization and Settings. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size and theme can also be changed in Settings; use **×** to exit.
+Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, select a row and use **Nach oben** or **Nach unten** to reorder widgets; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size and theme can also be changed in Settings; use **×** to exit.
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, configure taskbar auto-hide in Windows Settings.
 

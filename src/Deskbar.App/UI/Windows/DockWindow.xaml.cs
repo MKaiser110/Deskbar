@@ -169,8 +169,7 @@ public sealed partial class DockWindow : Window
     {
         WidgetsPanel.Children.Clear();
         _widgetValues.Clear();
-        foreach (var definition in WidgetCatalog.Definitions.Where(
-                     item => _settings.EnabledWidgets.Contains(item.Id, StringComparer.Ordinal)))
+        foreach (var definition in WidgetCatalog.GetEnabledInOrder(_settings.EnabledWidgets))
         {
             var value = new TextBlock
             {
@@ -471,18 +470,7 @@ public sealed partial class DockWindow : Window
 
     private async void Widgets_Click(object sender, RoutedEventArgs args)
     {
-        var choices = WidgetCatalog.Definitions.Select(definition => new CheckBox
-        {
-            Content = $"{definition.Name} — {definition.Description}",
-            IsChecked = _settings.EnabledWidgets.Contains(definition.Id, StringComparer.Ordinal),
-            Tag = definition.Id,
-            Margin = new Thickness(0, 4, 0, 4)
-        }).ToArray();
-        var content = new StackPanel { Spacing = 4 };
-        foreach (var choice in choices)
-        {
-            content.Children.Add(choice);
-        }
+        var content = new WidgetPicker(_settings.EnabledWidgets);
 
         var dialog = new ContentDialog
         {
@@ -496,13 +484,20 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        _settings.EnabledWidgets = choices
-            .Where(choice => choice.IsChecked == true)
-            .Select(choice => choice.Tag as string)
-            .Where(id => id is not null)
-            .Select(id => id!)
-            .ToList();
-        await _settingsStore.SaveAsync(_settings);
+        var previousWidgets = _settings.EnabledWidgets;
+        _settings.EnabledWidgets = content.GetEnabledIds();
+        try
+        {
+            await _settingsStore.SaveAsync(_settings);
+        }
+        catch (Exception exception)
+        {
+            _settings.EnabledWidgets = previousWidgets;
+            FileLog.Write("ERROR", "Could not save widget settings.", exception);
+            await ShowErrorAsync($"Deskbar konnte die Widgets nicht speichern.\n{exception.Message}");
+            return;
+        }
+
         LoadPinnedApps();
         WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
     }

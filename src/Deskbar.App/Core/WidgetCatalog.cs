@@ -11,4 +11,13 @@ public static class WidgetCatalog
         new("memory", "RAM", "Belegter Arbeitsspeicher"),
         new("media", "Medien", "Aktuelle Windows-Medienwiedergabe")
     ];
+
+    public static IReadOnlyList<WidgetDefinition> GetEnabledInOrder(IEnumerable<string> enabledIds)
+    {
+        var definitions = Definitions.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        return enabledIds
+            .Where(definitions.ContainsKey)
+            .Select(id => definitions[id])
+            .ToArray();
+    }
 }

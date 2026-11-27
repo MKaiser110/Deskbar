@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Widget ordering through selection and up/down controls in the widget picker, persisted across restarts.
 - Initial WinUI 3 and .NET 10 x64 application shell.
 - Topmost dock and Island overlay windows with top/bottom dock placement.
 - Local pinned-app persistence and ShellExecute launch.

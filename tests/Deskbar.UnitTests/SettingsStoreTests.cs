@@ -51,6 +51,27 @@ public sealed class SettingsStoreTests
     }
 
     [Fact]
+    public async Task SettingsRoundTripPreservesWidgetOrder()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.EnabledWidgets = ["media", "clock", "cpu"];
+
+            await store.SaveAsync(settings);
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal(settings.EnabledWidgets, loaded.EnabledWidgets);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task InvalidSettingsAreReportedAndNotSilentlyReplaced()
     {
         var directory = CreateTemporaryDirectory();

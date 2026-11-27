@@ -1,0 +1,27 @@
+<UserControl
+    x:Class="Deskbar.WidgetPicker"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Deskbar">
+  <StackPanel Spacing="8">
+    <TextBlock Text="Widget auswählen und mit den Schaltflächen anordnen." TextWrapping="Wrap" />
+    <ListView
+        x:Name="WidgetList"
+        ItemsSource="{x:Bind Choices}"
+        SelectionMode="Single"
+        MinWidth="340"
+        MaxHeight="340">
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="local:WidgetChoice">
+          <CheckBox
+              Content="{x:Bind Label}"
+              IsChecked="{x:Bind Enabled, Mode=TwoWay}" />
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="Nach oben" Click="MoveUp_Click" />
+      <Button Content="Nach unten" Click="MoveDown_Click" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>
