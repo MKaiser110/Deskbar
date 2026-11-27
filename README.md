@@ -44,7 +44,7 @@ The package is written under `artifacts\msix`. Its four-part package version is 
 
 ## Use
 
-Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Right-click the Dock for quick access to widget customization and Settings. Dock edge, monitor, size and theme can also be changed in Settings; use **×** to exit.
+Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Right-click the Dock for quick access to widget customization and Settings. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size and theme can also be changed in Settings; use **×** to exit.
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, configure taskbar auto-hide in Windows Settings.
 

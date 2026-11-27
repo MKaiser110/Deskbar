@@ -25,6 +25,7 @@ public sealed partial class DockWindow : Window
     private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
+    private DialogWindow? _dialogWindow;
     private bool _fullscreenSuppressed;
 
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
@@ -269,6 +270,7 @@ public sealed partial class DockWindow : Window
     {
         _widgetTimer.Stop();
         _media.SnapshotChanged -= Media_SnapshotChanged;
+        _dialogWindow?.Dismiss();
     }
 
     private void UpdateWidgetTimer()
@@ -442,11 +444,10 @@ public sealed partial class DockWindow : Window
             Title = "Deskbar-Einstellungen",
             Content = panel,
             PrimaryButtonText = "Speichern",
-            CloseButtonText = "Abbrechen",
-            XamlRoot = Content.XamlRoot
+            CloseButtonText = "Abbrechen"
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary ||
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary ||
             edgePicker.SelectedItem is not ComboBoxItem { Tag: string edge } ||
             sizePicker.SelectedItem is not ComboBoxItem { Tag: string size } ||
             themePicker.SelectedItem is not ComboBoxItem { Tag: string theme })
@@ -488,10 +489,9 @@ public sealed partial class DockWindow : Window
             Title = "Dock-Widgets",
             Content = content,
             PrimaryButtonText = "Speichern",
-            CloseButtonText = "Abbrechen",
-            XamlRoot = Content.XamlRoot
+            CloseButtonText = "Abbrechen"
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -533,10 +533,9 @@ public sealed partial class DockWindow : Window
                 Title = "Offene Fenster",
                 Content = list,
                 PrimaryButtonText = "Aktivieren",
-                CloseButtonText = "Schließen",
-                XamlRoot = Content.XamlRoot
+                CloseButtonText = "Schließen"
             };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary &&
+            if (await ShowDialogAsync(dialog) == ContentDialogResult.Primary &&
                 list.SelectedItem is ListViewItem { Tag: RunningWindow selected })
             {
                 _runningWindows.Activate(selected);
@@ -555,10 +554,28 @@ public sealed partial class DockWindow : Window
         {
             Title = "Deskbar-Fehler",
             Content = message,
-            CloseButtonText = "Schließen",
-            XamlRoot = Content.XamlRoot
+            CloseButtonText = "Schließen"
         };
-        await dialog.ShowAsync();
+        await ShowDialogAsync(dialog);
+    }
+
+    private async Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
+    {
+        if (_dialogWindow is not null)
+        {
+            _dialogWindow.Activate();
+            return ContentDialogResult.None;
+        }
+
+        _dialogWindow = new DialogWindow(dialog);
+        try
+        {
+            return await _dialogWindow.ShowAsync(this);
+        }
+        finally
+        {
+            _dialogWindow = null;
+        }
     }
 
     private void Quit_Click(object sender, RoutedEventArgs args) => Close();

@@ -37,7 +37,7 @@ public static class WindowInterop
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not configure the overlay extended style.");
         }
 
-        SetTopmost(hwnd);
+        SetTopmost(hwnd, frameChanged: true);
     }
 
     public static void BringToFront(Window window)
@@ -46,9 +46,15 @@ public static class WindowInterop
         SetTopmost(hwnd);
     }
 
-    private static void SetTopmost(nint hwnd)
+    private static void SetTopmost(nint hwnd, bool frameChanged = false)
     {
-        if (!SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize | SwpShowWindow))
+        var flags = SwpNoActivate | SwpNoMove | SwpNoSize | SwpShowWindow;
+        if (frameChanged)
+        {
+            flags |= SwpFrameChanged;
+        }
+
+        if (!SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, flags))
         {
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not keep the Deskbar overlay above other windows.");
         }

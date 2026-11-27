@@ -3,6 +3,7 @@
 ## Current layers
 
 - `UI/Windows`: WinUI 3 overlay windows and input handling.
+- `UI/Windows/DialogWindow`: temporary, work-area-bounded host for Dock dialogs, closed when the dialog finishes or the Dock exits.
 - `Core`: settings and application data models.
 - `Services`: GSMTC media session and bounded system metrics.
 - `Platform/Windows`: window placement, fullscreen monitoring, running-window enumeration and Win32 overlay integration.
@@ -13,6 +14,7 @@
 flowchart TD
     User --> DockWindow
     User --> IslandWindow
+    DockWindow --> DialogWindow
     DockWindow --> SettingsStore
     App --> SingleInstance
     App --> DockWindow

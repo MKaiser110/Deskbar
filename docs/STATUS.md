@@ -18,6 +18,8 @@
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
 - Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
+- Dock dialogs use a separate work-area-bounded window rather than the short overlay.
+- At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
 
 ## Open
 
@@ -32,6 +34,7 @@
 
 - Not yet release-tested; no performance benchmark series available.
 - Monitor hot-plug and DPI changes are not yet observed after startup.
+- Dock sizing and dialogs still need visual testing on high-DPI and mixed-DPI monitors.
 - Settings currently cover edge, monitor, size, theme and enabled widgets; autostart and further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification is implemented but not yet interactively validated.

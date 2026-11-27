@@ -2,7 +2,7 @@
 
 | Capability | Current or planned Windows API | Limitation |
 |---|---|---|
-| Overlay window | WinUI `AppWindow`, `SetWindowPos`, window style interop, WinUI `MicaBackdrop` | Topmost behavior must be tested with exclusive/fullscreen apps |
+| Overlay window | WinUI `AppWindow`, `SetWindowPos` with `SWP_FRAMECHANGED`, window style interop, WinUI `MicaBackdrop` | Recalculates the client area after removing the frame; topmost behavior must be tested with exclusive/fullscreen apps |
 | Island animation | WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms; full window resize is still immediate |
 | DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW` | User can select a display; hot-plug/DPI change handling pending |
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
