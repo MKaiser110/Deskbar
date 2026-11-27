@@ -38,4 +38,4 @@ One process creates the dock and Island windows. A second process sends an activ
 
 ## Planned boundaries
 
-The fullscreen detector is a disposable WinEvent-hook service; it checks DWM frame bounds and suppresses overlays only on the affected monitor. It still requires interactive validation with real fullscreen applications. The current widget catalog is a small built-in registry, not a broad extension system. Notification adapters and package activation remain planned. UI-bound mutations must be dispatched to the WinUI dispatcher; long operations must be cancellable.
+The fullscreen detector is a disposable WinEvent-hook service; it checks DWM frame bounds and suppresses overlays only on the affected monitor. Maximized and borderless test windows were validated on one display; games, video players and multiple monitors still require testing. The current widget catalog is a small built-in registry, not a broad extension system. Notification adapters and package activation remain planned. UI-bound mutations must be dispatched to the WinUI dispatcher; long operations must be cancellable.

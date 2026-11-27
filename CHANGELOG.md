@@ -28,6 +28,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Add an interactive fullscreen smoke test covering maximized, borderless fullscreen and restoration behavior.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed

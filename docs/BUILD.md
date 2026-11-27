@@ -27,6 +27,14 @@ dotnet build .\Deskbar.sln -c Release -p:Platform=x64
 
 The test starts and closes its own Deskbar process, reads the current user settings, moves its windows and sends synthetic display/work-area notifications. It does not change Windows display settings. Real hot-plug, multi-monitor and DPI-change testing is still required.
 
+The fullscreen smoke test temporarily opens its own maximized and borderless fullscreen windows on the Dock's monitor:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\FullscreenSmoke.ps1
+```
+
+It verifies overlay visibility and restoration; games, video players and multi-monitor cases still need testing.
+
 An interactive timer smoke test takes about 75 seconds and plays the Windows information sound:
 
 ```powershell

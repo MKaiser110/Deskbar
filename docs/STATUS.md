@@ -22,6 +22,7 @@
 - Single-instance mutex/pipe implementation and persistence tests.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
+- A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
 - Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
 - Dock dialogs use a separate work-area-bounded window rather than the short overlay.
@@ -45,7 +46,7 @@
 - Dock sizing and dialogs still need visual testing on high-DPI and mixed-DPI monitors.
 - Settings currently cover edge, monitor, size, theme, enabled widgets and optional autostart; further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.
-- Fullscreen classification is implemented but not yet interactively validated.
+- Fullscreen classification still needs testing with games, video players and multiple monitors.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
 - Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.
 - Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.
