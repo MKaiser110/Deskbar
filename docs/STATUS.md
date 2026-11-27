@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 32 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 34 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -21,6 +21,7 @@
 - The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. One-minute timers and peek visibility/expiry were tested collapsed and after a borderless fullscreen window on one display; sleep/resume still needs validation.
 - An idle measurement script is available; its short-run and early-exit paths were tested. A ten-minute measurement was interrupted during warmup.
 - Configurable clock, CPU, RAM, media and optional battery dock tiles with a picker.
+- The clock renders immediately and refreshes on time/settings notifications; when CPU/RAM widgets are disabled, its timer is aligned to the next minute. Notification and schedule tests pass; actual system time and time-zone changes were not applied during testing.
 - Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
 - Single-instance mutex/pipe implementation and persistence tests.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.

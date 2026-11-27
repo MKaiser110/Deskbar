@@ -31,7 +31,7 @@ The timer and metrics paths in `DockWindow`, `IslandWindow`, `SystemMetricsServi
 - `IndexOf`, `Substring`, `StartsWith`/`EndsWith`, culture-changing case conversions, chained replacements, `params`, character LINQ, new lists/dictionaries and culture-specific comparers: 0 each.
 - `Contains`: 4 collection/data-package checks, not string comparisons. `Select`/`Where`/`Cast`/`Take`/`Aggregate`: 1, during pinned-app removal rather than idle. `ToArray`: 1, during Shelf dragging.
 - `async void`: 12 UI event handlers. Synchronous task waits, regex, JSON and HTTP client patterns: 0. Leaf classes sealed: 3 of 3; static dictionaries and frozen dictionaries: 0 each.
-- No hot-path micro-optimization was justified by this scan. CPU and RAM widgets currently sample on a two-second dispatcher timer while visible; expanded Island Stats samples every second. Thus the no-continuous-polling goal is not yet met.
+- No hot-path micro-optimization was justified by this scan. CPU and RAM widgets currently sample on a two-second dispatcher timer while visible; expanded Island Stats samples every second. With only the clock enabled, the Dock schedules the next minute boundary instead. The no-continuous-polling goal is not yet met for metrics.
 
 This scan does not identify the cause of the private-memory overage. Profile and benchmark proposed changes rather than assuming small allocation changes will resolve it.
 

@@ -67,6 +67,14 @@ The interactive compact-Island sizing test verifies both header buttons fit at t
 
 It starts and closes its own Deskbar process; high-DPI and mixed-DPI monitors still require separate testing.
 
+With the clock widget enabled, the interactive clock test sends synthetic Windows time and settings notifications without changing the system clock:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\ClockSmoke.ps1
+```
+
+Real time-zone or system-time changes still need separate testing.
+
 The interactive taskbar-settings test opens the Windows taskbar settings page from the Dock menu without modifying settings:
 
 ```powershell

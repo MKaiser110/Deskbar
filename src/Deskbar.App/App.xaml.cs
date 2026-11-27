@@ -73,6 +73,7 @@ public partial class App : Application
         _dockSystemListener.Changed += OnDisplayChanged;
         _islandSystemListener.Changed += OnDisplayChanged;
         _dockSystemListener.PowerStatusChanged += OnPowerStatusChanged;
+        _dockSystemListener.ClockChanged += OnClockChanged;
         RefreshPowerStatus();
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
@@ -177,6 +178,14 @@ public partial class App : Application
         {
             _powerRefreshPending = false;
             FileLog.Write("ERROR", "Could not dispatch power status update.");
+        }
+    }
+
+    private void OnClockChanged()
+    {
+        if (!_isShuttingDown)
+        {
+            _dockWindow?.RefreshClock();
         }
     }
 

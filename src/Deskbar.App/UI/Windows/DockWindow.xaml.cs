@@ -80,8 +80,25 @@ public sealed partial class DockWindow : Window
 
     public void SetFullscreenSuppressed(bool suppressed)
     {
+        if (_fullscreenSuppressed == suppressed)
+        {
+            return;
+        }
+
         _fullscreenSuppressed = suppressed;
         UpdateWidgetTimer();
+    }
+
+    public void RefreshClock()
+    {
+        if (_widgetValues.ContainsKey("clock"))
+        {
+            TimeZoneInfo.ClearCachedData();
+            if (!_fullscreenSuppressed)
+            {
+                UpdateWidgetTimer();
+            }
+        }
     }
 
     public void ApplySettings()
@@ -252,6 +269,17 @@ public sealed partial class DockWindow : Window
 
     private void WidgetTimer_Tick(object? sender, object args)
     {
+        if (_fullscreenSuppressed)
+        {
+            return;
+        }
+
+        RefreshWidgets();
+        ScheduleWidgetTimer();
+    }
+
+    private void RefreshWidgets()
+    {
         if (_widgetValues.TryGetValue("clock", out var clock))
         {
             clock.Text = DateTime.Now.ToString("HH:mm  ddd, d MMM");
@@ -305,14 +333,27 @@ public sealed partial class DockWindow : Window
 
     private void UpdateWidgetTimer()
     {
-        var requiresRefresh = _widgetValues.Keys.Any(id => id is "clock" or "cpu" or "memory");
-        if (requiresRefresh && !_fullscreenSuppressed)
+        _widgetTimer.Stop();
+        if (_fullscreenSuppressed)
         {
-            _widgetTimer.Start();
+            return;
         }
-        else
+
+        RefreshWidgets();
+        ScheduleWidgetTimer();
+    }
+
+    private void ScheduleWidgetTimer()
+    {
+        _widgetTimer.Stop();
+        var interval = WidgetRefreshSchedule.NextInterval(
+            DateTime.Now,
+            _widgetValues.ContainsKey("clock"),
+            _widgetValues.ContainsKey("cpu") || _widgetValues.ContainsKey("memory"));
+        if (interval is { } nextInterval && !_fullscreenSuppressed)
         {
-            _widgetTimer.Stop();
+            _widgetTimer.Interval = nextInterval;
+            _widgetTimer.Start();
         }
     }
 

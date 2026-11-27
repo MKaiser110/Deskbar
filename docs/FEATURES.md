@@ -12,6 +12,7 @@
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
 | Widget picker | Enable/disable and reorder clock, CPU, RAM, GSMTC media and battery tiles using drag handles or up/down controls | In progress | 0.1.0 |
+| Clock widget | Immediately shows local time; schedules minute boundaries when metrics are disabled and refreshes on Windows time/settings notifications | In progress | 0.1.0 |
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition; uses immediate transitions when Windows animations are disabled. Compact sizing smoke-tested at 96 DPI; animations-disabled behavior needs interactive validation | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session, play/pause and previous/next; unsupported commands disabled, tested with a local Firefox media session | In progress | 0.1.0 |

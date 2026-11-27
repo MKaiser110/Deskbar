@@ -10,6 +10,7 @@ public sealed class SystemEventListener : IDisposable
 {
     private const uint WmDisplayChange = 0x007E;
     private const uint WmSettingChange = 0x001A;
+    private const uint WmTimeChange = 0x001E;
     private const uint WmDpiChanged = 0x02E0;
     private const uint WmNcDestroy = 0x0082;
     private const uint WmPowerBroadcast = 0x0218;
@@ -20,6 +21,7 @@ public sealed class SystemEventListener : IDisposable
 
     public event Action? Changed;
     public event Action? PowerStatusChanged;
+    public event Action? ClockChanged;
 
     public SystemEventListener(Window window)
     {
@@ -59,6 +61,18 @@ public sealed class SystemEventListener : IDisposable
             catch (Exception exception)
             {
                 FileLog.Write("ERROR", "Could not schedule power status update.", exception);
+            }
+        }
+
+        if (message is WmTimeChange or WmSettingChange)
+        {
+            try
+            {
+                ClockChanged?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not update the clock after a Windows setting change.", exception);
             }
         }
 
