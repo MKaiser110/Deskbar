@@ -11,13 +11,14 @@
 | Running windows | Enumerate visible top-level windows and request activation | In progress | 0.1.0 |
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
-| Widget picker | Enable/disable and reorder clock, CPU, RAM and GSMTC media tiles using drag handles or up/down controls | In progress | 0.1.0 |
+| Widget picker | Enable/disable and reorder clock, CPU, RAM, GSMTC media and battery tiles using drag handles or up/down controls | In progress | 0.1.0 |
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session and Play/Pause | In progress | 0.1.0 |
 | Timer | Monotonic local countdown with completion sound, including while suppressed; collapsed expiry smoke-tested, real fullscreen and sleep/resume validation pending | In progress | 0.1.0 |
 | Shelf | Temporary file/folder references with picker, open, remove and drag in/out; references are discarded on exit and originals are not deleted by Deskbar | In progress | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open | In progress | 0.1.0 |
+| Battery | Optional Dock widget and Island Stats status; explicit no-battery/unknown states and event-driven refresh | In progress; physical power changes unverified | 0.1.0 |
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; visual validation pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
 | MSIX | Installable x64 package and signing workflow | Planned | — |

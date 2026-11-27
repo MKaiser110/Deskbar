@@ -75,6 +75,7 @@
           <StackPanel x:Name="StatsControls" Spacing="4" Visibility="Collapsed">
             <TextBlock x:Name="CpuText" Text="CPU: --" Foreground="White" />
             <TextBlock x:Name="MemoryText" Text="RAM: --" Foreground="White" />
+            <TextBlock x:Name="BatteryText" Text="Akku: --" Foreground="White" />
           </StackPanel>
           <StackPanel x:Name="ShelfControls" Spacing="4" Visibility="Collapsed">
             <TextBlock Text="Dateien oder Ordner ablegen; nur bis zum Beenden." Foreground="White" />

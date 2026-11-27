@@ -35,6 +35,12 @@ An interactive timer smoke test takes about 75 seconds and plays the Windows inf
 
 It starts and closes its own Deskbar process and verifies long-duration display and completion while the Island is collapsed. Fullscreen suppression and sleep/resume require separate validation.
 
+The power-status smoke test checks the actual Windows reading, picker availability and a synthetic power message without changing power settings:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\PowerStatusSmoke.ps1
+```
+
 ## Unsigned x64 MSIX
 
 The packaging script publishes the app, generates the package resource index, creates the unsigned MSIX with the Windows SDK tools, then unpacks it to verify the manifest version, disabled-by-default startup task and required resources:

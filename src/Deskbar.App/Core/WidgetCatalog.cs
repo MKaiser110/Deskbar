@@ -9,7 +9,8 @@ public static class WidgetCatalog
         new("clock", "Uhr", "Lokale Uhrzeit und Datum"),
         new("cpu", "CPU", "Auslastung des Prozessors"),
         new("memory", "RAM", "Belegter Arbeitsspeicher"),
-        new("media", "Medien", "Aktuelle Windows-Medienwiedergabe")
+        new("media", "Medien", "Aktuelle Windows-Medienwiedergabe"),
+        new("battery", "Akku", "Akkustand und Ladezustand")
     ];
 
     public static IReadOnlyList<WidgetDefinition> GetEnabledInOrder(IEnumerable<string> enabledIds)

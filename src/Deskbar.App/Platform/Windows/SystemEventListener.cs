@@ -6,25 +6,28 @@ using WinRT.Interop;
 
 namespace Deskbar.Platform.Windows;
 
-public sealed class DisplayChangeListener : IDisposable
+public sealed class SystemEventListener : IDisposable
 {
     private const uint WmDisplayChange = 0x007E;
     private const uint WmSettingChange = 0x001A;
     private const uint WmDpiChanged = 0x02E0;
     private const uint WmNcDestroy = 0x0082;
+    private const uint WmPowerBroadcast = 0x0218;
+    private const nuint PbtPowerStatusChange = 0x000A;
     private const nuint SpiSetWorkArea = 0x002F;
     private readonly SubclassProc _callback;
     private nint _window;
 
     public event Action? Changed;
+    public event Action? PowerStatusChanged;
 
-    public DisplayChangeListener(Window window)
+    public SystemEventListener(Window window)
     {
         _window = WindowNative.GetWindowHandle(window);
         _callback = OnWindowMessage;
         if (!SetWindowSubclass(_window, _callback, 1, 0))
         {
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not register display change notifications.");
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not register system notifications.");
         }
     }
 
@@ -47,6 +50,17 @@ public sealed class DisplayChangeListener : IDisposable
                 FileLog.Write("ERROR", "Could not schedule display update.", exception);
             }
         }
+        else if (message == WmPowerBroadcast && wParam == PbtPowerStatusChange)
+        {
+            try
+            {
+                PowerStatusChanged?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not schedule power status update.", exception);
+            }
+        }
 
         return result;
     }
@@ -57,7 +71,7 @@ public sealed class DisplayChangeListener : IDisposable
         {
             if (!RemoveWindowSubclass(_window, _callback, 1))
             {
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not unregister display change notifications.");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not unregister system notifications.");
             }
 
             _window = nint.Zero;

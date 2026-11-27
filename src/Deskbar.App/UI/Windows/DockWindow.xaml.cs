@@ -31,6 +31,7 @@ public sealed partial class DockWindow : Window
     private DialogWindow? _dialogWindow;
     private PinnedApp? _contextPinnedApp;
     private bool _fullscreenSuppressed;
+    private string _batteryStatus = "nicht verfügbar";
 
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
     {
@@ -64,6 +65,15 @@ public sealed partial class DockWindow : Window
     }
 
     public void SetIsland(IslandWindow island) => _island = island;
+
+    public void SetBatteryStatus(string text)
+    {
+        _batteryStatus = text;
+        if (_widgetValues.TryGetValue("battery", out var value))
+        {
+            value.Text = text;
+        }
+    }
 
     public void SetFullscreenSuppressed(bool suppressed)
     {
@@ -218,6 +228,7 @@ public sealed partial class DockWindow : Window
 
         UpdateWidgetTimer();
 
+        SetBatteryStatus(_batteryStatus);
         if (_widgetValues.ContainsKey("media"))
         {
             _ = RefreshMediaAsync();

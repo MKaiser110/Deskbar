@@ -90,6 +90,8 @@ public sealed partial class IslandWindow : Window
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
 
+    public void SetBatteryStatus(string text) => BatteryText.Text = $"Akku: {text}";
+
     private void Media_SnapshotChanged(object? sender, MediaSnapshot snapshot)
     {
         DispatcherQueue.TryEnqueue(() =>

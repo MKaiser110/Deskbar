@@ -26,7 +26,8 @@ flowchart TD
     DockWindow --> RunningWindowsService
     DockWindow --> WidgetCatalog
     IslandWindow --> WindowPlacement
-    DisplayChangeListener --> WindowPlacement
+    SystemEventListener --> WindowPlacement
+    SystemEventListener --> BatteryStatus
     FullscreenMonitor --> DockWindow
     FullscreenMonitor --> IslandWindow
 ```

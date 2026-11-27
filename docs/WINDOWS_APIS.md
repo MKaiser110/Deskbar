@@ -10,10 +10,10 @@
 | Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; no wake-from-sleep or timer toast |
 | CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
-| Battery | `GetSystemPowerStatus`, power notifications | Not applicable on desktop systems without a battery |
+| Battery | `GetSystemPowerStatus`, `WM_POWERBROADCAST` / `PBT_APMPOWERSTATUSCHANGE` | No battery and unknown readings are explicit; Windows may report percentage changes in increments rather than every percent; real hardware transitions unverified |
 | Files | `FileOpenPicker`, `DataPackage`/`StorageItems`, `Launcher.LaunchFileAsync` / `LaunchFolderAsync`, ShellExecute | Shelf holds temporary references, not copies; folder drops and packaged behavior need validation. AirDrop has no direct Windows equivalent |
 | Sign-in startup | Per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` or packaged `Windows.ApplicationModel.StartupTask` | Opt-in only; Windows may block startup. MSIX startup requires signed-installation validation |
-| Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC | CPU/RAM sampling is limited to enabled visible dock tiles |
+| Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |
 | Fullscreen | WinEvent hooks, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Must be visually validated against maximized and borderless applications |
 | Running windows | `EnumWindows`, `GetWindowText`, process metadata, `ShowWindow`, `SetForegroundWindow` | Foreground activation remains subject to Windows foreground-lock policy |
 | Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |

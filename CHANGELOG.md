@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Optional battery widget and Island Stats battery status, updated on Windows power-status notifications.
 - Temporary Island Shelf with file selection, file/folder drag-and-drop, opening and safe removal of references.
 - Event-driven overlay repositioning for display, work-area and DPI changes, including fullscreen-state refresh.
 - Widget-picker drag handles for reordering, with the destination shown while dragging; up/down controls remain available.

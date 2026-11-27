@@ -18,9 +18,10 @@ public partial class App : Application
     private IslandWindow? _islandWindow;
     private MediaSessionService? _mediaSession;
     private FullscreenMonitor? _fullscreenMonitor;
-    private DisplayChangeListener? _dockDisplayListener;
-    private DisplayChangeListener? _islandDisplayListener;
+    private SystemEventListener? _dockSystemListener;
+    private SystemEventListener? _islandSystemListener;
     private bool _displayRefreshPending;
+    private bool _powerRefreshPending;
     private bool _isShuttingDown;
 
     public App()
@@ -67,10 +68,12 @@ public partial class App : Application
         WindowInterop.ConfigureOverlay(_dockWindow);
         _islandWindow.Activate();
 
-        _dockDisplayListener = new DisplayChangeListener(_dockWindow);
-        _islandDisplayListener = new DisplayChangeListener(_islandWindow);
-        _dockDisplayListener.Changed += OnDisplayChanged;
-        _islandDisplayListener.Changed += OnDisplayChanged;
+        _dockSystemListener = new SystemEventListener(_dockWindow);
+        _islandSystemListener = new SystemEventListener(_islandWindow);
+        _dockSystemListener.Changed += OnDisplayChanged;
+        _islandSystemListener.Changed += OnDisplayChanged;
+        _dockSystemListener.PowerStatusChanged += OnPowerStatusChanged;
+        RefreshPowerStatus();
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
         _fullscreenMonitor = new FullscreenMonitor();
@@ -96,10 +99,10 @@ public partial class App : Application
 
         _isShuttingDown = true;
         _lifetime.Cancel();
-        _dockDisplayListener?.Dispose();
-        _islandDisplayListener?.Dispose();
-        _dockDisplayListener = null;
-        _islandDisplayListener = null;
+        _dockSystemListener?.Dispose();
+        _islandSystemListener?.Dispose();
+        _dockSystemListener = null;
+        _islandSystemListener = null;
         if (_fullscreenMonitor is not null)
         {
             _fullscreenMonitor.FullscreenChanged -= OnFullscreenChanged;
@@ -153,6 +156,45 @@ public partial class App : Application
             _displayRefreshPending = false;
             FileLog.Write("ERROR", "Could not dispatch display update.");
         }
+    }
+
+    private void OnPowerStatusChanged()
+    {
+        if (_isShuttingDown || _powerRefreshPending || _dockWindow is null)
+        {
+            return;
+        }
+
+        _powerRefreshPending = true;
+        if (!_dockWindow.DispatcherQueue.TryEnqueue(() =>
+        {
+            _powerRefreshPending = false;
+            if (!_isShuttingDown)
+            {
+                RefreshPowerStatus();
+            }
+        }))
+        {
+            _powerRefreshPending = false;
+            FileLog.Write("ERROR", "Could not dispatch power status update.");
+        }
+    }
+
+    private void RefreshPowerStatus()
+    {
+        string text;
+        try
+        {
+            text = BatteryStatus.Read().Describe();
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not read power status.", exception);
+            text = "nicht verfügbar";
+        }
+
+        _dockWindow?.SetBatteryStatus(text);
+        _islandWindow?.SetBatteryStatus(text);
     }
 
     private void OnFullscreenChanged(nint monitor, bool fullscreen)

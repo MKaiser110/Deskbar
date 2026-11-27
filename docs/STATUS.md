@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; seventeen unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 23 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -17,7 +17,8 @@
 - GSMTC media controls, timer and basic CPU/RAM view.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time and a completion sound. A one-minute timer completed while the Island was collapsed; actual fullscreen suppression and sleep/resume still need validation.
-- Configurable clock, CPU, RAM and media dock tiles with a picker.
+- Configurable clock, CPU, RAM, media and optional battery dock tiles with a picker.
+- Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
 - Single-instance mutex/pipe implementation and persistence tests.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
@@ -46,4 +47,5 @@
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification is implemented but not yet interactively validated.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
+- Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.
 - Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.

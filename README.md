@@ -5,18 +5,18 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 ## Status
 
 - 🚧 Dock overlay with top/bottom placement, monitor selection, three sizes and five visual themes
-- 🚧 Widget tiles (clock, CPU, RAM, media) and a picker to enable, disable and reorder them
+- 🚧 Widget tiles (clock, CPU, RAM, media, optional battery) and a picker to enable, disable and reorder them
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
 - 🚧 Compact island with media session, timer, basic CPU/RAM display and a short composition fade on expansion
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Fullscreen suppression (event-driven detector implemented; desktop validation pending)
-- 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
+- 🚧 Widget picker for five widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (signing/release automation still planned)
 - 🚧 Optional sign-in startup (unpackaged flow tested; signed MSIX startup validation pending)
 - 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 
-This is an early development build. The app builds and seventeen unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 23 unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 
 - Current UI is an early functional shell, not feature parity with Lumabar or Atoll.
 - Fullscreen classification is implemented but not yet interactively validated.
-- The widget picker currently exposes only clock, CPU, RAM and media; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- The widget picker currently exposes only clock, CPU, RAM, media and battery; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.
 - MSIX creation is configured, but signed installation, certificate management and release automation are pending.
