@@ -1,0 +1,21 @@
+# Windows APIs and porting boundaries
+
+| Capability | Current or planned Windows API | Limitation |
+|---|---|---|
+| Overlay window | WinUI `AppWindow`, `SetWindowPos`, window style interop, WinUI `MicaBackdrop` | Topmost behavior must be tested with exclusive/fullscreen apps |
+| Island animation | WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms; full window resize is still immediate |
+| DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW` | User can select a display; hot-plug/DPI change handling pending |
+| Media | GSMTC session manager/session | Player must expose GSMTC controls and metadata |
+| CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |
+| Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
+| Battery | `GetSystemPowerStatus`, power notifications | Not applicable on desktop systems without a battery |
+| Files | WinUI picker and ShellExecute | AirDrop has no direct Windows equivalent |
+| Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC | CPU/RAM sampling is limited to enabled visible dock tiles |
+| Fullscreen | WinEvent hooks, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Must be visually validated against maximized and borderless applications |
+| Running windows | `EnumWindows`, `GetWindowText`, process metadata, `ShowWindow`, `SetForegroundWindow` | Foreground activation remains subject to Windows foreground-lock policy |
+| Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |
+| Notifications | `AppNotificationManager` | Receiving other apps' notifications requires user consent and platform support |
+| Audio HUD | Core Audio callbacks | Windows system OSD cannot be reliably suppressed via supported public APIs |
+| Lock-screen widgets | Windows notifications | No general third-party lock-screen widget surface |
+
+Atoll-specific macOS APIs such as EventKit, IOKit, AppKit panels, MediaRemote, SkyLightWindow and global event taps do not have one-to-one Windows counterparts. The product uses only documented Windows APIs and degrades explicitly when hardware or capabilities are unavailable.

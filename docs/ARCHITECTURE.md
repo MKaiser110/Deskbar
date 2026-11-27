@@ -1,0 +1,36 @@
+# Architecture
+
+## Current layers
+
+- `UI/Windows`: WinUI 3 overlay windows and input handling.
+- `Core`: settings and application data models.
+- `Services`: GSMTC media session and bounded system metrics.
+- `Platform/Windows`: window placement, fullscreen monitoring, running-window enumeration and Win32 overlay integration.
+- `Persistence`: versioned JSON settings in the user's local app data.
+- `Activation`: named mutex and per-user named-pipe activation.
+
+```mermaid
+flowchart TD
+    User --> DockWindow
+    User --> IslandWindow
+    DockWindow --> SettingsStore
+    App --> SingleInstance
+    App --> DockWindow
+    App --> IslandWindow
+    IslandWindow --> MediaSessionService
+    IslandWindow --> SystemMetricsService
+    DockWindow --> WindowPlacement
+    DockWindow --> RunningWindowsService
+    DockWindow --> WidgetCatalog
+    IslandWindow --> WindowPlacement
+    FullscreenMonitor --> DockWindow
+    FullscreenMonitor --> IslandWindow
+```
+
+## Lifecycle
+
+One process creates the dock and Island windows. A second process sends an activation message and exits. Windows system integrations are isolated behind service classes. The current first iteration has not yet generalized every service behind a public interface.
+
+## Planned boundaries
+
+The fullscreen detector is a disposable WinEvent-hook service; it checks DWM frame bounds and suppresses overlays only on the affected monitor. It still requires interactive validation with real fullscreen applications. The current widget catalog is a small built-in registry, not a broad extension system. Notification adapters and package activation remain planned. UI-bound mutations must be dispatched to the WinUI dispatcher; long operations must be cancellable.

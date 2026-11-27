@@ -1,0 +1,35 @@
+# Project status
+
+## Current milestone
+
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; six unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+
+## Implemented
+
+- WinUI 3 app skeleton and two topmost overlay windows.
+- Dock top/bottom placement, pinned-app picker and local persistence.
+- Monitor enumeration and user-selected monitor placement for Dock and Island.
+- User-selectable dock density (small/medium/large) and five visual themes.
+- Open top-level window enumeration and activation from the Dock.
+- GPU-backed opacity transition for Island expansion/collapse.
+- GSMTC media controls, timer and basic CPU/RAM view.
+- Configurable clock, CPU, RAM and media dock tiles with a picker.
+- Single-instance mutex/pipe implementation and persistence tests.
+- Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
+
+## Open
+
+- Visually validate fullscreen classification with games, video players and maximized windows.
+- Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.
+- Optimize and profile memory; current WinUI idle sample is over budget.
+- Add MSIX package project and signing workflow.
+- Handle monitor hot-plug/DPI changes and add a broader widget registry.
+- Verify startup/idle budgets with measurements.
+
+## Known limitations
+
+- Not yet release-tested; no performance benchmark series available.
+- Monitor hot-plug and DPI changes are not yet observed after startup.
+- Settings currently cover edge, monitor, size, theme and enabled widgets; autostart and further preferences are not implemented.
+- No broad widget catalog or MSIX packaging.
+- Fullscreen classification is implemented but not yet interactively validated.

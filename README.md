@@ -1,0 +1,63 @@
+# Deskbar
+
+Deskbar is a native Windows 11 x64 desktop dock and compact media/system island. It is an independent implementation; it does not include Lumabar or Atoll source code or assets.
+
+## Status
+
+- 🚧 Dock overlay with top/bottom placement, monitor selection, three sizes and five visual themes
+- 🚧 Widget tiles (clock, CPU, RAM, media) and a picker to enable/disable them
+- 🚧 Add and launch pinned applications
+- 🚧 Enumerate and activate open top-level windows
+- 🚧 Compact island with media session, timer, basic CPU/RAM display and a short composition fade on expansion
+- 🚧 Fullscreen suppression (event-driven detector implemented; desktop validation pending)
+- 🚧 Widget picker for the initial four widget types; expanded catalog remains planned
+- ⏳ MSIX packaging, signing and release automation
+
+This is an early development build. The app builds and six unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaging are not yet release-verified.
+
+## Requirements
+
+- Windows 11 x64, build 22631 or later
+- .NET 10 SDK
+- Windows App SDK 1.8.250907003
+- Windows App Runtime 1.8 x64 for unpackaged execution
+- Visual Studio Build Tools with Windows SDK 10.0.26100.0
+
+## Build and run
+
+From PowerShell:
+
+```powershell
+dotnet restore .\Deskbar.sln
+dotnet build .\Deskbar.sln -c Debug -p:Platform=x64
+dotnet test .\Deskbar.sln -c Debug -p:Platform=x64
+dotnet run --project .\src\Deskbar.App\Deskbar.App.csproj -c Debug -p:Platform=x64
+```
+
+The current app is unpackaged for development. MSIX packaging and signing are not implemented yet.
+
+## Use
+
+Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer and basic CPU/RAM metrics. Dock edge, monitor, size and theme can be changed in Settings; widgets can be enabled through **Widgets**. Use **×** to exit.
+
+Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, configure taskbar auto-hide in Windows Settings.
+
+## Data and privacy
+
+Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned app paths are kept locally. No telemetry or online providers are implemented.
+
+## Known limitations
+
+- Current UI is an early functional shell, not feature parity with Lumabar or Atoll.
+- Fullscreen classification is implemented but not yet interactively validated.
+- The widget picker currently exposes only clock, CPU, RAM and media; notifications, calendar integrations, drag-and-drop ordering and autostart are not implemented.
+- Windows Media Session access depends on the active player's GSMTC support.
+- Global suppression/replacement of the Windows volume OSD is not supported.
+- MSIX packaging, signing and measured performance budgets are pending.
+
+## License and acknowledgments
+
+Deskbar's original code is MIT-licensed; see [LICENSE](LICENSE). Lumabar is commercial proprietary software and its public repository contains release builds, not source. Atoll is GPL-3.0-or-later. Deskbar is an independent implementation and does not copy their code or assets. They are acknowledged as behavioral/design references:
+
+- [Lumabar](https://github.com/Acadbek/lumabar)
+- [Atoll](https://github.com/Ebullioscopic/Atoll)

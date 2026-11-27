@@ -1,0 +1,133 @@
+using Deskbar.Core;
+using Deskbar.Persistence;
+using Xunit;
+
+namespace Deskbar.UnitTests;
+
+public sealed class SettingsStoreTests
+{
+    [Fact]
+    public async Task MissingSettingsFileCreatesUsableDefaults()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = await store.LoadAsync();
+
+            Assert.Equal(1, settings.SchemaVersion);
+            Assert.Equal("bottom", settings.Dock.Edge);
+            Assert.True(File.Exists(Path.Combine(directory, "settings.json")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SettingsRoundTripPreservesPinnedApps()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.Dock.Edge = "top";
+            settings.Dock.MonitorDeviceName = @"\\.\DISPLAY2";
+            settings.PinnedApps.Add(new PinnedApp { Name = "Editor", Path = @"C:\Apps\editor.exe" });
+
+            await store.SaveAsync(settings);
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal("top", loaded.Dock.Edge);
+            Assert.Equal(@"\\.\DISPLAY2", loaded.Dock.MonitorDeviceName);
+            Assert.Equal("Editor", Assert.Single(loaded.PinnedApps).Name);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task InvalidSettingsAreReportedAndNotSilentlyReplaced()
+    {
+        var directory = CreateTemporaryDirectory();
+        var path = Path.Combine(directory, "settings.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, """{"schemaVersion":1,"dock":{"edge":"sideways"}}""");
+            var store = new SettingsStore(directory);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync());
+            Assert.Contains("sideways", await File.ReadAllTextAsync(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task UnsupportedSchemaIsRejected()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            await File.WriteAllTextAsync(
+                Path.Combine(directory, "settings.json"),
+                """{"schemaVersion":99,"dock":{"edge":"bottom","size":"medium","theme":"midnight"},"pinnedApps":[]}""");
+            var store = new SettingsStore(directory);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DuplicateWidgetIdsAreRejected()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var settings = AppSettings.CreateDefault();
+            settings.EnabledWidgets = ["clock", "clock"];
+            var store = new SettingsStore(directory);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task UnsupportedThemeIsRejected()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var settings = AppSettings.CreateDefault();
+            settings.Dock.Theme = "neon";
+            var store = new SettingsStore(directory);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static string CreateTemporaryDirectory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "DeskbarTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        return directory;
+    }
+}

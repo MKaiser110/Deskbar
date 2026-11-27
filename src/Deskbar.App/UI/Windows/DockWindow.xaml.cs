@@ -1,0 +1,539 @@
+using Deskbar.Core;
+using Deskbar.Diagnostics;
+using Deskbar.Persistence;
+using Deskbar.Platform.Windows;
+using Deskbar.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using System.Diagnostics;
+using Windows.Graphics;
+using Windows.UI;
+using WinRT.Interop;
+
+namespace Deskbar;
+
+public sealed partial class DockWindow : Window
+{
+    private readonly AppSettings _settings;
+    private readonly SettingsStore _settingsStore;
+    private readonly MediaSessionService _media;
+    private readonly SystemMetricsService _metrics = new();
+    private readonly RunningWindowsService _runningWindows = new();
+    private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
+    private IslandWindow? _island;
+    private bool _fullscreenSuppressed;
+
+    public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
+    {
+        InitializeComponent();
+        _settings = settings;
+        _settingsStore = settingsStore;
+        _media = media;
+        _media.SnapshotChanged += Media_SnapshotChanged;
+        _widgetTimer.Tick += WidgetTimer_Tick;
+        Closed += DockWindow_Closed;
+        SystemBackdrop = new MicaBackdrop();
+        ApplyAppearance();
+        LoadPinnedApps();
+    }
+
+    public void SetIsland(IslandWindow island) => _island = island;
+
+    public void SetFullscreenSuppressed(bool suppressed)
+    {
+        _fullscreenSuppressed = suppressed;
+        UpdateWidgetTimer();
+    }
+
+    public void ApplySettings()
+    {
+        ApplyAppearance();
+        LoadPinnedApps();
+        WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+    }
+
+    private double DensityScale => _settings.Dock.Size switch
+    {
+        "small" => 0.85,
+        "large" => 1.15,
+        _ => 1.0
+    };
+
+    private int DockHeight => _settings.Dock.Size switch
+    {
+        "small" => 64,
+        "large" => 92,
+        _ => 76
+    };
+
+    private void ApplyAppearance()
+    {
+        var (surface, border, foreground) = _settings.Dock.Theme switch
+        {
+            "black" => (
+                Microsoft.UI.ColorHelper.FromArgb(245, 0, 0, 0),
+                Microsoft.UI.ColorHelper.FromArgb(50, 255, 255, 255),
+                Microsoft.UI.Colors.White),
+            "white" => (
+                Microsoft.UI.ColorHelper.FromArgb(245, 247, 248, 250),
+                Microsoft.UI.ColorHelper.FromArgb(35, 21, 23, 26),
+                Microsoft.UI.ColorHelper.FromArgb(255, 28, 29, 32)),
+            "liquid-glass" => (
+                Microsoft.UI.ColorHelper.FromArgb(210, 24, 28, 34),
+                Microsoft.UI.ColorHelper.FromArgb(60, 255, 255, 255),
+                Microsoft.UI.Colors.White),
+            "ios-glass" => (
+                Microsoft.UI.ColorHelper.FromArgb(220, 15, 17, 22),
+                Microsoft.UI.ColorHelper.FromArgb(45, 255, 255, 255),
+                Microsoft.UI.Colors.White),
+            _ => (
+                Microsoft.UI.ColorHelper.FromArgb(238, 17, 19, 24),
+                Microsoft.UI.ColorHelper.FromArgb(42, 255, 255, 255),
+                Microsoft.UI.Colors.White)
+        };
+
+        Shell.Background = new SolidColorBrush(surface);
+        Shell.BorderBrush = new SolidColorBrush(border);
+        var controlBackground = GetThemeControlBackground();
+        foreach (var button in DockItems.Children.OfType<Button>())
+        {
+            button.Height = 40 * DensityScale;
+            button.Foreground = new SolidColorBrush(foreground);
+            button.Background = new SolidColorBrush(controlBackground);
+        }
+
+        var title = DockItems.Children.OfType<TextBlock>().FirstOrDefault();
+        if (title is not null)
+        {
+            title.Foreground = new SolidColorBrush(foreground);
+        }
+    }
+
+    private void LoadPinnedApps()
+    {
+        FavoritesPanel.Children.Clear();
+        foreach (var app in _settings.PinnedApps)
+        {
+            var button = new Button
+            {
+                Content = app.Name,
+                Height = 40 * DensityScale,
+                MaxWidth = 140,
+                Padding = new Thickness(12 * DensityScale, 0, 12 * DensityScale, 0),
+                Background = new SolidColorBrush(GetThemeControlBackground()),
+                Foreground = new SolidColorBrush(GetThemeForeground()),
+                Tag = app
+            };
+            button.Click += PinnedApp_Click;
+            FavoritesPanel.Children.Add(button);
+        }
+
+        LoadWidgets();
+        WindowPlacement.Resize(this, Math.Clamp(
+            520 + _settings.PinnedApps.Count * 110 + _settings.EnabledWidgets.Count * 124,
+            700,
+            1500),
+            DockHeight);
+    }
+
+    private Color GetThemeForeground() =>
+        _settings.Dock.Theme == "white"
+            ? Microsoft.UI.ColorHelper.FromArgb(255, 28, 29, 32)
+            : Microsoft.UI.Colors.White;
+
+    private Color GetThemeControlBackground() =>
+        _settings.Dock.Theme == "white"
+            ? Microsoft.UI.ColorHelper.FromArgb(255, 229, 231, 235)
+            : Microsoft.UI.ColorHelper.FromArgb(255, 37, 41, 50);
+
+    private void LoadWidgets()
+    {
+        WidgetsPanel.Children.Clear();
+        _widgetValues.Clear();
+        foreach (var definition in WidgetCatalog.Definitions.Where(
+                     item => _settings.EnabledWidgets.Contains(item.Id, StringComparer.Ordinal)))
+        {
+            var value = new TextBlock
+            {
+                Text = "—",
+                FontSize = 12 * DensityScale,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 100
+            };
+            var content = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            content.Children.Add(new TextBlock
+            {
+                Text = definition.Name,
+                FontSize = 10 * DensityScale,
+                Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 164, 167, 174))
+            });
+            content.Children.Add(value);
+            WidgetsPanel.Children.Add(new Border
+            {
+                Child = content,
+                Padding = new Thickness(10 * DensityScale, 4 * DensityScale, 10 * DensityScale, 4 * DensityScale),
+                Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 37, 41, 50)),
+                CornerRadius = new CornerRadius(12),
+                MinWidth = 72,
+                MaxWidth = 126
+            });
+            _widgetValues[definition.Id] = value;
+        }
+
+        UpdateWidgetTimer();
+
+        if (_widgetValues.ContainsKey("media"))
+        {
+            _ = RefreshMediaAsync();
+        }
+    }
+
+    private async Task RefreshMediaAsync()
+    {
+        try
+        {
+            await _media.RefreshAsync();
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not refresh the dock media widget.", exception);
+        }
+    }
+
+    private void WidgetTimer_Tick(object? sender, object args)
+    {
+        if (_widgetValues.TryGetValue("clock", out var clock))
+        {
+            clock.Text = DateTime.Now.ToString("HH:mm  ddd, d MMM");
+        }
+
+        try
+        {
+            if (_widgetValues.TryGetValue("cpu", out var cpu))
+            {
+                cpu.Text = $"{_metrics.GetCpuUsagePercent():F0}%";
+            }
+
+            if (_widgetValues.TryGetValue("memory", out var memory))
+            {
+                memory.Text = $"{SystemMetricsService.GetMemoryUsagePercent():F0}% belegt";
+            }
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Dock widget refresh failed.", exception);
+            if (_widgetValues.TryGetValue("cpu", out var cpu))
+            {
+                cpu.Text = "nicht verfügbar";
+            }
+
+            if (_widgetValues.TryGetValue("memory", out var memory))
+            {
+                memory.Text = "nicht verfügbar";
+            }
+        }
+    }
+
+    private void Media_SnapshotChanged(object? sender, MediaSnapshot snapshot)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_widgetValues.TryGetValue("media", out var media))
+            {
+                media.Text = string.IsNullOrWhiteSpace(snapshot.Title) ? "Nothing playing" : snapshot.Title;
+            }
+        });
+    }
+
+    private void DockWindow_Closed(object sender, WindowEventArgs args)
+    {
+        _widgetTimer.Stop();
+        _media.SnapshotChanged -= Media_SnapshotChanged;
+    }
+
+    private void UpdateWidgetTimer()
+    {
+        var requiresRefresh = _widgetValues.Keys.Any(id => id is "clock" or "cpu" or "memory");
+        if (requiresRefresh && !_fullscreenSuppressed)
+        {
+            _widgetTimer.Start();
+        }
+        else
+        {
+            _widgetTimer.Stop();
+        }
+    }
+
+    private async void AddApp_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker();
+            picker.FileTypeFilter.Add(".exe");
+            picker.FileTypeFilter.Add(".lnk");
+            picker.FileTypeFilter.Add(".url");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+
+            var file = await picker.PickSingleFileAsync();
+            if (file is null)
+            {
+                return;
+            }
+
+            var name = Path.GetFileNameWithoutExtension(file.Name);
+            if (_settings.PinnedApps.Any(app => string.Equals(app.Path, file.Path, StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
+            _settings.PinnedApps.Add(new PinnedApp { Name = name, Path = file.Path });
+            await _settingsStore.SaveAsync(_settings);
+            LoadPinnedApps();
+            WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not add pinned app.", exception);
+            await ShowErrorAsync($"Deskbar konnte die App nicht hinzufügen.\n{exception.Message}");
+        }
+    }
+
+    private void PinnedApp_Click(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: PinnedApp app })
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(app.Path) { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", $"Unable to launch pinned app '{app.Name}'.", exception);
+            _ = ShowErrorAsync($"Deskbar konnte „{app.Name}“ nicht starten.\n{exception.Message}");
+        }
+    }
+
+    private void ActivateIsland_Click(object sender, RoutedEventArgs args)
+    {
+        _island?.Activate();
+        if (_island is not null)
+        {
+            WindowInterop.BringToFront(_island);
+        }
+    }
+
+    private async void Settings_Click(object sender, RoutedEventArgs args)
+    {
+        var edgePicker = new ComboBox
+        {
+            Width = 220,
+            SelectedIndex = _settings.Dock.Edge == "top" ? 0 : 1,
+            Items =
+            {
+                new ComboBoxItem { Content = "Oben", Tag = "top" },
+                new ComboBoxItem { Content = "Unten", Tag = "bottom" }
+            }
+        };
+        var monitorPicker = new ComboBox { Width = 260 };
+        monitorPicker.Items.Add(new ComboBoxItem { Content = "Primärdisplay", Tag = null });
+        var monitors = WindowPlacement.GetMonitors();
+        foreach (var monitor in monitors)
+        {
+            monitorPicker.Items.Add(new ComboBoxItem
+            {
+                Content = monitor.IsPrimary ? $"{monitor.DeviceName} (primär)" : monitor.DeviceName,
+                Tag = monitor.DeviceName
+            });
+        }
+
+        var selectedMonitorIndex = _settings.Dock.MonitorDeviceName is null
+            ? 0
+            : monitors.ToList().FindIndex(
+                monitor => string.Equals(
+                    monitor.DeviceName,
+                    _settings.Dock.MonitorDeviceName,
+                    StringComparison.OrdinalIgnoreCase)) + 1;
+        monitorPicker.SelectedIndex = selectedMonitorIndex >= 0 && selectedMonitorIndex < monitorPicker.Items.Count
+            ? selectedMonitorIndex
+            : 0;
+
+        var sizePicker = new ComboBox
+        {
+            Width = 220,
+            SelectedIndex = _settings.Dock.Size switch { "small" => 0, "large" => 2, _ => 1 },
+            Items =
+            {
+                new ComboBoxItem { Content = "Klein", Tag = "small" },
+                new ComboBoxItem { Content = "Mittel", Tag = "medium" },
+                new ComboBoxItem { Content = "Groß", Tag = "large" }
+            }
+        };
+        var themePicker = new ComboBox
+        {
+            Width = 220,
+            SelectedIndex = _settings.Dock.Theme switch
+            {
+                "black" => 0,
+                "white" => 1,
+                "liquid-glass" => 2,
+                "ios-glass" => 3,
+                _ => 4
+            },
+            Items =
+            {
+                new ComboBoxItem { Content = "Black", Tag = "black" },
+                new ComboBoxItem { Content = "White", Tag = "white" },
+                new ComboBoxItem { Content = "Liquid Glass", Tag = "liquid-glass" },
+                new ComboBoxItem { Content = "iOS Glass", Tag = "ios-glass" },
+                new ComboBoxItem { Content = "Midnight", Tag = "midnight" }
+            }
+        };
+
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(new TextBlock { Text = "Position des Docks" });
+        panel.Children.Add(edgePicker);
+        panel.Children.Add(new TextBlock { Text = "Größe" });
+        panel.Children.Add(sizePicker);
+        panel.Children.Add(new TextBlock { Text = "Design" });
+        panel.Children.Add(themePicker);
+        panel.Children.Add(new TextBlock { Text = "Monitor" });
+        panel.Children.Add(monitorPicker);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Die Windows-Taskleiste wird von Deskbar nicht verändert.",
+            TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap
+        });
+
+        var dialog = new ContentDialog
+        {
+            Title = "Deskbar-Einstellungen",
+            Content = panel,
+            PrimaryButtonText = "Speichern",
+            CloseButtonText = "Abbrechen",
+            XamlRoot = Content.XamlRoot
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary ||
+            edgePicker.SelectedItem is not ComboBoxItem { Tag: string edge } ||
+            sizePicker.SelectedItem is not ComboBoxItem { Tag: string size } ||
+            themePicker.SelectedItem is not ComboBoxItem { Tag: string theme })
+        {
+            return;
+        }
+
+        _settings.Dock.Edge = edge;
+        _settings.Dock.Size = size;
+        _settings.Dock.Theme = theme;
+        _settings.Dock.MonitorDeviceName = (monitorPicker.SelectedItem as ComboBoxItem)?.Tag as string;
+        await _settingsStore.SaveAsync(_settings);
+        ApplyAppearance();
+        LoadPinnedApps();
+        WindowPlacement.PlaceDock(this, edge, _settings.Dock.MonitorDeviceName);
+        if (_island is not null)
+        {
+            WindowPlacement.PlaceIsland(_island, expanded: false, _settings.Dock.MonitorDeviceName);
+        }
+    }
+
+    private async void Widgets_Click(object sender, RoutedEventArgs args)
+    {
+        var choices = WidgetCatalog.Definitions.Select(definition => new CheckBox
+        {
+            Content = $"{definition.Name} — {definition.Description}",
+            IsChecked = _settings.EnabledWidgets.Contains(definition.Id, StringComparer.Ordinal),
+            Tag = definition.Id,
+            Margin = new Thickness(0, 4, 0, 4)
+        }).ToArray();
+        var content = new StackPanel { Spacing = 4 };
+        foreach (var choice in choices)
+        {
+            content.Children.Add(choice);
+        }
+
+        var dialog = new ContentDialog
+        {
+            Title = "Dock-Widgets",
+            Content = content,
+            PrimaryButtonText = "Speichern",
+            CloseButtonText = "Abbrechen",
+            XamlRoot = Content.XamlRoot
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        _settings.EnabledWidgets = choices
+            .Where(choice => choice.IsChecked == true)
+            .Select(choice => choice.Tag as string)
+            .Where(id => id is not null)
+            .Select(id => id!)
+            .ToList();
+        await _settingsStore.SaveAsync(_settings);
+        LoadPinnedApps();
+        WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+    }
+
+    private async void RunningWindows_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            var windows = _runningWindows.GetWindows();
+            if (windows.Count == 0)
+            {
+                await ShowErrorAsync("Es wurden keine aktivierbaren Fenster gefunden.");
+                return;
+            }
+
+            var list = new ListView { SelectionMode = ListViewSelectionMode.Single };
+            foreach (var window in windows)
+            {
+                list.Items.Add(new ListViewItem
+                {
+                    Content = $"{window.Title}  ·  {window.ProcessName}",
+                    Tag = window
+                });
+            }
+
+            var dialog = new ContentDialog
+            {
+                Title = "Offene Fenster",
+                Content = list,
+                PrimaryButtonText = "Aktivieren",
+                CloseButtonText = "Schließen",
+                XamlRoot = Content.XamlRoot
+            };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary &&
+                list.SelectedItem is ListViewItem { Tag: RunningWindow selected })
+            {
+                _runningWindows.Activate(selected);
+            }
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not list or activate running windows.", exception);
+            await ShowErrorAsync($"Deskbar konnte die offenen Fenster nicht anzeigen.\n{exception.Message}");
+        }
+    }
+
+    private async Task ShowErrorAsync(string message)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Deskbar-Fehler",
+            Content = message,
+            CloseButtonText = "Schließen",
+            XamlRoot = Content.XamlRoot
+        };
+        await dialog.ShowAsync();
+    }
+
+    private void Quit_Click(object sender, RoutedEventArgs args) => Close();
+}

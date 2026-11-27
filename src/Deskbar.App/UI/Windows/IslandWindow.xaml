@@ -1,0 +1,80 @@
+<Window
+    x:Class="Deskbar.IslandWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Deskbar Island">
+  <Grid>
+    <Border
+        Background="#F008090B"
+        BorderBrush="#30FFFFFF"
+        BorderThickness="1"
+        CornerRadius="24"
+        Padding="12">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid PointerEntered="Root_PointerEntered" PointerExited="Root_PointerExited">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock
+                x:Name="MediaTitle"
+                Text="Deskbar"
+                Foreground="#FFF4F5F7"
+                FontSize="13"
+                FontWeight="SemiBold"
+                TextTrimming="CharacterEllipsis" />
+            <TextBlock
+                x:Name="MediaArtist"
+                Text="Nothing playing"
+                Foreground="#FFA4A7AE"
+                FontSize="11"
+                TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+          <Button
+              x:Name="PlaybackButton"
+              Grid.Column="1"
+              Content="▶"
+              Width="36"
+              Height="36"
+              Margin="8,0,0,0"
+              Background="#FF252932"
+              Foreground="White"
+              Click="Playback_Click"
+              ToolTipService.ToolTip="Play/Pause" />
+          <Button
+              Grid.Column="2"
+              Content="⌄"
+              Width="36"
+              Height="36"
+              Margin="6,0,0,0"
+              Background="#FF252932"
+              Foreground="White"
+              Click="Expand_Click"
+              ToolTipService.ToolTip="Island öffnen" />
+        </Grid>
+        <StackPanel x:Name="ExpandedPanel" Grid.Row="1" Spacing="10" Visibility="Collapsed" Margin="4,14,4,4">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Media" Click="MediaTab_Click" />
+            <Button Content="Timer" Click="TimerTab_Click" />
+            <Button Content="Stats" Click="StatsTab_Click" />
+          </StackPanel>
+          <TextBlock x:Name="IslandStatus" Text="Bereit" Foreground="#FFA4A7AE" />
+          <StackPanel x:Name="TimerControls" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+            <TextBox x:Name="TimerMinutes" Text="5" Width="64" Header="Minuten" />
+            <Button x:Name="TimerButton" Content="Timer starten" VerticalAlignment="Bottom" Click="Timer_Click" />
+          </StackPanel>
+          <StackPanel x:Name="StatsControls" Spacing="4" Visibility="Collapsed">
+            <TextBlock x:Name="CpuText" Text="CPU: --" Foreground="White" />
+            <TextBlock x:Name="MemoryText" Text="RAM: --" Foreground="White" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,20 @@
+# Features
+
+| Feature | Behavior | Status | Introduced |
+|---|---|---:|---:|
+| Dock overlay | Top/bottom placement, monitor selection and topmost floating dock | In progress | 0.1.0 |
+| Dock appearance | Three density sizes, five theme choices and Mica system backdrop | In progress | 0.1.0 |
+| Pinned apps | Add executable/shortcut and launch it | In progress | 0.1.0 |
+| Running windows | Enumerate visible top-level windows and request activation | In progress | 0.1.0 |
+| Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
+| Widget picker | Enable/disable clock, CPU, RAM and GSMTC media tiles | In progress | 0.1.0 |
+| Single instance | Mutex and activation pipe | In progress | 0.1.0 |
+| Dynamic Island | Compact top overlay, expandable controls and composition opacity transition | In progress | 0.1.0 |
+| Now Playing | Current GSMTC session and Play/Pause | In progress | 0.1.0 |
+| Timer | Local deadline-based countdown | In progress | 0.1.0 |
+| CPU/RAM | Basic metrics while Stats view is open | In progress | 0.1.0 |
+| Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; visual validation pending | 0.1.0 |
+| Widget ordering | Drag-and-drop ordering and broader widget provider registry | Planned | — |
+| MSIX | Installable x64 package and signing workflow | Planned | — |
+
+Unavailable player, hardware and permission capabilities must be shown as unavailable rather than replaced with synthetic values.

@@ -1,0 +1,78 @@
+<Window
+    x:Class="Deskbar.DockWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Deskbar">
+  <Grid>
+    <Border
+        x:Name="Shell"
+        Padding="12,8"
+        Background="#EE111318"
+        BorderBrush="#2AFFFFFF"
+        BorderThickness="1"
+        CornerRadius="24">
+      <StackPanel
+          x:Name="DockItems"
+          Orientation="Horizontal"
+          Spacing="8"
+          VerticalAlignment="Center">
+        <TextBlock
+            Text="Deskbar"
+            Foreground="#FFF4F5F7"
+            FontSize="13"
+            FontWeight="SemiBold"
+            VerticalAlignment="Center"
+            Margin="4,0,8,0" />
+        <StackPanel x:Name="FavoritesPanel" Orientation="Horizontal" Spacing="6" />
+        <StackPanel x:Name="WidgetsPanel" Orientation="Horizontal" Spacing="6" />
+        <Button
+            x:Name="AddButton"
+            Content="+"
+            Width="40"
+            Height="40"
+            FontSize="22"
+            Background="#FF252932"
+            Foreground="#FFF4F5F7"
+            Click="AddApp_Click"
+            ToolTipService.ToolTip="App hinzufügen" />
+        <Button
+            Content="Widgets"
+            Height="40"
+            Padding="12,0"
+            Background="#FF252932"
+            Foreground="#FFF4F5F7"
+            Click="Widgets_Click" />
+        <Button
+            Content="Fenster"
+            Height="40"
+            Padding="12,0"
+            Background="#FF252932"
+            Foreground="#FFF4F5F7"
+            Click="RunningWindows_Click" />
+        <Button
+            Content="Island"
+            Height="40"
+            Padding="12,0"
+            Background="#FF252932"
+            Foreground="#FFF4F5F7"
+            Click="ActivateIsland_Click" />
+        <Button
+            Content="Einstellungen"
+            Height="40"
+            Padding="12,0"
+            Background="#FF252932"
+            Foreground="#FFF4F5F7"
+            Click="Settings_Click" />
+        <Button
+            Content="×"
+            Width="40"
+            Height="40"
+            FontSize="18"
+            Background="#FF252932"
+            Foreground="#FFF4F5F7"
+            Click="Quit_Click"
+            ToolTipService.ToolTip="Deskbar beenden" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>
