@@ -27,6 +27,7 @@ All notable changes to Deskbar are documented here.
 ### Fixed
 - Scale Dock and Island window sizes from DIPs to physical pixels to prevent clipping on high-DPI displays.
 - Recalculate overlay client areas after removing their window frames so Dock contents are not vertically clipped.
+- Keep the Island's expanded state and selected monitor when Dock settings are saved.
 - Show Dock dialogs in a separate, screen-sized host rather than clipping them inside the short overlay.
 
 ### Removed

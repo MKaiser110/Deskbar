@@ -464,7 +464,7 @@ public sealed partial class DockWindow : Window
         WindowPlacement.PlaceDock(this, edge, _settings.Dock.MonitorDeviceName);
         if (_island is not null)
         {
-            WindowPlacement.PlaceIsland(_island, expanded: false, _settings.Dock.MonitorDeviceName);
+            _island.SetMonitor(_settings.Dock.MonitorDeviceName);
         }
     }
 

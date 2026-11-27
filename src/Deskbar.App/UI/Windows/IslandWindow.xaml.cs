@@ -14,7 +14,7 @@ namespace Deskbar;
 public sealed partial class IslandWindow : Window
 {
     private readonly MediaSessionService _media;
-    private readonly string? _monitorDeviceName;
+    private string? _monitorDeviceName;
     private readonly SystemMetricsService _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
@@ -77,6 +77,12 @@ public sealed partial class IslandWindow : Window
         {
             UpdateTimerLoop();
         }
+    }
+
+    public void SetMonitor(string? monitorDeviceName)
+    {
+        _monitorDeviceName = monitorDeviceName;
+        WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
     }
 
     private void Media_SnapshotChanged(object? sender, MediaSnapshot snapshot)

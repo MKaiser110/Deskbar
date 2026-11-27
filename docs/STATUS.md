@@ -20,6 +20,7 @@
 - Right-click Dock menu for widget and Settings access; window sizing is DPI-scaled.
 - Dock dialogs use a separate work-area-bounded window rather than the short overlay.
 - The widget picker supports persisted ordering with up/down controls; drag-and-drop remains planned.
+- The Island uses the updated monitor selection without collapsing when settings are saved. Expanded state and timer were smoke-tested on one display; switching between displays still needs validation.
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
 
 ## Open

@@ -14,6 +14,6 @@ Current keys:
 | `pinnedApps` | `[]` | User-selected app names and paths |
 | `enabledWidgets` | `clock`, `cpu`, `memory`, `media` | IDs of selected dock widgets in display order; unknown IDs are retained when editing |
 
-Dock edge, monitor, size and theme are editable through the Settings dialog. Widgets are toggled and reordered with the Dock's **Widgets** picker. Select a row and use the up/down buttons; changes take effect only after saving.
+Dock edge, monitor, size and theme are editable through the Settings dialog. Monitor selection applies to both the Dock and Island without changing the Island's expanded state. Widgets are toggled and reordered with the Dock's **Widgets** picker. Select a row and use the up/down buttons; changes take effect only after saving.
 
 Secrets and access tokens must never be written to this JSON file. Use DPAPI or a platform token store when online providers are added.

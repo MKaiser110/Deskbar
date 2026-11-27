@@ -11,7 +11,7 @@
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
 | Widget picker | Enable/disable and reorder clock, CPU, RAM and GSMTC media tiles using up/down controls | In progress | 0.1.0 |
 | Single instance | Mutex and activation pipe | In progress | 0.1.0 |
-| Dynamic Island | Compact top overlay, expandable controls and composition opacity transition | In progress | 0.1.0 |
+| Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session and Play/Pause | In progress | 0.1.0 |
 | Timer | Local deadline-based countdown | In progress | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open | In progress | 0.1.0 |
