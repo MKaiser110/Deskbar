@@ -28,12 +28,13 @@ public sealed partial class IslandWindow : Window
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private readonly DispatcherTimer _peekTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly UISettings _uiSettings = new();
+    private readonly BatteryChangeDetector _batteryChanges = new();
+    private readonly IslandPeekQueue _peeks = new();
     private readonly ObservableCollection<IStorageItem> _shelfItems = [];
     private long? _timerStartedAt;
     private TimeSpan _timerDuration;
     private bool _expanded;
     private bool _fullscreenSuppressed;
-    private bool _timerPeek;
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Empty;
     private int _panelTransitionVersion;
 
@@ -95,7 +96,7 @@ public sealed partial class IslandWindow : Window
         {
             _peekTimer.Stop();
         }
-        else if (wasSuppressed && _timerPeek)
+        else if (wasSuppressed && _peeks.Current is not null)
         {
             _peekTimer.Start();
         }
@@ -111,7 +112,25 @@ public sealed partial class IslandWindow : Window
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
 
-    public void SetBatteryStatus(string text) => BatteryText.Text = $"Akku: {text}";
+    public void SetBatteryStatus(string text, BatteryStatus? status)
+    {
+        BatteryText.Text = $"Akku: {text}";
+        var knownBattery = status is { Flags: not 255 } battery && (battery.Flags & 128) == 0;
+        if (_peeks.UpdateBattery(knownBattery ? text : null))
+        {
+            UpdateMediaText();
+            if (_peeks.Current is null)
+            {
+                _peekTimer.Stop();
+            }
+        }
+
+        var change = _batteryChanges.Observe(status);
+        if (change is not null && _peeks.ShowBattery(change))
+        {
+            RefreshPeek();
+        }
+    }
 
     private void Media_SnapshotChanged(object? sender, MediaSnapshot snapshot)
     {
@@ -128,18 +147,23 @@ public sealed partial class IslandWindow : Window
 
     private void UpdateMediaText()
     {
-        MediaTitle.Text = _timerPeek
-            ? "Timer beendet"
+        MediaTitle.Text = _peeks.Current is { } peek
+            ? peek.Title
             : string.IsNullOrWhiteSpace(_mediaSnapshot.Title) ? "Nothing playing" : _mediaSnapshot.Title;
-        MediaArtist.Text = _timerPeek ? "Countdown" : _mediaSnapshot.Artist;
+        MediaArtist.Text = _peeks.Current?.Detail ?? _mediaSnapshot.Artist;
     }
 
     private void ShowTimerPeek()
     {
-        _timerPeek = true;
-        UpdateMediaText();
+        _peeks.ShowTimer();
+        RefreshPeek();
+    }
+
+    private void RefreshPeek()
+    {
         _peekTimer.Stop();
-        if (!_fullscreenSuppressed)
+        UpdateMediaText();
+        if (!_fullscreenSuppressed && _peeks.Current is not null)
         {
             _peekTimer.Start();
         }
@@ -148,8 +172,11 @@ public sealed partial class IslandWindow : Window
     private void PeekTimer_Tick(object? sender, object args)
     {
         _peekTimer.Stop();
-        _timerPeek = false;
-        UpdateMediaText();
+        if (!_fullscreenSuppressed)
+        {
+            _peeks.Advance();
+            RefreshPeek();
+        }
     }
 
     private async void Playback_Click(object sender, RoutedEventArgs args) =>
@@ -271,9 +298,10 @@ public sealed partial class IslandWindow : Window
             return;
         }
 
-        _peekTimer.Stop();
-        _timerPeek = false;
-        UpdateMediaText();
+        if (_peeks.DismissTimer())
+        {
+            RefreshPeek();
+        }
         _timerDuration = TimeSpan.FromMinutes(minutes);
         _timerStartedAt = Stopwatch.GetTimestamp();
         TimerButton.Content = "Timer stoppen";

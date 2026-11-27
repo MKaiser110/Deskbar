@@ -19,7 +19,7 @@
 | Timer | Monotonic local countdown with completion sound and five-second Island peek; fullscreen defers the peek until the overlay returns. Collapsed and borderless fullscreen expiry smoke-tested on one display; sleep/resume validation pending | In progress | 0.1.0 |
 | Shelf | Temporary file/folder references with picker, open, remove and drag in/out; references are discarded on exit and originals are not deleted by Deskbar | In progress | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open; CPU displays a pending state until a valid interval is sampled | In progress | 0.1.0 |
-| Battery | Optional Dock widget and Island Stats status; explicit no-battery/unknown states and event-driven refresh | In progress; physical power changes unverified | 0.1.0 |
+| Battery | Optional Dock widget and Island Stats status; event-driven charging/low-battery peeks, explicit no-battery/unknown states | In progress; physical power changes and visual peeks unverified | 0.1.0 |
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; maximized and borderless test windows validated, games and multi-monitor pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
 | MSIX | Installable x64 package and signing workflow | Planned | — |

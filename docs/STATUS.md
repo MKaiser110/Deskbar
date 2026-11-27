@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 34 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 46 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 
@@ -23,6 +23,7 @@
 - Configurable clock, CPU, RAM, media and optional battery dock tiles with a picker.
 - The clock renders immediately and refreshes on time/settings notifications; when CPU/RAM widgets are disabled, its timer is aligned to the next minute. Notification and schedule tests pass; actual system time and time-zone changes were not applied during testing.
 - Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
+- Battery peeks are triggered by charging changes, low/critical status or downward crossings of 20%, 10% and 5%. The first valid reading establishes a baseline; timer peeks take priority, fullscreen defers display, and absent/unknown battery states clear stale notices. Detection and queue ordering are unit-tested; actual hardware changes and visual battery peeks remain unverified.
 - Single-instance mutex/pipe implementation and persistence tests.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.

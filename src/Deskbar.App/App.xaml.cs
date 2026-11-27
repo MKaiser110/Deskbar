@@ -192,9 +192,11 @@ public partial class App : Application
     private void RefreshPowerStatus()
     {
         string text;
+        BatteryStatus? status = null;
         try
         {
-            text = BatteryStatus.Read().Describe();
+            status = BatteryStatus.Read();
+            text = status.Value.Describe();
         }
         catch (Exception exception)
         {
@@ -203,7 +205,7 @@ public partial class App : Application
         }
 
         _dockWindow?.SetBatteryStatus(text);
-        _islandWindow?.SetBatteryStatus(text);
+        _islandWindow?.SetBatteryStatus(text, status);
     }
 
     private void OnFullscreenChanged(nint monitor, bool fullscreen)

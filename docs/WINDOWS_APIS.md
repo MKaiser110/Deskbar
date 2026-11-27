@@ -12,7 +12,7 @@
 | Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; visual completion peek is deferred during fullscreen; no wake-from-sleep or timer toast |
 | CPU | `GetSystemTimes` | Two valid samples are needed; Stats samples while expanded and the Dock samples while its CPU widget is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
-| Battery | `GetSystemPowerStatus`, `WM_POWERBROADCAST` / `PBT_APMPOWERSTATUSCHANGE` | No battery and unknown readings are explicit; Windows may report percentage changes in increments rather than every percent; real hardware transitions unverified |
+| Battery | `GetSystemPowerStatus`, `WM_POWERBROADCAST` / `PBT_APMPOWERSTATUSCHANGE` | Charging changes, low/critical flags and downward 20%/10%/5% crossings trigger Island peeks; no battery and unknown readings are explicit. Real hardware transitions and peeks remain unverified |
 | Files | `FileOpenPicker`, `DataPackage`/`StorageItems`, `Launcher.LaunchFileAsync` / `LaunchFolderAsync`, ShellExecute | Shelf holds temporary references, not copies; folder drops and packaged behavior need validation. AirDrop has no direct Windows equivalent |
 | Sign-in startup | Per-user `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` or packaged `Windows.ApplicationModel.StartupTask` | Opt-in only; Windows may block startup. MSIX startup requires signed-installation validation |
 | Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |

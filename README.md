@@ -16,7 +16,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Optional sign-in startup (unpackaged flow tested; signed MSIX startup validation pending)
 - 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 
-This is an early development build. The app builds and 34 unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 46 unit tests pass; process startup smoke tests succeeded. One idle sample exceeded the 100 MB private-memory target. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -60,6 +60,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - Current UI is an early functional shell, not feature parity with Lumabar or Atoll.
 - Fullscreen classification was tested with maximized and borderless test windows, but not yet with games, video players or multiple monitors.
 - Island behavior with Windows animations disabled has not yet been tested interactively.
+- Battery peeks have not yet been validated using real charge or power-source changes.
 - The widget picker currently exposes only clock, CPU, RAM, media and battery; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.
