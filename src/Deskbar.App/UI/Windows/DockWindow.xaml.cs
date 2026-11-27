@@ -22,10 +22,13 @@ public sealed partial class DockWindow : Window
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
     private readonly MenuFlyout _dockContextFlyout = new();
+    private readonly MenuFlyoutItem _removePinnedItem = new() { Text = "App aus Dock entfernen" };
+    private readonly MenuFlyoutSeparator _pinnedSeparator = new();
     private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
     private DialogWindow? _dialogWindow;
+    private PinnedApp? _contextPinnedApp;
     private bool _fullscreenSuppressed;
 
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
@@ -35,6 +38,9 @@ public sealed partial class DockWindow : Window
             UIElement.PointerPressedEvent,
             new PointerEventHandler(DockRoot_PointerPressed),
             handledEventsToo: true);
+        _removePinnedItem.Click += RemovePinnedApp_Click;
+        _dockContextFlyout.Items.Add(_removePinnedItem);
+        _dockContextFlyout.Items.Add(_pinnedSeparator);
         var widgetsMenuItem = new MenuFlyoutItem { Text = "Widgets anpassen..." };
         widgetsMenuItem.Click += Widgets_Click;
         _dockContextFlyout.Items.Add(widgetsMenuItem);
@@ -307,8 +313,18 @@ public sealed partial class DockWindow : Window
                 return;
             }
 
-            _settings.PinnedApps.Add(new PinnedApp { Name = name, Path = file.Path });
-            await _settingsStore.SaveAsync(_settings);
+            var previousApps = _settings.PinnedApps;
+            _settings.PinnedApps = [.. previousApps, new PinnedApp { Name = name, Path = file.Path }];
+            try
+            {
+                await _settingsStore.SaveAsync(_settings);
+            }
+            catch
+            {
+                _settings.PinnedApps = previousApps;
+                throw;
+            }
+
             LoadPinnedApps();
             WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
         }
@@ -351,9 +367,63 @@ public sealed partial class DockWindow : Window
         var point = args.GetCurrentPoint(DockRoot);
         if (point.Properties.IsRightButtonPressed)
         {
+            _contextPinnedApp = null;
+            var source = args.OriginalSource as DependencyObject;
+            while (source is not null && source != DockRoot)
+            {
+                if (source is Button { Tag: PinnedApp app } && _settings.PinnedApps.Contains(app))
+                {
+                    _contextPinnedApp = app;
+                    break;
+                }
+
+                source = VisualTreeHelper.GetParent(source);
+            }
+
+            var visibility = _contextPinnedApp is null ? Visibility.Collapsed : Visibility.Visible;
+            _removePinnedItem.Visibility = visibility;
+            _pinnedSeparator.Visibility = visibility;
             _dockContextFlyout.ShowAt(DockRoot, point.Position);
             args.Handled = true;
         }
+    }
+
+    private async void RemovePinnedApp_Click(object sender, RoutedEventArgs args)
+    {
+        var app = _contextPinnedApp;
+        if (app is null || !_settings.PinnedApps.Contains(app))
+        {
+            return;
+        }
+
+        var dialog = new ContentDialog
+        {
+            Title = "App entfernen",
+            Content = $"„{app.Name}“ aus dem Dock entfernen? Die App selbst bleibt installiert.",
+            PrimaryButtonText = "Entfernen",
+            CloseButtonText = "Abbrechen"
+        };
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var previousApps = _settings.PinnedApps;
+        _settings.PinnedApps = previousApps.Where(item => item != app).ToList();
+        try
+        {
+            await _settingsStore.SaveAsync(_settings);
+        }
+        catch (Exception exception)
+        {
+            _settings.PinnedApps = previousApps;
+            FileLog.Write("ERROR", "Could not remove pinned app.", exception);
+            await ShowErrorAsync($"Deskbar konnte die App nicht aus dem Dock entfernen.\n{exception.Message}");
+            return;
+        }
+
+        LoadPinnedApps();
+        WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
     }
 
     private async void Settings_Click(object sender, RoutedEventArgs args)

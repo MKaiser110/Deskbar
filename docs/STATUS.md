@@ -8,6 +8,7 @@
 
 - WinUI 3 app skeleton and two topmost overlay windows.
 - Dock top/bottom placement, pinned-app picker and local persistence.
+- Pinned apps can be removed from the Dock context menu after confirmation; cancel and persisted removal were smoke-tested.
 - Monitor enumeration and user-selected monitor placement for Dock and Island.
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Open top-level window enumeration and activation from the Dock.

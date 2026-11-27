@@ -6,7 +6,7 @@
 | Dock appearance | Three density sizes, five theme choices and Mica system backdrop | In progress | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings and quit | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |
-| Pinned apps | Add executable/shortcut and launch it | In progress | 0.1.0 |
+| Pinned apps | Add executable/shortcut, launch it and remove it via context menu | In progress | 0.1.0 |
 | Running windows | Enumerate visible top-level windows and request activation | In progress | 0.1.0 |
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
 | Widget picker | Enable/disable and reorder clock, CPU, RAM and GSMTC media tiles using up/down controls | In progress | 0.1.0 |
