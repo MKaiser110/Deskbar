@@ -85,7 +85,7 @@ try {
 
     $dockElement = [System.Windows.Automation.AutomationElement]::FromHandle($dock)
     $quitCondition = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, [string][char]0x00d7)
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Deskbar beenden')
     $quit = $dockElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $quitCondition)
     if (-not $quit) { throw 'Deskbar quit button not found.' }
     $quit.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

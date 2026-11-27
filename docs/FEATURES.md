@@ -7,6 +7,7 @@
 | Display changes | Reposition Dock and Island after display, work-area and DPI notifications; synthetic display/work-area smoke tests pass, physical hot-plug and DPI changes remain unverified | In progress | 0.1.0 |
 | Dock appearance | Three density sizes, five theme choices and Mica system backdrop | In progress | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings, Windows taskbar settings and quit; Deskbar does not change taskbar settings | In progress | 0.1.0 |
+| Accessible icon controls | Dock add/quit and Island playback/expand controls expose descriptive UI Automation names; playback name follows play/pause state. Names and state changes were smoke-tested; full screen-reader workflow remains unverified | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |
 | Pinned apps | Add executable/shortcut, launch it and remove it via context menu | In progress | 0.1.0 |
 | Running windows | Enumerate visible top-level windows and request activation | In progress | 0.1.0 |
@@ -25,6 +26,6 @@
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; maximized and borderless test windows validated, games and multi-monitor pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
 | MSIX | Installable x64 package and signing workflow | Planned | — |
-| Performance measurement | Interactive startup/idle process measurement script; short run and interrupted run validated, ten-minute sample pending | In progress | 0.1.0 |
+| Performance measurement | Interactive startup/idle process measurement script; a ten-minute sample exceeded CPU and private-memory budgets | In progress | 0.1.0 |
 
 Unavailable player, hardware and permission capabilities must be shown as unavailable rather than replaced with synthetic values.

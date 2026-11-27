@@ -50,7 +50,7 @@ try {
             [System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
 
-    $expand = [string][char]0x2304
+    $expand = 'Island umschalten'
     Invoke-Button $expand
     Start-Sleep -Seconds 1
     Invoke-Button 'Timer'
@@ -139,7 +139,7 @@ try {
     [void](Find-Control 'Timer starten' ([System.Windows.Automation.ControlType]::Button))
     Write-Output 'PASS fullscreen-suppressed countdown completed and overlays returned'
 
-    Invoke-Button ([string][char]0x00d7)
+    Invoke-Button 'Deskbar beenden'
     if (-not $process.WaitForExit(5000)) { throw 'Deskbar did not exit normally.' }
     if ($process.ExitCode -ne 0) { throw "Deskbar exit code: $($process.ExitCode)" }
     Write-Output 'PASS normal shutdown'

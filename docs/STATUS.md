@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 52 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 52 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -20,7 +20,7 @@
 - GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. One-minute timers and peek visibility/expiry were tested collapsed and after a borderless fullscreen window on one display; sleep/resume still needs validation.
-- An idle measurement script is available; its short-run and early-exit paths were tested. A ten-minute measurement was interrupted during warmup.
+- An idle measurement script is available; its short-run, early-exit and full ten-minute paths were tested. A single full run exceeded both CPU and private-memory budgets.
 - Configurable clock, CPU, RAM, media and optional battery/network Dock tiles with a picker.
 - Island Stats and the optional network widget use Windows connectivity status and change notifications. Current status and picker availability were smoke-tested; real network changes and packaged behavior remain unverified.
 - The clock renders immediately and refreshes on time/settings notifications; when CPU/RAM widgets are disabled, its timer is aligned to the next minute. Notification and schedule tests pass; actual system time and time-zone changes were not applied during testing.
@@ -32,6 +32,7 @@
 - A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step.
 - Right-click Dock menu for widget, Settings and Windows taskbar settings access; window sizing is DPI-scaled. Opening the Windows taskbar page was smoke-tested without modifying taskbar settings.
+- Dock add/quit and Island playback/expand icon buttons have descriptive accessibility names. UI Automation verified the names and playback-state changes; full screen-reader behavior still needs validation.
 - Dock dialogs use a separate work-area-bounded window rather than the short overlay.
 - The widget picker supports ordering via drag handles and up/down controls. Mouse dragging, checkbox state and dialog cancellation were smoke-tested; touch and saving a dragged order end-to-end remain unverified.
 - The Island uses the updated monitor selection without collapsing when settings are saved. Expanded state and timer were smoke-tested on one display; switching between displays still needs validation.
@@ -48,14 +49,16 @@
 
 ## Known limitations
 
-- Not yet release-tested; no performance benchmark series available.
+- Not yet release-tested; only single performance observations are available, not a benchmark series.
 - Physical monitor hot-plug and DPI changes have not yet been validated.
 - Dock sizing and dialogs still need visual testing on high-DPI and mixed-DPI monitors.
+- A complete keyboard and screen-reader accessibility review remains open.
 - Compact Island sizing has not been validated on high-DPI and mixed-DPI monitors.
 - Settings currently cover edge, monitor, size, theme, enabled widgets and optional autostart; further preferences are not implemented.
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification still needs testing with games, video players and multiple monitors.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
+- A later countdown regression run passed the collapsed completion and peek checks but was interrupted during the fullscreen phase when another app took foreground; the earlier fullscreen countdown smoke test passed.
 - Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.
 - Network status is Windows' connectivity assessment, not a connectivity guarantee; physical network transitions and packaged behavior remain unverified.
 - Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.

@@ -51,7 +51,7 @@ try {
 
     $dock = [IntPtr](Find-Control 'Deskbar' ([System.Windows.Automation.ControlType]::Pane)).Current.NativeWindowHandle
     $island = [IntPtr](Find-Control 'Deskbar Island' ([System.Windows.Automation.ControlType]::Pane)).Current.NativeWindowHandle
-    $expand = Find-Control ([string][char]0x2304) ([System.Windows.Automation.ControlType]::Button)
+    $expand = Find-Control 'Island umschalten' ([System.Windows.Automation.ControlType]::Button)
     $expand.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Seconds 1
     $dockExpected = Get-WindowRect $dock
@@ -75,7 +75,7 @@ try {
     Assert-WindowRect $dock $dockExpected 'work-area change restores dock'
     Assert-WindowRect $island $islandExpected 'work-area change restores island'
 
-    (Find-Control ([string][char]0x00d7) ([System.Windows.Automation.ControlType]::Button)).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    (Find-Control 'Deskbar beenden' ([System.Windows.Automation.ControlType]::Button)).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     if (-not $process.WaitForExit(5000)) { throw 'Deskbar did not exit normally.' }
     if ($process.ExitCode -ne 0) { throw "Deskbar exit code: $($process.ExitCode)" }
     Write-Output 'PASS normal shutdown'

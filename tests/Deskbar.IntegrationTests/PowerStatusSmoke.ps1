@@ -65,7 +65,7 @@ try {
         }
     }
 
-    Invoke-Button ([string][char]0x2304)
+    Invoke-Button 'Island umschalten'
     Start-Sleep -Seconds 1
     Invoke-Button 'Stats'
     [void](Find-Control "Akku: $expected" ([System.Windows.Automation.ControlType]::Text))
@@ -99,7 +99,7 @@ try {
     [void](Find-Control "Akku: $expected" ([System.Windows.Automation.ControlType]::Text))
     Write-Output 'PASS synthetic power status notification'
 
-    Invoke-Button ([string][char]0x00d7)
+    Invoke-Button 'Deskbar beenden'
     if (-not $process.WaitForExit(5000)) { throw 'Deskbar did not exit normally.' }
     if ($process.ExitCode -ne 0) { throw "Deskbar exit code: $($process.ExitCode)" }
     Write-Output 'PASS normal shutdown'

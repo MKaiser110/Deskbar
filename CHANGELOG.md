@@ -33,6 +33,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Provide descriptive accessibility names for the Dock's add/quit buttons and the Island's playback/expand buttons; the playback name follows the current state.
 - Refresh a clock-only Dock at minute boundaries and on Windows time/settings notifications instead of every two seconds.
 - Add a repeatable idle measurement script that reports early application exit instead of an incomplete result.
 - Respect the Windows animation setting when expanding or collapsing the Island.

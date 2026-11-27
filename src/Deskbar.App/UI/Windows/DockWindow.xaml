@@ -35,6 +35,7 @@
           <Button
               x:Name="AddButton"
               Content="+"
+              AutomationProperties.Name="App hinzufügen"
               Width="40"
               Height="40"
               FontSize="22"
@@ -72,6 +73,7 @@
               Click="Settings_Click" />
           <Button
               Content="×"
+              AutomationProperties.Name="Deskbar beenden"
               Width="40"
               Height="40"
               FontSize="18"

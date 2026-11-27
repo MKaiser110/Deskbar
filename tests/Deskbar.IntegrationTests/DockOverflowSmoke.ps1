@@ -40,7 +40,7 @@ try {
     $scroll.SetScrollPercent(100, [System.Windows.Automation.ScrollPattern]::NoScroll)
     Start-Sleep -Seconds 1
     $quitCondition = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, [string][char]0x00d7)
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Deskbar beenden')
     $quit = $dock.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $quitCondition)
     if (-not $quit) { throw 'Deskbar quit button not found.' }
     $buttonBounds = $quit.Current.BoundingRectangle

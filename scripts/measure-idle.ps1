@@ -49,7 +49,7 @@ try {
     Write-Output ("CPU mean (one logical core = 100%): {0:F2}%; private bytes: {1:F1} MiB; working set: {2:F1} MiB" -f $cpuPercent, $privateMb, $workingMb)
     $dock = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr]$dock.Current.NativeWindowHandle)
     $quitCondition = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, [string][char]0x00d7)
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Deskbar beenden')
     $quit = $dock.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $quitCondition)
     if (-not $quit) { throw 'Deskbar quit button not found.' }
     $quit.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

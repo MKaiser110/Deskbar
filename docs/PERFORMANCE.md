@@ -12,13 +12,17 @@ A subsequent five-second Release startup smoke sample measured 138.5 MB working 
 
 On Windows 11 Home build 26200 with an Intel Core i5-13500, a Release x64 framework-dependent build at commit `a8b8ead` produced a 0.66-second visible-Dock observation and 145.8 MiB private bytes after approximately eight seconds. This was a warm, single short script check, not a startup percentile or ten-minute memory measurement. A separate ten-minute attempt ended during warmup; no five-minute CPU mean or ten-minute memory result is available from it.
 
+On the same machine, an unpackaged Release x64 build at commit `ee72fa8` was measured with `scripts/measure-idle.ps1`: one warm startup took 0.68 s to a visible Dock, followed by five minutes of warmup and a 300.0-second idle sample. Mean CPU was 1.01% of one logical core (3.031 CPU-seconds); at the end, private bytes were 149.0 MiB and working set 145.6 MiB. This single run exceeds both the <1% CPU and <100 MB private-memory budgets; it is not a startup percentile or a multi-run benchmark.
+
+For a separate diagnostic at commit `ee72fa8`, `dotnet-gcdump` reported about 0.93 MiB of live managed objects after a forced collection at roughly 15 seconds; process private bytes were 145.0 MiB before collection and 147.1 MiB afterwards. Collection itself adds overhead. The .NET 10 tool warned that its lossy buffering can produce an incomplete dump, so this is not a complete managed/native attribution and does not establish a memory-saving opportunity. The diagnostic process exited normally and the temporary dump was deleted.
+
 Targets remain:
 
 | Metric | Budget | Status |
 |---|---:|---|
 | Process start to visible dock, p95 | <1.0 s | Not measured |
-| Idle CPU, five-minute mean | <1 % | Not measured |
-| Idle private bytes after ten minutes | <100 MB | Exceeded in initial short sample; optimize |
+| Idle CPU, five-minute mean | <1 % | 1.01% in one sample; optimize and remeasure |
+| Idle private bytes after ten minutes | <100 MB | 149.0 MiB in one sample; optimize |
 | UI frame rate | 60 FPS at 60 Hz | Not measured |
 | Continuous idle polling | None | Verify during profiling |
 

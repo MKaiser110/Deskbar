@@ -3,6 +3,7 @@ using Deskbar.Diagnostics;
 using Deskbar.Core;
 using Deskbar.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
@@ -141,6 +142,7 @@ public sealed partial class IslandWindow : Window
             _mediaSnapshot = snapshot;
             UpdateMediaText();
             PlaybackButton.Content = snapshot.IsPlaying ? "Ⅱ" : "▶";
+            AutomationProperties.SetName(PlaybackButton, snapshot.IsPlaying ? "Wiedergabe pausieren" : "Wiedergabe starten");
             PlaybackButton.IsEnabled = snapshot.CanTogglePlayback;
             PreviousTrackButton.IsEnabled = snapshot.CanSkipPrevious;
             NextTrackButton.IsEnabled = snapshot.CanSkipNext;

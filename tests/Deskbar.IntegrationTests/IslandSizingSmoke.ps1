@@ -27,9 +27,13 @@ try {
     $controls = $island.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
     $buttons = @($controls | Where-Object {
         $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and
-        $_.Current.Name -in @([string][char]0x2304, [string][char]0x25b6, [string][char]0x2161)
+        $_.Current.Name -in @('Island umschalten', 'Wiedergabe umschalten', 'Wiedergabe starten', 'Wiedergabe pausieren')
     })
-    if ($buttons.Count -ne 2) { throw "Expected two compact Island buttons; found $($buttons.Count)." }
+    if ($buttons.Count -ne 2 -or
+        @($buttons | Where-Object { $_.Current.Name -eq 'Island umschalten' }).Count -ne 1 -or
+        @($buttons | Where-Object { $_.Current.Name -in @('Wiedergabe umschalten', 'Wiedergabe starten', 'Wiedergabe pausieren') }).Count -ne 1) {
+        throw 'Expected both named compact Island buttons.'
+    }
     $windowBounds = $island.Current.BoundingRectangle
     $minimumHeight = 36 * $dpi / 96 - 1
     foreach ($button in $buttons) {
@@ -38,10 +42,18 @@ try {
             throw "Compact Island button '$($button.Current.Name)' is clipped: $bounds; window: $windowBounds; DPI: $dpi."
         }
     }
-    Write-Output "PASS compact Island buttons fit at $dpi DPI"
+    Write-Output "PASS named compact Island buttons fit at $dpi DPI"
+
+    $addCondition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, ('App hinzuf' + [char]0x00fc + 'gen'))
+    $add = $dock.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $addCondition)
+    if (-not $add -or $add.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) {
+        throw 'Named add-app button not found.'
+    }
+    Write-Output 'PASS add-app button has an accessible name'
 
     $quitCondition = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, [string][char]0x00d7)
+        [System.Windows.Automation.AutomationElement]::NameProperty, 'Deskbar beenden')
     $quit = $dock.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $quitCondition)
     if (-not $quit) { throw 'Deskbar quit button not found.' }
     $quit.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

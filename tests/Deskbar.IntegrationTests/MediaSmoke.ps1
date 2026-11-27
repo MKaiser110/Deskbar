@@ -65,7 +65,7 @@ try {
     $deskbar = Start-Process $exe -PassThru
     [void](Wait-Control $deskbar.Id 'Deskbar test initial' ([System.Windows.Automation.ControlType]::Text))
     Write-Output 'PASS current media session'
-    Invoke-Button $deskbar.Id ([string][char]0x2304)
+    Invoke-Button $deskbar.Id 'Island umschalten'
     Invoke-Button $deskbar.Id ('N' + [char]0x00e4 + 'chster Titel')
     [void](Wait-Control $deskbar.Id 'Deskbar test next' ([System.Windows.Automation.ControlType]::Text))
     Write-Output 'PASS next track'
@@ -82,13 +82,13 @@ try {
     $previous = Wait-Control $deskbar.Id 'Vorheriger Titel' ([System.Windows.Automation.ControlType]::Button)
     if ($previous.Current.IsEnabled) { throw 'Unsupported previous-track command remained enabled.' }
     Write-Output 'PASS unavailable track commands are disabled'
-    Invoke-Button $deskbar.Id ([string][char]0x2161)
-    [void](Wait-Control $deskbar.Id ([string][char]0x25b6) ([System.Windows.Automation.ControlType]::Button))
+    Invoke-Button $deskbar.Id 'Wiedergabe pausieren'
+    [void](Wait-Control $deskbar.Id 'Wiedergabe starten' ([System.Windows.Automation.ControlType]::Button))
     Write-Output 'PASS pause'
-    Invoke-Button $deskbar.Id ([string][char]0x25b6)
-    [void](Wait-Control $deskbar.Id ([string][char]0x2161) ([System.Windows.Automation.ControlType]::Button))
+    Invoke-Button $deskbar.Id 'Wiedergabe starten'
+    [void](Wait-Control $deskbar.Id 'Wiedergabe pausieren' ([System.Windows.Automation.ControlType]::Button))
     Write-Output 'PASS play'
-    Invoke-Button $deskbar.Id ([string][char]0x00d7)
+    Invoke-Button $deskbar.Id 'Deskbar beenden'
     if (-not $deskbar.WaitForExit(5000)) { throw 'Deskbar did not exit normally.' }
     if ($deskbar.ExitCode -ne 0) { throw "Deskbar exit code: $($deskbar.ExitCode)" }
     Write-Output 'PASS normal shutdown'

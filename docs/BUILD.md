@@ -59,7 +59,7 @@ The interactive media test requires Firefox, an unlocked desktop and a Release x
 
 It verifies session metadata, previous/next, disabled unsupported commands, play/pause and normal shutdown. The temporary profile is removed afterwards; no existing browser profile is modified.
 
-The interactive compact-Island sizing test verifies both header buttons fit at the active window DPI:
+The interactive compact-Island sizing test verifies both header buttons fit at the active window DPI and checks accessible names for the Island and Dock icon controls:
 
 ```powershell
 .\tests\Deskbar.IntegrationTests\IslandSizingSmoke.ps1

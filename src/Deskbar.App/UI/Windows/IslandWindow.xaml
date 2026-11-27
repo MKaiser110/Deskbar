@@ -42,6 +42,7 @@
               x:Name="PlaybackButton"
               Grid.Column="1"
               Content="▶"
+              AutomationProperties.Name="Wiedergabe umschalten"
               Width="36"
               Height="36"
               Margin="8,0,0,0"
@@ -53,6 +54,7 @@
           <Button
               Grid.Column="2"
               Content="⌄"
+              AutomationProperties.Name="Island umschalten"
               Width="36"
               Height="36"
               Margin="6,0,0,0"
