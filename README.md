@@ -9,7 +9,8 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Widget tiles (clock, CPU, RAM, media, optional battery and network) and a picker to enable, disable and reorder them
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
-- 🚧 Compact island with media playback and track controls, timer, basic CPU/RAM/battery/network display and an expansion fade that respects Windows animation settings
+- 🚧 Compact island with media playback and track controls, timer, basic CPU/RAM/battery/network/volume display and an expansion fade that respects Windows animation settings
+- 🚧 Default multimedia output volume/mute peeks; live changes and device switching still need validation
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
@@ -18,7 +19,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 
-This is an early development build. The app builds and 52 unit tests pass; process startup smoke tests succeeded. One ten-minute idle sample exceeded the CPU and 100 MB private-memory targets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 64 unit tests pass; process startup smoke tests succeeded. One ten-minute idle sample exceeded the CPU and 100 MB private-memory targets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -53,6 +54,8 @@ Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launc
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, open **Windows-Taskleisteneinstellungen...** from the Dock context menu and enable taskbar auto-hide in Windows Settings.
 
+Island Stats displays the volume and mute state of the default multimedia output device. Changes briefly appear as peeks; timer and battery notices take priority, and volume peeks are discarded while fullscreen is active. Deskbar does not change the volume or suppress the Windows volume OSD.
+
 ## Data and privacy
 
 Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned app paths are kept locally. No telemetry or online providers are implemented.
@@ -65,6 +68,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - Battery peeks have not yet been validated using real charge or power-source changes.
 - The widget picker currently exposes only clock, CPU, RAM, media, battery and network; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
 - Network status is Windows' connectivity assessment, not an actual connectivity test; live network transitions and packaged behavior remain unverified.
+- Real volume/mute changes, output-device switching and packaged audio behavior remain unverified.
 - Dock overflow scrolling was tested at 96 DPI via UI Automation; touch and high-DPI behavior still need validation.
 - Windows Media Session access depends on the active player's GSMTC support.
 - Global suppression/replacement of the Windows volume OSD is not supported.

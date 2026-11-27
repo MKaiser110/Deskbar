@@ -12,6 +12,58 @@ public static class DeskbarPowerTest {
     [DllImport("kernel32.dll", SetLastError=true)] public static extern bool GetSystemPowerStatus(out Status status);
     [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, UIntPtr wparam, IntPtr lparam, uint flags, uint timeout, out UIntPtr result);
 }
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] public class AudioEnumerator {}
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IAudioEnumerator {
+    [PreserveSig] int EnumAudioEndpoints(int flow, uint mask, out IntPtr devices);
+    [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IAudioDevice device);
+}
+[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IAudioDevice {
+    [PreserveSig] int Activate(ref Guid iid, uint clsctx, IntPtr args, [MarshalAs(UnmanagedType.IUnknown)] out object result);
+}
+[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IAudioVolume {
+    [PreserveSig] int RegisterControlChangeNotify(IntPtr callback);
+    [PreserveSig] int UnregisterControlChangeNotify(IntPtr callback);
+    [PreserveSig] int GetChannelCount(out uint channels);
+    [PreserveSig] int SetMasterVolumeLevel(float level, ref Guid context);
+    [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid context);
+    [PreserveSig] int GetMasterVolumeLevel(out float level);
+    [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+    [PreserveSig] int SetChannelVolumeLevel(uint channel, float level, ref Guid context);
+    [PreserveSig] int SetChannelVolumeLevelScalar(uint channel, float level, ref Guid context);
+    [PreserveSig] int GetChannelVolumeLevel(uint channel, out float level);
+    [PreserveSig] int GetChannelVolumeLevelScalar(uint channel, out float level);
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, ref Guid context);
+    [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
+}
+public static class DeskbarAudioTest {
+    public static string Read() {
+        var enumerator = (IAudioEnumerator)new AudioEnumerator();
+        IAudioDevice device = null;
+        IAudioVolume volume = null;
+        try {
+            int hr = enumerator.GetDefaultAudioEndpoint(0, 1, out device);
+            if (hr == unchecked((int)0x80070490)) return "nicht verf\u00fcgbar";
+            Marshal.ThrowExceptionForHR(hr);
+            var id = typeof(IAudioVolume).GUID;
+            object activated;
+            Marshal.ThrowExceptionForHR(device.Activate(ref id, 23, IntPtr.Zero, out activated));
+            volume = (IAudioVolume)activated;
+            float scalar;
+            bool muted;
+            Marshal.ThrowExceptionForHR(volume.GetMasterVolumeLevelScalar(out scalar));
+            Marshal.ThrowExceptionForHR(volume.GetMute(out muted));
+            var percent = (int)Math.Round(scalar * 100, MidpointRounding.AwayFromZero);
+            return muted ? "Stumm (" + percent + "%)" : percent + "%";
+        } finally {
+            if (volume != null) Marshal.ReleaseComObject(volume);
+            if (device != null) Marshal.ReleaseComObject(device);
+            Marshal.ReleaseComObject(enumerator);
+        }
+    }
+}
 '@
 
 if (Get-Process Deskbar -ErrorAction SilentlyContinue) { throw 'Close any running Deskbar instance before this test.' }
@@ -73,6 +125,10 @@ try {
     $networkText = Find-Control "Netzwerk: $networkExpected" ([System.Windows.Automation.ControlType]::Text)
     if ($networkText.Current.BoundingRectangle.Height -lt 12) { throw 'Island network status is clipped.' }
     Write-Output 'PASS Windows network status shown in Island'
+    $volumeExpected = [DeskbarAudioTest]::Read()
+    $volumeText = Find-Control ("Lautst" + [char]0x00e4 + "rke: $volumeExpected") ([System.Windows.Automation.ControlType]::Text)
+    if ($volumeText.Current.BoundingRectangle.Height -lt 12) { throw 'Island audio status is clipped.' }
+    Write-Output 'PASS Windows endpoint volume shown in Island'
     Start-Sleep -Seconds 3
     $cpu = Find-Control 'CPU: *%' ([System.Windows.Automation.ControlType]::Text)
     if ($cpu.Current.Name -notmatch '^CPU: ([0-9]+)%$' -or

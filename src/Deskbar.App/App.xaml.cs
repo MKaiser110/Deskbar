@@ -18,6 +18,7 @@ public partial class App : Application
     private IslandWindow? _islandWindow;
     private MediaSessionService? _mediaSession;
     private NetworkStatusService? _networkStatus;
+    private AudioVolumeService? _audioVolume;
     private FullscreenMonitor? _fullscreenMonitor;
     private SystemEventListener? _dockSystemListener;
     private SystemEventListener? _islandSystemListener;
@@ -78,6 +79,7 @@ public partial class App : Application
         _dockSystemListener.ClockChanged += OnClockChanged;
         RefreshPowerStatus();
         StartNetworkStatus();
+        StartAudioVolume();
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
         _fullscreenMonitor = new FullscreenMonitor();
@@ -105,6 +107,8 @@ public partial class App : Application
         _lifetime.Cancel();
         _networkStatus?.Dispose();
         _networkStatus = null;
+        _audioVolume?.Dispose();
+        _audioVolume = null;
         _dockSystemListener?.Dispose();
         _islandSystemListener?.Dispose();
         _dockSystemListener = null;
@@ -221,6 +225,7 @@ public partial class App : Application
             _networkStatus.Changed += OnNetworkStatusChanged;
             RefreshNetworkStatus();
         }
+
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not initialize Windows network status notifications.", exception);
@@ -228,6 +233,21 @@ public partial class App : Application
             _networkStatus = null;
             _dockWindow?.SetNetworkStatus("nicht verfügbar");
             _islandWindow?.SetNetworkStatus("nicht verfügbar");
+        }
+    }
+
+    private void StartAudioVolume()
+    {
+        try
+        {
+            _audioVolume = new AudioVolumeService(
+                _dockWindow!.DispatcherQueue,
+                (status, changed) => _islandWindow?.SetVolumeStatus(status, changed));
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not initialize audio volume notifications.", exception);
+            _islandWindow?.SetVolumeStatus(null, false);
         }
     }
 

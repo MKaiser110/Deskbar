@@ -13,5 +13,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <InternalsVisibleTo Include="Deskbar.UnitTests" />
   </ItemGroup>
 </Project>

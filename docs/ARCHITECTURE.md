@@ -28,13 +28,14 @@ flowchart TD
     IslandWindow --> WindowPlacement
     SystemEventListener --> WindowPlacement
     SystemEventListener --> BatteryStatus
+    AudioVolumeService --> IslandWindow
     FullscreenMonitor --> DockWindow
     FullscreenMonitor --> IslandWindow
 ```
 
 ## Lifecycle
 
-One process creates the dock and Island windows. A second process sends an activation message and exits. Display notifications are coalesced on the UI dispatcher, reposition both overlays and refresh fullscreen suppression; window subclass listeners are removed on shutdown. Windows system integrations are isolated behind service classes. The current first iteration has not yet generalized every service behind a public interface.
+One process creates the dock and Island windows. A second process sends an activation message and exits. Display notifications are coalesced on the UI dispatcher, reposition both overlays and refresh fullscreen suppression; window subclass listeners are removed on shutdown. Core Audio callbacks dispatch volume changes to the UI thread; device changes replace the endpoint subscription, generation checks reject stale notifications, and both callbacks are unregistered at shutdown. Windows system integrations are isolated behind service classes. The current first iteration has not yet generalized every service behind a public interface.
 
 ## Planned boundaries
 

@@ -43,11 +43,13 @@ An interactive timer smoke test takes about 150 seconds and plays the Windows in
 
 It starts and closes its own Deskbar process and verifies long-duration display, the five-second completion peek while collapsed, and its deferral while a borderless fullscreen test window suppresses the Island. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
 
-The power-status smoke test checks actual Windows battery and network readings, CPU sampling, picker availability and a synthetic power message without changing system settings:
+The power-status smoke test checks actual Windows battery, network and default multimedia output volume readings, CPU sampling, picker availability and a synthetic power message without changing system settings:
 
 ```powershell
 .\tests\Deskbar.IntegrationTests\PowerStatusSmoke.ps1
 ```
+
+The test does not change volume or switch audio devices, so live audio-change callbacks still require separate validation.
 
 The interactive media test requires Firefox, an unlocked desktop and a Release x64 build. It starts its own temporary Firefox profile and a local test page with a quiet tone; competing media sessions can interfere:
 

@@ -84,6 +84,7 @@
             <TextBlock x:Name="MemoryText" Text="RAM: --" Foreground="White" />
             <TextBlock x:Name="BatteryText" Text="Akku: --" Foreground="White" />
             <TextBlock x:Name="NetworkText" Text="Netzwerk: --" Foreground="White" />
+            <TextBlock x:Name="VolumeText" Text="Lautstärke: nicht verfügbar" Foreground="White" />
           </StackPanel>
           <StackPanel x:Name="ShelfControls" Spacing="4" Visibility="Collapsed">
             <TextBlock Text="Dateien oder Ordner ablegen; nur bis zum Beenden." Foreground="White" />

@@ -23,6 +23,7 @@
 | CPU/RAM | Basic metrics while Stats view is open; CPU displays a pending state until a valid interval is sampled | In progress | 0.1.0 |
 | Battery | Optional Dock widget and Island Stats status; event-driven charging/low-battery peeks, explicit no-battery/unknown states | In progress; physical power changes and visual peeks unverified | 0.1.0 |
 | Network | Optional Dock widget and Island Stats show the Windows connectivity assessment; network-status events trigger updates | In progress; current status smoke-tested, real transitions and packaged behavior pending | 0.1.0 |
+| Volume | Island Stats shows default multimedia output volume/mute; changes trigger peeks behind timer and battery notices. Fullscreen drops volume peeks rather than replaying stale values | In progress; initial status and COM callback ABI tested, real volume/device changes and packaged behavior pending | 0.1.0 |
 | Fullscreen suppression | Event-driven foreground/location listener; DWM frame-bound check | In progress; maximized and borderless test windows validated, games and multi-monitor pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
 | MSIX | Installable x64 package and signing workflow | Planned | — |

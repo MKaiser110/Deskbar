@@ -96,6 +96,10 @@ public sealed partial class IslandWindow : Window
         if (suppressed)
         {
             _peekTimer.Stop();
+            if (_peeks.DismissVolume())
+            {
+                UpdateMediaText();
+            }
         }
         else if (wasSuppressed && _peeks.Current is not null)
         {
@@ -115,16 +119,33 @@ public sealed partial class IslandWindow : Window
 
     public void SetNetworkStatus(string text) => NetworkText.Text = $"Netzwerk: {text}";
 
+    public void SetVolumeStatus(AudioVolumeStatus? status, bool changed)
+    {
+        var text = status?.Describe() ?? "nicht verfügbar";
+        VolumeText.Text = $"Lautstärke: {text}";
+        if ((!changed || status is null) && _peeks.DismissVolume())
+        {
+            RefreshPeek();
+        }
+        else if (changed && status is not null && !_fullscreenSuppressed && _peeks.ShowVolume(text))
+        {
+            RefreshPeek();
+        }
+    }
+
     public void SetBatteryStatus(string text, BatteryStatus? status)
     {
         BatteryText.Text = $"Akku: {text}";
         var knownBattery = status is { Flags: not 255 } battery && (battery.Flags & 128) == 0;
         if (_peeks.UpdateBattery(knownBattery ? text : null))
         {
-            UpdateMediaText();
-            if (_peeks.Current is null)
+            if (!knownBattery)
             {
-                _peekTimer.Stop();
+                RefreshPeek();
+            }
+            else
+            {
+                UpdateMediaText();
             }
         }
 
