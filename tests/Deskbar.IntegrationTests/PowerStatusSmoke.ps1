@@ -56,6 +56,13 @@ try {
     Invoke-Button 'Stats'
     [void](Find-Control "Akku: $expected" ([System.Windows.Automation.ControlType]::Text))
     Write-Output 'PASS Windows battery status shown in Island'
+    Start-Sleep -Seconds 3
+    $cpu = Find-Control 'CPU: *%' ([System.Windows.Automation.ControlType]::Text)
+    if ($cpu.Current.Name -notmatch '^CPU: ([0-9]+)%$' -or
+        [int]$Matches[1] -lt 0 -or [int]$Matches[1] -gt 100) {
+        throw 'CPU measurement is not a valid percentage.'
+    }
+    Write-Output 'PASS CPU value becomes available after sampling'
 
     Invoke-Button 'Widgets'
     Start-Sleep -Seconds 1

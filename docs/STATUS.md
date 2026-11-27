@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 23 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 24 unit tests pass. A previous Release startup smoke test succeeded. A roughly 10-second idle sample measured 150.9 MB private bytes, exceeding the <100 MB target.
 
 ## Implemented
 

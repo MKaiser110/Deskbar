@@ -235,7 +235,8 @@ public sealed partial class IslandWindow : Window
         {
             try
             {
-                CpuText.Text = $"CPU: {_metrics.GetCpuUsagePercent():F0}%";
+                var usage = _metrics.GetCpuUsagePercent();
+                CpuText.Text = usage is { } percent ? $"CPU: {percent:F0}%" : "CPU: wird ermittelt";
                 MemoryText.Text = $"RAM: {SystemMetricsService.GetMemoryUsagePercent():F0}%";
             }
             catch (Exception exception)

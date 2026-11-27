@@ -8,7 +8,7 @@
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Media | GSMTC session manager/session | Player must expose GSMTC controls and metadata |
 | Timer | `Stopwatch` (monotonic elapsed time), WinUI `DispatcherTimer`, `MessageBeep` | Sound follows Windows sound settings; no wake-from-sleep or timer toast |
-| CPU | `GetSystemTimes` | Sampling occurs only while expanded Stats UI is visible |
+| CPU | `GetSystemTimes` | Two valid samples are needed; Stats samples while expanded and the Dock samples while its CPU widget is visible |
 | Memory | `GlobalMemoryStatusEx` | System-wide memory use, not per-process widget data |
 | Battery | `GetSystemPowerStatus`, `WM_POWERBROADCAST` / `PBT_APMPOWERSTATUSCHANGE` | No battery and unknown readings are explicit; Windows may report percentage changes in increments rather than every percent; real hardware transitions unverified |
 | Files | `FileOpenPicker`, `DataPackage`/`StorageItems`, `Launcher.LaunchFileAsync` / `LaunchFolderAsync`, ShellExecute | Shelf holds temporary references, not copies; folder drops and packaged behavior need validation. AirDrop has no direct Windows equivalent |

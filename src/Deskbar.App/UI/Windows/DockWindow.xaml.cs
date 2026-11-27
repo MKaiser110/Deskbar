@@ -258,7 +258,8 @@ public sealed partial class DockWindow : Window
         {
             if (_widgetValues.TryGetValue("cpu", out var cpu))
             {
-                cpu.Text = $"{_metrics.GetCpuUsagePercent():F0}%";
+                var usage = _metrics.GetCpuUsagePercent();
+                cpu.Text = usage is { } percent ? $"{percent:F0}%" : "wird ermittelt";
             }
 
             if (_widgetValues.TryGetValue("memory", out var memory))

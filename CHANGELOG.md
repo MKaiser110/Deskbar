@@ -31,6 +31,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Show CPU usage as pending until two valid samples are available rather than reporting a fabricated initial 0%.
 - Keep the Island open while moving from its header into the expanded controls, and keep Shelf available when the pointer leaves it.
 - Keep countdown timing independent of system clock adjustments, display durations longer than an hour correctly, and handle expiry while the Island is suppressed.
 - Scale the bottom Dock's edge offset with the window DPI.

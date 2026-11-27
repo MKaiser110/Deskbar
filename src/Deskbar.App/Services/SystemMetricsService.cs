@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace Deskbar.Services;
@@ -9,31 +10,34 @@ public sealed class SystemMetricsService
     private ulong _previousUser;
     private bool _hasSample;
 
-    public double GetCpuUsagePercent()
+    public double? GetCpuUsagePercent()
     {
         if (!GetSystemTimes(out var idle, out var kernel, out var user))
         {
-            throw new InvalidOperationException("Windows could not read system CPU times.", Marshal.GetExceptionForHR(Marshal.GetLastWin32Error()));
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows could not read system CPU times.");
         }
 
         var idleValue = ToUInt64(idle);
         var kernelValue = ToUInt64(kernel);
         var userValue = ToUInt64(user);
-        if (!_hasSample)
-        {
-            _previousIdle = idleValue;
-            _previousKernel = kernelValue;
-            _previousUser = userValue;
-            _hasSample = true;
-            return 0;
-        }
-
-        var idleDelta = idleValue - _previousIdle;
-        var totalDelta = (kernelValue - _previousKernel) + (userValue - _previousUser);
+        var valid = _hasSample && idleValue >= _previousIdle &&
+            kernelValue >= _previousKernel && userValue >= _previousUser;
+        var idleDelta = valid ? idleValue - _previousIdle : 0;
+        var kernelDelta = valid ? kernelValue - _previousKernel : 0;
+        var userDelta = valid ? userValue - _previousUser : 0;
         _previousIdle = idleValue;
         _previousKernel = kernelValue;
         _previousUser = userValue;
-        return totalDelta == 0 ? 0 : Math.Clamp(100d * (totalDelta - idleDelta) / totalDelta, 0d, 100d);
+        _hasSample = true;
+        if (!valid || ulong.MaxValue - kernelDelta < userDelta)
+        {
+            return null;
+        }
+
+        var totalDelta = kernelDelta + userDelta;
+        return totalDelta == 0 || idleDelta > totalDelta
+            ? null
+            : Math.Clamp(100d * (totalDelta - idleDelta) / totalDelta, 0d, 100d);
     }
 
     public static double GetMemoryUsagePercent()
@@ -41,12 +45,15 @@ public sealed class SystemMetricsService
         var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         if (!GlobalMemoryStatusEx(ref status))
         {
-            throw new InvalidOperationException("Windows could not read system memory status.", Marshal.GetExceptionForHR(Marshal.GetLastWin32Error()));
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Windows could not read system memory status.");
         }
 
-        return status.TotalPhysical == 0
-            ? 0
-            : 100d * (status.TotalPhysical - status.AvailablePhysical) / status.TotalPhysical;
+        if (status.TotalPhysical == 0 || status.AvailablePhysical > status.TotalPhysical)
+        {
+            throw new InvalidDataException("Windows returned invalid physical memory values.");
+        }
+
+        return 100d * (status.TotalPhysical - status.AvailablePhysical) / status.TotalPhysical;
     }
 
     private static ulong ToUInt64(System.Runtime.InteropServices.ComTypes.FILETIME time) =>
