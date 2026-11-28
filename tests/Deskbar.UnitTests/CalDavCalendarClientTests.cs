@@ -80,7 +80,10 @@ public sealed class CalDavCalendarClientTests
 
         if (valid)
         {
-            Assert.Equal(calendar, Assert.Single(await client.QueryAsync(Start, End)).CalendarData);
+            var resource = Assert.Single(await client.QueryAsync(Start, End));
+            Assert.Equal(calendar, resource.CalendarData);
+            var source = Assert.Single(resource.ReadEventSources());
+            Assert.Equal(["UID", "DTSTAMP"], source.Properties.Select(property => property.Name));
         }
         else
         {

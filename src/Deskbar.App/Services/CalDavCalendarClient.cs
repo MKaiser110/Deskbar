@@ -8,7 +8,10 @@ using Deskbar.Platform.Windows;
 
 namespace Deskbar.Services;
 
-internal sealed record CalDavResource(string Href, string CalendarData);
+internal sealed record CalDavResource(string Href, string CalendarData)
+{
+    public IReadOnlyList<ICalendarEventSource> ReadEventSources() => ICalendarEventSourceReader.Read(CalendarData);
+}
 
 internal sealed class CalDavCredentialMissingException()
     : InvalidOperationException("No CalDAV credential is available for this account and server.");

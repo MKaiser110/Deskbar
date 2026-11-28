@@ -24,10 +24,10 @@ internal static class ICalendarEventPreflight
         var sawTimestamp = false;
         foreach (var line in Unfold(calendarData))
         {
-            var (name, value, hasParameters) = ReadContentLine(line);
+            var (name, value, parameters) = ReadContentLine(line);
             if (name.Equals("BEGIN", StringComparison.OrdinalIgnoreCase))
             {
-                if (hasParameters || !IsToken(value) || components.Count >= MaxComponentDepth ||
+                if (parameters is not null || !IsToken(value) || components.Count >= MaxComponentDepth ||
                     (components.Count == 0 && (sawCalendar || !value.Equals("VCALENDAR", StringComparison.OrdinalIgnoreCase))) ||
                     (components.Count != 0 && value.Equals("VCALENDAR", StringComparison.OrdinalIgnoreCase)) ||
                     (value.Equals("VEVENT", StringComparison.OrdinalIgnoreCase) && components.Count != 1))
@@ -48,7 +48,7 @@ internal static class ICalendarEventPreflight
             }
             else if (name.Equals("END", StringComparison.OrdinalIgnoreCase))
             {
-                if (hasParameters || components.Count == 0 ||
+                if (parameters is not null || components.Count == 0 ||
                     !components.Peek().Equals(value, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new InvalidDataException("Invalid iCalendar component end.");
@@ -100,7 +100,7 @@ internal static class ICalendarEventPreflight
         }
     }
 
-    private static IEnumerable<string> Unfold(string data)
+    internal static IEnumerable<string> Unfold(string data)
     {
         var logicalLine = new StringBuilder();
         var position = 0;
@@ -145,7 +145,7 @@ internal static class ICalendarEventPreflight
         }
     }
 
-    private static (string Name, string Value, bool HasParameters) ReadContentLine(string line)
+    internal static (string Name, string Value, string? Parameters) ReadContentLine(string line)
     {
         var quoted = false;
         var delimiter = -1;
@@ -175,7 +175,8 @@ internal static class ICalendarEventPreflight
         {
             ValidateParameters(line.AsSpan(parameterStart, delimiter - parameterStart));
         }
-        return (name, line[(delimiter + 1)..], parameterStart >= 0);
+        var parameters = parameterStart < 0 ? null : line[parameterStart..delimiter];
+        return (name, line[(delimiter + 1)..], parameters);
     }
 
     private static void ValidateParameters(ReadOnlySpan<char> parameters)

@@ -15,7 +15,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Local, navigable month view with date selection in the Island and a Windows Calendar app launcher (interactive validation pending; no appointments yet)
-- 🚧 CalDAV account setup: add/remove local accounts and explicitly test a connection through the Dock; interactive/provider validation and event sync remain pending
+- 🚧 CalDAV account setup: add/remove local accounts and explicitly test a connection through the Dock; source event properties can be extracted internally, but interpretation and event sync remain pending
 - ⏳ Full monthly calendar with visible appointments and CalDAV synchronization
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
