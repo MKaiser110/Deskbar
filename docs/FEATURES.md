@@ -10,6 +10,7 @@
 | System theme | Optional theme preference follows Windows light/dark background and reapplies on Windows setting changes; explicit color/glass themes remain available | In progress | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings, Windows taskbar settings and quit; Deskbar does not change taskbar settings | In progress | 0.1.0 |
 | Diagnostics | Right-click menu includes a local report with app version, runtime, Windows build, process architecture and log path; no telemetry or uploads | In progress | 0.1.0 |
+| About | Offline dialog with central app SemVer, MIT license and Lumabar/Atoll license acknowledgments; no update check or external link launch | In progress | 0.1.0 |
 | Accessible icon controls | Dock add/quit and Island playback/expand controls expose descriptive UI Automation names; playback name follows play/pause state. Names and state changes were smoke-tested; full screen-reader workflow remains unverified | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |
 | Pinned apps | Add executable/shortcut, launch it and remove it via context menu | In progress | 0.1.0 |

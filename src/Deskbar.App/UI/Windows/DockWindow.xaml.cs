@@ -57,6 +57,9 @@ public sealed partial class DockWindow : Window
         var diagnosticsMenuItem = new MenuFlyoutItem { Text = "Diagnose..." };
         diagnosticsMenuItem.Click += Diagnostics_Click;
         _dockContextFlyout.Items.Add(diagnosticsMenuItem);
+        var aboutMenuItem = new MenuFlyoutItem { Text = "Über Deskbar..." };
+        aboutMenuItem.Click += About_Click;
+        _dockContextFlyout.Items.Add(aboutMenuItem);
         _dockContextFlyout.Items.Add(new MenuFlyoutSeparator());
         var quitMenuItem = new MenuFlyoutItem { Text = "Deskbar beenden" };
         quitMenuItem.Click += Quit_Click;
@@ -542,6 +545,23 @@ public sealed partial class DockWindow : Window
         var dialog = new ContentDialog
         {
             Title = "Deskbar-Diagnose",
+            Content = text,
+            CloseButtonText = "Schließen"
+        };
+        await ShowDialogAsync(dialog);
+    }
+
+    private async void About_Click(object sender, RoutedEventArgs args)
+    {
+        var report = DiagnosticReport.Create();
+        var text = new TextBlock
+        {
+            Text = $"Deskbar {report.Version}\nNative Windows-11-Dock und Dynamic-Island-Alternative.\n\nLizenz: MIT\n\nVerhaltensreferenzen:\nLumabar — proprietär\nAtoll — GPL-3.0-or-later\n\nKeine Quellcode-, Markenlogo-, Screenshot- oder Asset-Übernahme.",
+            TextWrapping = TextWrapping.Wrap
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Über Deskbar",
             Content = text,
             CloseButtonText = "Schließen"
         };
