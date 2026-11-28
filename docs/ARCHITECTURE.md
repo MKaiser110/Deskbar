@@ -21,6 +21,7 @@ flowchart TD
     App --> DockWindow
     App --> IslandWindow
     IslandWindow --> MediaSessionService
+    App --> TrayIconService
     IslandWindow --> SystemMetricsService
     DockWindow --> WindowPlacement
     DockWindow --> RunningWindowsService

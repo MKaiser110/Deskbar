@@ -20,6 +20,7 @@ public partial class App : Application
     private NetworkStatusService? _networkStatus;
     private AudioVolumeService? _audioVolume;
     private FullscreenMonitor? _fullscreenMonitor;
+    private TrayIconService? _trayIcon;
     private SystemEventListener? _dockSystemListener;
     private SystemEventListener? _islandSystemListener;
     private bool _displayRefreshPending;
@@ -71,6 +72,9 @@ public partial class App : Application
         _dockWindow.Activate();
         WindowInterop.ConfigureOverlay(_dockWindow);
         _islandWindow.Activate();
+        _trayIcon = new TrayIconService(
+            ActivateWindows,
+            () => _dockWindow?.DispatcherQueue.TryEnqueue(() => _dockWindow?.Close()));
 
         _dockSystemListener = new SystemEventListener(_dockWindow, registerHotkey: true);
         _islandSystemListener = new SystemEventListener(_islandWindow);
@@ -108,6 +112,8 @@ public partial class App : Application
 
         _isShuttingDown = true;
         _lifetime.Cancel();
+        _trayIcon?.Dispose();
+        _trayIcon = null;
         _networkStatus?.Dispose();
         _networkStatus = null;
         _audioVolume?.Dispose();

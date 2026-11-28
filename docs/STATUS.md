@@ -31,6 +31,7 @@
 - Single-instance mutex/pipe implementation and persistence tests.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Default global Win+Shift+I activation is registered by the Dock listener and unregistered on shutdown. Synthetic activation and normal shutdown passed; missing/unowned shortcut behavior is logged and real conflict behavior still needs validation.
+- A native notification-area tray icon was added with activate/quit actions; startup and normal shutdown were smoke-tested, while tray-menu interaction and hidden-overflow behavior need UI validation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step. An isolated build at commit `9e2029f` produced and unpacked version `0.1.0.0`; signed installation remains untested.
