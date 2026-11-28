@@ -109,6 +109,26 @@ public sealed class CalDavDayQueryTests
     }
 
     [Fact]
+    public async Task ProjectsLocationFromCalendarResponse()
+    {
+        var calendar = Calendar(Event("a", "DTSTART:20260301T120000Z\nLOCATION:Room\\, 2\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal("Room, 2", Assert.Single(result).BaseInterval.Fields.LocationText);
+    }
+
+    [Fact]
+    public async Task InvalidLocationFailsInsteadOfReturningPartialResults()
+    {
+        var calendar = Calendar(Event("valid", "DTSTART:20260301T100000Z\n"),
+            Event("invalid", "DTSTART:20260301T120000Z\nLOCATION:bad\\x\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task FloatingEventsUseTheSelectedDisplayTimeZone()
     {
         var calendar = Calendar(

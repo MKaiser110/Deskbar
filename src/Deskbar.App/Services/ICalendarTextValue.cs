@@ -8,7 +8,8 @@ internal static class ICalendarTextValue
     {
         ArgumentNullException.ThrowIfNull(property);
         if (!property.Name.Equals("UID", StringComparison.OrdinalIgnoreCase) &&
-            !property.Name.Equals("SUMMARY", StringComparison.OrdinalIgnoreCase))
+            !property.Name.Equals("SUMMARY", StringComparison.OrdinalIgnoreCase) &&
+            !property.Name.Equals("LOCATION", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException("This iCalendar property is not a supported single text value.");
         }

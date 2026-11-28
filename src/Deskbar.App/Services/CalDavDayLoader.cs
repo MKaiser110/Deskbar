@@ -60,6 +60,10 @@ internal sealed class CalDavDayLoader(
                     _ => throw new InvalidDataException("The selected day contains an unresolved event time.")
                 };
                 var text = $"{time} · {title} ({account.Name})";
+                if (!string.IsNullOrWhiteSpace(interval.Fields.LocationText))
+                {
+                    text += $"\nOrt: {interval.Fields.LocationText}";
+                }
                 if (text.Length > MaxDisplayCharacters - characters)
                 {
                     throw new InvalidDataException("The selected day's event text exceeds the display limit.");

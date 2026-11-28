@@ -9,6 +9,8 @@ internal sealed record ICalendarEventFields(
     DateTime TimestampUtc,
     ICalendarSourceProperty? Summary,
     string? SummaryText,
+    ICalendarSourceProperty? Location,
+    string? LocationText,
     ICalendarDateTimeValue? Start,
     ICalendarDateTimeValue? End,
     ICalendarDateTimeValue? RecurrenceId,
@@ -20,6 +22,7 @@ internal sealed record ICalendarEventFields(
         ICalendarSourceProperty? uid = null;
         ICalendarSourceProperty? timestamp = null;
         ICalendarSourceProperty? summary = null;
+        ICalendarSourceProperty? location = null;
         ICalendarSourceProperty? start = null;
         ICalendarSourceProperty? end = null;
         ICalendarSourceProperty? recurrenceId = null;
@@ -38,6 +41,10 @@ internal sealed record ICalendarEventFields(
             else if (property.Name.Equals("SUMMARY", StringComparison.OrdinalIgnoreCase))
             {
                 AssignOnce(ref summary, property);
+            }
+            else if (property.Name.Equals("LOCATION", StringComparison.OrdinalIgnoreCase))
+            {
+                AssignOnce(ref location, property);
             }
             else if (property.Name.Equals("DTSTART", StringComparison.OrdinalIgnoreCase))
             {
@@ -83,6 +90,7 @@ internal sealed record ICalendarEventFields(
 
         return new ICalendarEventFields(
             source, uid, uidText, timestampUtc, summary, summary is null ? null : ICalendarTextValue.Parse(summary),
+            location, location is null ? null : ICalendarTextValue.Parse(location),
             startValue,
             end is null ? null : ICalendarDateTimeValue.Parse(end),
             recurrenceId is null ? null : ICalendarDateTimeValue.Parse(recurrenceId),

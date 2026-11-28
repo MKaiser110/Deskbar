@@ -38,6 +38,43 @@ public sealed class CalDavDayLoaderTests
     }
 
     [Fact]
+    public async Task DisplaysDecodedLocationOnlyWhenPresent()
+    {
+        var located = Event("a", "DTSTART;VALUE=DATE:20260301\nSUMMARY:Meeting\nLOCATION:Bau A\\, Raum 2\\nEingang West\n");
+        var empty = Event("b", "DTSTART;VALUE=DATE:20260301\nSUMMARY:Other\nLOCATION: \n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([located, empty]));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1),
+            TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal("Ganztägig · Meeting (First)\nOrt: Bau A, Raum 2\nEingang West", items[0]);
+        Assert.Equal("Ganztägig · Other (First)", items[1]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task LocationTextCountsTowardDisplayLimit(int excess)
+    {
+        var prefix = "Ganztägig · (Ohne Titel) (First)\nOrt: ";
+        var location = new string('a', 1_000_000 - prefix.Length + excess);
+        var item = Event("a", "DTSTART;VALUE=DATE:20260301\nLOCATION:" + location + "\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
+
+        if (excess == 0)
+        {
+            var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1),
+                TimeZoneInfo.Utc, CancellationToken.None);
+            Assert.Equal(1_000_000, Assert.Single(items).Length);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+        }
+    }
+
+    [Fact]
     public async Task SortsAllDayFirstThenChronologicallyAcrossAccountsWithStableTies()
     {
         var first = Account("First");
