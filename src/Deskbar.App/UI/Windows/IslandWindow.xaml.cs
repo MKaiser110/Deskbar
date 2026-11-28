@@ -205,9 +205,15 @@ public sealed partial class IslandWindow : Window
         }
     }
 
-    public void SetBrightnessStatus(BrightnessStatus status, bool changed)
+    public void SetBrightnessStatus(BrightnessStatus? status, bool changed)
     {
-        var text = status.Describe();
+        if (status is not { } known)
+        {
+            BrightnessText.Text = "Helligkeit: nicht verfügbar";
+            return;
+        }
+
+        var text = known.Describe();
         BrightnessText.Text = $"Helligkeit: {text}";
         if (changed && !_fullscreenSuppressed && _peeks.ShowBrightness(text))
         {

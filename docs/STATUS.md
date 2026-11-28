@@ -20,6 +20,7 @@
 - GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. Resume messages re-evaluate and reschedule a running timer; synthetic resume and elapsed-time edge cases were tested, but actual sleep/resume still needs validation. One-minute timers and peek visibility/expiry were previously tested collapsed and after a borderless fullscreen window on one display.
+- Resume handling now refreshes countdown timing plus battery, network, audio, brightness and GSMTC status; synthetic resume smoke passed, physical sleep/resume remains unverified.
 - An idle measurement script is available; its short-run, early-exit and full ten-minute paths were tested. A single full run exceeded both CPU and private-memory budgets.
 - Configurable clock, CPU, RAM, media and optional battery/network Dock tiles with a picker.
 - Island Stats and the optional network widget use Windows connectivity status and change notifications. Current status and picker availability were smoke-tested; real network changes and packaged behavior remain unverified.

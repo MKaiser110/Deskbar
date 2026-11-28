@@ -43,6 +43,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Refresh battery, network, audio, brightness and media status immediately after Windows resume notifications.
 - Settings retain tray-icon and Win+Shift+I choices across restarts; startup behavior is documented as restart-required.
 - Recorded the latest ten-minute idle measurement: 1.10% CPU and 164.2 MiB private bytes after tray/hotkey integration.
 - Documented and maintained the stable UI Automation regression suite for sizing, status, display changes, overflow, clock, taskbar settings, hotkey and resume.

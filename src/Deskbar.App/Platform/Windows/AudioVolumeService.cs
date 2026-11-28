@@ -84,6 +84,12 @@ public sealed class AudioVolumeService : IDisposable
         }
     }
 
+    public void Refresh()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        RefreshEndpoint();
+    }
+
     private void RefreshEndpoint()
     {
         _generation++;

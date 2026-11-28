@@ -225,12 +225,46 @@ public partial class App : Application
         }
 
         _resumeRefreshPending = true;
-        if (!_dockWindow.DispatcherQueue.TryEnqueue(() =>
+        if (!_dockWindow.DispatcherQueue.TryEnqueue(async () =>
         {
             _resumeRefreshPending = false;
             if (!_isShuttingDown)
             {
                 _islandWindow?.RefreshAfterResume();
+                RefreshPowerStatus();
+                RefreshNetworkStatus();
+                try
+                {
+                    _audioVolume?.Refresh();
+                }
+                catch (Exception exception)
+                {
+                    FileLog.Write("ERROR", "Could not refresh audio status after system resume.", exception);
+                    _islandWindow?.SetVolumeStatus(null, false);
+                }
+
+                try
+                {
+                    var brightness = BrightnessStatus.Read();
+                    _islandWindow?.SetBrightnessStatus(brightness, false);
+                }
+                catch (Exception exception)
+                {
+                    FileLog.Write("ERROR", "Could not refresh brightness after system resume.", exception);
+                    _islandWindow?.RefreshBrightness();
+                }
+
+                if (_mediaSession is not null)
+                {
+                    try
+                    {
+                        await _mediaSession.RefreshAsync();
+                    }
+                    catch (Exception exception)
+                    {
+                        FileLog.Write("ERROR", "Could not refresh media status after system resume.", exception);
+                    }
+                }
             }
         }))
         {
