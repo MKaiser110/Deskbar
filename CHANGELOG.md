@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Select a folder directly for the temporary Island Shelf using the Windows folder picker.
 - Pause and resume the Island countdown while preserving the remaining time.
 - Move pinned Dock apps left or right from their context menu and persist their order.
 - Offline "Über Deskbar" dialog with SemVer, MIT license and source acknowledgments.

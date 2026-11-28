@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 173 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 174 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -21,7 +21,7 @@
 - Island expansion and collapse check the Windows animation setting; the animations-enabled path was smoke-tested, while the disabled path still needs interactive validation.
 - The compact Island uses a 62-DIP window for its 36-DIP header buttons; visible button height was verified at 96 DPI.
 - GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session. Disposal guards and a manager request completing after disposal are unit-tested; simultaneous media callbacks and shutdown still need further lifecycle testing.
-- The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
+- The temporary Shelf supports file and folder selection, file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were previously smoke-tested. A folder/file deduplication test uses temporary Windows storage items; the new folder picker, folder drops and touch remain unverified interactively.
 - The timer uses monotonic elapsed time, supports pause/resume, a completion sound and a five-second Island peek. Paused time remains fixed without periodic countdown updates; pause/resume, stopping and the expiry boundary are unit-tested, but the new controls have not been tested interactively. Visible countdown/Stats updates are rescheduled against the remaining deadline; scheduling calculations are unit-tested, while actual near-deadline UI timing remains unverified. Resume messages re-evaluate a running timer; synthetic resume and elapsed-time edge cases were tested, but actual sleep/resume still needs validation. One-minute timers and peek visibility/expiry were previously tested collapsed and after a borderless fullscreen window on one display.
 - Resume handling now refreshes countdown timing plus battery, network, audio, brightness and GSMTC status; synthetic resume smoke passed, physical sleep/resume remains unverified.
 - An idle measurement script is available; its short-run, early-exit and full ten-minute paths were tested. A single full run exceeded both CPU and private-memory budgets.
@@ -89,4 +89,4 @@
 - Volume and output-device change notifications and packaged audio behavior need real-world validation; Deskbar does not suppress the Windows volume OSD.
 - Brightness availability depends on WMI support for an internal display; external-monitor control is unavailable and brightness changes are not polled continuously.
 - An audio/status smoke run timed out during shutdown and another lost the Stats control; a subsequent full run and five isolated startup/shutdown cycles passed. The intermittent interactive-test failures need further investigation.
-- Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.
+- Shelf entries are temporary and do not survive app exit; the folder picker, folder drag-and-drop and touch have not been tested interactively.

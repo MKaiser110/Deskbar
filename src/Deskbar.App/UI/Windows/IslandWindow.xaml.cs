@@ -35,6 +35,7 @@ public sealed partial class IslandWindow : Window
     private readonly IslandPeekQueue _peeks = new();
     private readonly ObservableCollection<IStorageItem> _shelfItems = [];
     private readonly CountdownTimer _countdown = new();
+    private bool _closed;
     private bool _expanded;
     private bool _fullscreenSuppressed;
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Empty;
@@ -86,6 +87,7 @@ public sealed partial class IslandWindow : Window
 
     private void IslandWindow_Closed(object sender, WindowEventArgs args)
     {
+        _closed = true;
         _timer.Stop();
         _hoverTimer.Stop();
         _peekTimer.Stop();
@@ -603,12 +605,19 @@ public sealed partial class IslandWindow : Window
         var deferral = args.GetDeferral();
         try
         {
-            AddShelfItems(await args.DataView.GetStorageItemsAsync());
+            var items = await args.DataView.GetStorageItemsAsync();
+            if (!_closed)
+            {
+                AddShelfItems(items);
+            }
         }
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not add dropped items to the Shelf.", exception);
-            IslandStatus.Text = "Dateien konnten nicht abgelegt werden.";
+            if (!_closed)
+            {
+                IslandStatus.Text = "Dateien konnten nicht abgelegt werden.";
+            }
         }
         finally
         {
@@ -623,31 +632,67 @@ public sealed partial class IslandWindow : Window
             var picker = new FileOpenPicker();
             picker.FileTypeFilter.Add("*");
             InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
-            AddShelfItems(await picker.PickMultipleFilesAsync());
+            var items = await picker.PickMultipleFilesAsync();
+            if (!_closed)
+            {
+                AddShelfItems(items);
+            }
         }
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not select files for the Shelf.", exception);
-            IslandStatus.Text = "Dateien konnten nicht ausgewählt werden.";
+            if (!_closed)
+            {
+                IslandStatus.Text = "Dateien konnten nicht ausgewählt werden.";
+            }
+        }
+    }
+
+    private async void ShelfAddFolder_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            var picker = new FolderPicker();
+            picker.FileTypeFilter.Add("*");
+            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+            var folder = await picker.PickSingleFolderAsync();
+            if (!_closed && folder is not null)
+            {
+                AddShelfItems([folder]);
+            }
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not select a folder for the Shelf.", exception);
+            if (!_closed)
+            {
+                IslandStatus.Text = "Der Ordner konnte nicht ausgewählt werden.";
+            }
         }
     }
 
     private void AddShelfItems(IEnumerable<IStorageItem> items)
     {
+        var added = AddUniqueShelfItems(_shelfItems, items);
+        IslandStatus.Text = added == 0 ? "Keine neuen Elemente hinzugefügt." : $"{added} Element(e) hinzugefügt.";
+    }
+
+    internal static int AddUniqueShelfItems(ICollection<IStorageItem> shelfItems, IEnumerable<IStorageItem> items)
+    {
         var added = 0;
         foreach (var item in items)
         {
-            if (!string.IsNullOrEmpty(item.Path) && _shelfItems.Any(existing =>
+            if (!string.IsNullOrEmpty(item.Path) && shelfItems.Any(existing =>
                     string.Equals(existing.Path, item.Path, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
 
-            _shelfItems.Add(item);
+            shelfItems.Add(item);
             added++;
         }
 
-        IslandStatus.Text = added == 0 ? "Keine neuen Elemente hinzugefügt." : $"{added} Element(e) hinzugefügt.";
+        return added;
     }
 
     private async void ShelfOpen_Click(object sender, RoutedEventArgs args)
