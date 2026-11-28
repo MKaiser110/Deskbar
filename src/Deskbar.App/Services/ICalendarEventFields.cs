@@ -11,7 +11,8 @@ internal sealed record ICalendarEventFields(
     string? SummaryText,
     ICalendarDateTimeValue? Start,
     ICalendarDateTimeValue? End,
-    ICalendarDateTimeValue? RecurrenceId)
+    ICalendarDateTimeValue? RecurrenceId,
+    ICalendarEventDuration? Duration)
 {
     public static ICalendarEventFields Read(ICalendarEventSource source)
     {
@@ -22,6 +23,7 @@ internal sealed record ICalendarEventFields(
         ICalendarSourceProperty? start = null;
         ICalendarSourceProperty? end = null;
         ICalendarSourceProperty? recurrenceId = null;
+        ICalendarSourceProperty? duration = null;
 
         foreach (var property in source.Properties)
         {
@@ -49,6 +51,10 @@ internal sealed record ICalendarEventFields(
             {
                 AssignOnce(ref recurrenceId, property);
             }
+            else if (property.Name.Equals("DURATION", StringComparison.OrdinalIgnoreCase))
+            {
+                AssignOnce(ref duration, property);
+            }
         }
 
         if (uid is null || string.IsNullOrWhiteSpace(uid.Value) || timestamp is null ||
@@ -64,11 +70,23 @@ internal sealed record ICalendarEventFields(
             throw new InvalidDataException("An iCalendar event has an empty decoded UID.");
         }
 
+        if (duration is not null && end is not null)
+        {
+            throw new InvalidDataException("An iCalendar event cannot have both DURATION and DTEND.");
+        }
+        var startValue = start is null ? (ICalendarDateTimeValue?)null : ICalendarDateTimeValue.Parse(start);
+        var durationValue = duration is null ? (ICalendarEventDuration?)null : ICalendarEventDuration.Parse(duration);
+        if (startValue?.Kind == ICalendarDateTimeKind.Date && durationValue?.HasTimePart == true)
+        {
+            throw new InvalidDataException("An all-day iCalendar event duration must use days or weeks.");
+        }
+
         return new ICalendarEventFields(
             source, uid, uidText, timestampUtc, summary, summary is null ? null : ICalendarTextValue.Parse(summary),
-            start is null ? null : ICalendarDateTimeValue.Parse(start),
+            startValue,
             end is null ? null : ICalendarDateTimeValue.Parse(end),
-            recurrenceId is null ? null : ICalendarDateTimeValue.Parse(recurrenceId));
+            recurrenceId is null ? null : ICalendarDateTimeValue.Parse(recurrenceId),
+            durationValue);
     }
 
     private static void AssignOnce(ref ICalendarSourceProperty? target, ICalendarSourceProperty property)
