@@ -137,11 +137,15 @@ public sealed partial class DockWindow : Window
         _ => 1.0
     };
 
-    private int DockHeight => _settings.Dock.Size switch
+    private int DockHeight => DockDensityMetrics.Height(_settings.Dock.Size);
+
+    private int DockControlHeight => DockDensityMetrics.ControlHeight(_settings.Dock.Size);
+
+    private Thickness DockPadding => _settings.Dock.Size switch
     {
-        "small" => 64,
-        "large" => 92,
-        _ => 76
+        "small" => new Thickness(8, 4, 8, 4),
+        "large" => new Thickness(12, 8, 12, 8),
+        _ => new Thickness(10, 6, 10, 6)
     };
 
     private void ApplyAppearance()
@@ -173,10 +177,11 @@ public sealed partial class DockWindow : Window
 
         Shell.Background = new SolidColorBrush(surface);
         Shell.BorderBrush = new SolidColorBrush(border);
+        Shell.Padding = DockPadding;
         var controlBackground = GetThemeControlBackground();
         foreach (var button in DockItems.Children.OfType<Button>())
         {
-            button.Height = 40 * DensityScale;
+            button.Height = DockControlHeight;
             button.Foreground = new SolidColorBrush(foreground);
             button.Background = new SolidColorBrush(controlBackground);
         }
@@ -196,7 +201,7 @@ public sealed partial class DockWindow : Window
             var button = new Button
             {
                 Content = app.Name,
-                Height = 40 * DensityScale,
+                Height = DockControlHeight,
                 MaxWidth = 140,
                 Padding = new Thickness(12 * DensityScale, 0, 12 * DensityScale, 0),
                 Background = new SolidColorBrush(GetThemeControlBackground()),

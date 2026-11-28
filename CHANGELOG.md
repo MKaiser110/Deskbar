@@ -45,6 +45,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Reduced Dock densities to taskbar-like heights: 52 DIP small, 60 DIP medium and 68 DIP large.
 - Extracted Mixed-DPI monitor sizing and work-area position calculations into unit-tested helpers.
 - Refresh battery, network, audio, brightness and media status immediately after Windows resume notifications.
 - Settings retain tray-icon and Win+Shift+I choices across restarts; startup behavior is documented as restart-required.
