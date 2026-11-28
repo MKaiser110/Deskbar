@@ -1,8 +1,10 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using Deskbar.Core;
 
 namespace Deskbar.Platform.Windows;
 
@@ -21,9 +23,9 @@ internal sealed class CalDavCredentialStore
         _native = native;
     }
 
-    public void Save(Guid accountId, NetworkCredential credential)
+    public void Save(Guid accountId, Uri collection, NetworkCredential credential)
     {
-        var target = Target(accountId);
+        var target = Target(accountId, collection);
         ArgumentNullException.ThrowIfNull(credential);
         if (string.IsNullOrWhiteSpace(credential.UserName) || credential.UserName.Length > 513 ||
             credential.UserName.Contains('\0') || credential.Domain.Length != 0)
@@ -70,9 +72,9 @@ internal sealed class CalDavCredentialStore
         }
     }
 
-    public NetworkCredential? Read(Guid accountId)
+    public NetworkCredential? Read(Guid accountId, Uri collection)
     {
-        if (!_native.Read(Target(accountId), out var pointer, out var error))
+        if (!_native.Read(Target(accountId, collection), out var pointer, out var error))
         {
             if (error == NotFound)
             {
@@ -118,9 +120,9 @@ internal sealed class CalDavCredentialStore
         }
     }
 
-    public bool Delete(Guid accountId)
+    public bool Delete(Guid accountId, Uri collection)
     {
-        if (_native.Delete(Target(accountId), out var error))
+        if (_native.Delete(Target(accountId, collection), out var error))
         {
             return true;
         }
@@ -131,9 +133,20 @@ internal sealed class CalDavCredentialStore
         throw new Win32Exception(error, "Unable to delete the CalDAV credential.");
     }
 
-    private static string Target(Guid accountId) => accountId == Guid.Empty
-        ? throw new ArgumentException("The CalDAV account ID cannot be empty.", nameof(accountId))
-        : $"MKaiser110.Deskbar.CalDAV.{accountId:N}";
+    private static string Target(Guid accountId, Uri collection)
+    {
+        if (accountId == Guid.Empty)
+        {
+            throw new ArgumentException("The CalDAV account ID cannot be empty.", nameof(accountId));
+        }
+        CalDavCollectionUri.Validate(collection);
+        var host = collection.HostNameType == UriHostNameType.IPv6
+            ? collection.IdnHost
+            : collection.IdnHost.ToLowerInvariant();
+        var origin = host + "\n" + collection.Port.ToString(CultureInfo.InvariantCulture);
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(origin)));
+        return $"MKaiser110.Deskbar.CalDAV.{accountId:N}.{fingerprint}";
+    }
 
     private static void ClearAndFree(IntPtr pointer, int length)
     {

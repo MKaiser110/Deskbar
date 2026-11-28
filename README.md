@@ -29,7 +29,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 - 🚧 Offline Diagnostics and About dialogs
 
-This is an early development build. The app builds and 260 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 272 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -94,7 +94,7 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - Fullscreen classification was tested with maximized and borderless test windows, but not yet with games, video players or multiple monitors.
 - Island behavior with Windows animations disabled has not yet been tested interactively.
 - Battery peeks have not yet been validated using real charge or power-source changes.
-- The local month view has not been validated interactively and does not show appointments; its Windows Calendar launcher has not been verified. CalDAV query and credential-store components are not connected to account setup, full event parsing or the UI; real providers and credential writes are untested.
+- The local month view has not been validated interactively and does not show appointments; its Windows Calendar launcher has not been verified. CalDAV query and origin-scoped credential-store components are not connected to account setup, full event parsing or the UI; real providers and credential writes are untested.
 - The widget picker currently exposes only clock, CPU, RAM, media, battery and network; external notification and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
 - Tray menu actions, real global-hotkey activation and activation during fullscreen suppression still need interactive validation. System-theme switching and rendered contrast also need visual validation.
 - Network status is Windows' connectivity assessment, not an actual connectivity test; live network transitions and packaged behavior remain unverified.

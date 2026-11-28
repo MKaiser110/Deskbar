@@ -55,6 +55,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Scope internal CalDAV credential lookup to the account GUID and normalized HTTPS origin; changing the origin requires a separate credential.
 - Run the synthetic signing-script probe in build and release workflows, including failure handling checks.
 - Bring both overlays to the topmost position after hotkey, tray or second-process activation.
 - Replaced duplicate Dock/Island system subclasses with one shared Dock system listener for display, clock, power and resume notifications.

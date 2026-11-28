@@ -8,6 +8,8 @@ namespace Deskbar.UnitTests;
 
 public sealed class CalDavCredentialStoreTests
 {
+    private static readonly Uri Collection = new("https://calendar.example.test/calendars/personal/");
+
     [Fact]
     public void StoresReadsAndDeletesOnlyTheSelectedAccount()
     {
@@ -16,18 +18,88 @@ public sealed class CalDavCredentialStoreTests
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
 
-        store.Save(first, new NetworkCredential("alice", "test-\u00e4-\U0001F510"));
-        store.Save(second, new NetworkCredential("bob", ""));
-        Assert.Equal("alice", store.Read(first)!.UserName);
-        Assert.Equal("test-\u00e4-\U0001F510", store.Read(first)!.Password);
-        Assert.Equal("", store.Read(second)!.Password);
-        store.Save(first, new NetworkCredential("alice", new string('x', 1280)));
-        Assert.Equal(1280, store.Read(first)!.Password.Length);
-        Assert.True(store.Delete(first));
-        Assert.False(store.Delete(first));
-        Assert.Null(store.Read(first));
-        Assert.Equal("bob", store.Read(second)!.UserName);
+        store.Save(first, Collection, new NetworkCredential("alice", "test-\u00e4-\U0001F510"));
+        store.Save(second, Collection, new NetworkCredential("bob", ""));
+        Assert.Equal("alice", store.Read(first, Collection)!.UserName);
+        Assert.Equal("test-\u00e4-\U0001F510", store.Read(first, Collection)!.Password);
+        Assert.Equal("", store.Read(second, Collection)!.Password);
+        store.Save(first, Collection, new NetworkCredential("alice", new string('x', 1280)));
+        Assert.Equal(1280, store.Read(first, Collection)!.Password.Length);
+        Assert.True(store.Delete(first, Collection));
+        Assert.False(store.Delete(first, Collection));
+        Assert.Null(store.Read(first, Collection));
+        Assert.Equal("bob", store.Read(second, Collection)!.UserName);
         Assert.Equal(5, native.Freed);
+    }
+
+    [Theory]
+    [InlineData("https://CALENDAR.EXAMPLE.TEST:443/another/")]
+    [InlineData("https://calendar.example.test/")]
+    public void SameOriginWithDifferentPathsAndEquivalentAuthorityUsesTheSameCredential(string uri)
+    {
+        var store = new CalDavCredentialStore(new FakeNative());
+        var id = Guid.NewGuid();
+        store.Save(id, Collection, new NetworkCredential("alice", "test"));
+
+        Assert.Equal("alice", store.Read(id, new Uri(uri))!.UserName);
+    }
+
+    [Theory]
+    [InlineData("https://other.example.test/calendars/personal/")]
+    [InlineData("https://calendar.example.test:8443/calendars/personal/")]
+    [InlineData("https://calendar.example.test.evil.test/calendars/personal/")]
+    public void AChangedOriginCannotReadOrDeleteAnotherOriginsCredential(string uri)
+    {
+        var store = new CalDavCredentialStore(new FakeNative());
+        var id = Guid.NewGuid();
+        var other = new Uri(uri);
+        store.Save(id, Collection, new NetworkCredential("alice", "test"));
+
+        Assert.Null(store.Read(id, other));
+        Assert.False(store.Delete(id, other));
+        store.Save(id, other, new NetworkCredential("bob", "other"));
+        Assert.Equal("alice", store.Read(id, Collection)!.UserName);
+        Assert.Equal("bob", store.Read(id, other)!.UserName);
+        Assert.True(store.Delete(id, Collection));
+        Assert.Equal("bob", store.Read(id, other)!.UserName);
+    }
+
+    [Fact]
+    public void InternationalizedHostAndItsAsciiFormHaveTheSameOrigin()
+    {
+        var store = new CalDavCredentialStore(new FakeNative());
+        var id = Guid.NewGuid();
+        store.Save(id, new Uri("https://b\u00fccher.example/calendar/"), new NetworkCredential("alice", "test"));
+
+        Assert.Equal("alice", store.Read(id, new Uri("https://xn--bcher-kva.example/calendar/"))!.UserName);
+    }
+
+    [Fact]
+    public void Ipv6AddressesNormalizeButScopeIdentifiersRemainDistinct()
+    {
+        var store = new CalDavCredentialStore(new FakeNative());
+        var id = Guid.NewGuid();
+        store.Save(id, new Uri("https://[fe80::a%25Eth0]/calendar/"), new NetworkCredential("alice", "test"));
+
+        Assert.Equal("alice", store.Read(id, new Uri("https://[FE80:0:0:0:0:0:0:A%25Eth0]:443/other/"))!.UserName);
+        Assert.Null(store.Read(id, new Uri("https://[fe80::a%25eth0]/calendar/")));
+        Assert.Null(store.Read(id, new Uri("https://[fe80::a%25Eth1]/calendar/")));
+    }
+
+    [Theory]
+    [InlineData("http://calendar.example.test/calendar/")]
+    [InlineData("https://user:password@calendar.example.test/calendar/")]
+    [InlineData("https://calendar.example.test/calendar/?token=secret")]
+    [InlineData("https://calendar.example.test/calendar/#fragment")]
+    [InlineData("/relative/calendar/")]
+    public void RejectsUnsafeCollectionsBeforeAccessingCredentialManager(string uri)
+    {
+        var store = new CalDavCredentialStore(new FakeNative { Error = 5 });
+        var collection = new Uri(uri, UriKind.RelativeOrAbsolute);
+        var id = Guid.NewGuid();
+        Assert.Throws<ArgumentException>(() => store.Save(id, collection, new NetworkCredential("alice", "test")));
+        Assert.Throws<ArgumentException>(() => store.Read(id, collection));
+        Assert.Throws<ArgumentException>(() => store.Delete(id, collection));
     }
 
     [Fact]
@@ -36,11 +108,11 @@ public sealed class CalDavCredentialStoreTests
         var native = new FakeNative();
         var store = new CalDavCredentialStore(native);
         var id = Guid.NewGuid();
-        Assert.Throws<ArgumentException>(() => store.Read(Guid.Empty));
-        Assert.Throws<ArgumentException>(() => store.Save(id, new NetworkCredential("", "password")));
-        Assert.Throws<ArgumentException>(() => store.Save(id, new NetworkCredential("a\0b", "password")));
-        Assert.Throws<ArgumentException>(() => store.Save(id, new NetworkCredential("alice", "password", "DOMAIN")));
-        Assert.Throws<ArgumentException>(() => store.Save(id, new NetworkCredential("alice", new string('x', 1281))));
+        Assert.Throws<ArgumentException>(() => store.Read(Guid.Empty, Collection));
+        Assert.Throws<ArgumentException>(() => store.Save(id, Collection, new NetworkCredential("", "password")));
+        Assert.Throws<ArgumentException>(() => store.Save(id, Collection, new NetworkCredential("a\0b", "password")));
+        Assert.Throws<ArgumentException>(() => store.Save(id, Collection, new NetworkCredential("alice", "password", "DOMAIN")));
+        Assert.Throws<ArgumentException>(() => store.Save(id, Collection, new NetworkCredential("alice", new string('x', 1281))));
         Assert.Empty(native.Entries);
     }
 
@@ -50,9 +122,9 @@ public sealed class CalDavCredentialStoreTests
         var native = new FakeNative { Error = 5 };
         var store = new CalDavCredentialStore(native);
         var id = Guid.NewGuid();
-        Assert.Equal(5, Assert.Throws<Win32Exception>(() => store.Save(id, new NetworkCredential("a", "b"))).NativeErrorCode);
-        Assert.Equal(5, Assert.Throws<Win32Exception>(() => store.Read(id)).NativeErrorCode);
-        Assert.Equal(5, Assert.Throws<Win32Exception>(() => store.Delete(id)).NativeErrorCode);
+        Assert.Equal(5, Assert.Throws<Win32Exception>(() => store.Save(id, Collection, new NetworkCredential("a", "b"))).NativeErrorCode);
+        Assert.Equal(5, Assert.Throws<Win32Exception>(() => store.Read(id, Collection)).NativeErrorCode);
+        Assert.Equal(5, Assert.Throws<Win32Exception>(() => store.Delete(id, Collection)).NativeErrorCode);
     }
 
     [Theory]
@@ -63,11 +135,11 @@ public sealed class CalDavCredentialStoreTests
         var native = new FakeNative();
         var store = new CalDavCredentialStore(native);
         var id = Guid.NewGuid();
-        store.Save(id, new NetworkCredential("alice", "test"));
+        store.Save(id, Collection, new NetworkCredential("alice", "test"));
         var entry = Assert.Single(native.Entries);
         native.Entries[entry.Key] = (entry.Value.User, blob);
 
-        Assert.Throws<InvalidDataException>(() => store.Read(id));
+        Assert.Throws<InvalidDataException>(() => store.Read(id, Collection));
         Assert.Equal(1, native.Freed);
     }
 
@@ -83,7 +155,7 @@ public sealed class CalDavCredentialStoreTests
     public void WindowsReadOfAnUnknownTargetDoesNotCreateACredential()
     {
         var store = new CalDavCredentialStore();
-        Assert.Null(store.Read(Guid.NewGuid()));
+        Assert.Null(store.Read(Guid.NewGuid(), Collection));
     }
 
     private sealed class FakeNative : ICredentialNative

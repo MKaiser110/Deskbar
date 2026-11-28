@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using Deskbar.Core;
 
 namespace Deskbar.Services;
 
@@ -20,27 +21,15 @@ internal sealed class CalDavCalendarClient : IDisposable
     private readonly HttpClient _client;
 
     public CalDavCalendarClient(Uri collection, NetworkCredential? credentials = null)
-        : this(ValidateCollection(collection), CreateHandler(credentials))
+        : this(CalDavCollectionUri.Validate(collection), CreateHandler(credentials))
     {
     }
 
     internal CalDavCalendarClient(Uri collection, HttpMessageHandler handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        _collection = ValidateCollection(collection);
+        _collection = CalDavCollectionUri.Validate(collection);
         _client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-    }
-
-    private static Uri ValidateCollection(Uri collection)
-    {
-        ArgumentNullException.ThrowIfNull(collection);
-        if (!collection.IsAbsoluteUri || collection.Scheme != Uri.UriSchemeHttps ||
-            collection.UserInfo.Length != 0 || collection.Query.Length != 0 || collection.Fragment.Length != 0)
-        {
-            throw new ArgumentException("The calendar collection must be an HTTPS URL without user info, query or fragment.", nameof(collection));
-        }
-
-        return collection;
     }
 
     internal static HttpClientHandler CreateHandler(NetworkCredential? credentials) => new()
