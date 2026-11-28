@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 101 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 106 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -33,7 +33,7 @@
 - Double-launch smoke passed: the second process forwards activation and exits, without duplicate Dock/Island overlays.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - The Dock listener registers Win+Shift+I and releases it on shutdown or native window destruction. A Windows API test registered, unregistered and re-registered a different shortcut; real Win+Shift+I activation, conflicts and app shutdown remain to be verified interactively.
-- A native notification-area tray icon was added with activate/quit actions; startup and normal shutdown were smoke-tested, while tray-menu interaction and hidden-overflow behavior need UI validation.
+- The native notification-area tray icon dispatches the returned activate/quit menu selection and requests restoration on `TaskbarCreated`. Menu dispatch and x64 structure layout are unit-tested. A native probe checked icon creation, synthetic double-click, simulated taskbar recovery and disposal without `WM_QUIT`; actual menu interaction, Explorer restart and hidden-overflow behavior still need UI validation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
 - Unsigned x64 MSIX generation from the centralized application version, with original package tile assets and a CI artifact step. An isolated build at commit `9e2029f` produced and unpacked version `0.1.0.0`; signed installation remains untested.
@@ -52,7 +52,7 @@
 ## Open
 
 - Implement a full calendar with month-to-month navigation and real events from one or more CalDAV calendars. Plan for recurring events, time zones, synchronization, offline/error states and safe credential storage in Windows Credential Manager or DPAPI rather than settings JSON. The editing scope and provider compatibility still need definition and validation.
-- Verify and repair tray menu interaction and Explorer restart handling; investigate whether activation can reveal an overlay during fullscreen suppression, plus per-window DPI handling and system-theme contrast.
+- Validate tray menu interaction and icon restoration after an actual Explorer restart; investigate whether activation can reveal an overlay during fullscreen suppression, plus per-window DPI handling and system-theme contrast.
 - Validate the actual global hotkey, registration conflicts and shutdown with a real interactive Windows session; synthetic `WM_HOTKEY` does not prove registration or activation.
 - Visually validate fullscreen classification with games, video players and maximized windows.
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.

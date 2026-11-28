@@ -18,7 +18,7 @@
 | Settings persistence | Versioned local JSON with validation and atomic replacement | In progress | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
 | Global hotkey | Win+Shift+I activates/forwards focus to Deskbar; registration conflicts are logged and leave the app usable | In progress | 0.1.0 |
-| System tray | Native Shell tray icon; double-click activates, right-click opens Activate/Exit menu, Exit uses the normal Deskbar lifecycle; startup enablement editable in Settings | In progress | 0.1.0 |
+| System tray | Native Shell tray icon; double-click activates, right-click offers Activate/Exit, and taskbar-restart notifications request icon restoration; startup enablement editable in Settings | In progress; command dispatch and native structure tested, interactive menu and actual Explorer restart pending | 0.1.0 |
 | Widget picker | Enable/disable and reorder clock, CPU, RAM, GSMTC media, battery and network tiles using drag handles or up/down controls | In progress | 0.1.0 |
 | Clock widget | Immediately shows local time; schedules minute boundaries when metrics are disabled and refreshes on Windows time/settings notifications | In progress | 0.1.0 |
 | Single instance | Mutex and activation pipe; second launch exits after forwarding activation, UI Automation verified one Dock and one Island | In progress | 0.1.0 |

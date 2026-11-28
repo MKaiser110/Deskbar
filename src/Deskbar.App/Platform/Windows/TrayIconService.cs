@@ -7,8 +7,6 @@ namespace Deskbar.Platform.Windows;
 public sealed class TrayIconService : IDisposable
 {
     private const uint WmAppTray = 0x8001;
-    private const uint WmCommand = 0x0111;
-    private const uint WmDestroy = 0x0002;
     private const uint WmLbuttonDblclk = 0x0203;
     private const uint WmRbuttonUp = 0x0205;
     private const uint NifMessage = 0x00000001;
@@ -19,9 +17,9 @@ public sealed class TrayIconService : IDisposable
     private const uint MfString = 0x00000000;
     private const uint MfSeparator = 0x00000800;
     private const uint TpmRightbutton = 0x00000002;
-    private const uint TpmReturNcmd = 0x00000100;
-    private const int ActivateCommand = 1001;
-    private const int QuitCommand = 1002;
+    private const uint TpmReturnCmd = 0x00000100;
+    internal const uint ActivateCommand = 1001;
+    internal const uint QuitCommand = 1002;
     private readonly WndProc _wndProc;
     private readonly Action _activate;
     private readonly Action _quit;
@@ -29,6 +27,7 @@ public sealed class TrayIconService : IDisposable
     private nint _icon;
     private nint _module;
     private ushort _classAtom;
+    private readonly uint _taskbarCreated;
     private bool _disposed;
 
     public TrayIconService(Action activate, Action quit)
@@ -36,9 +35,24 @@ public sealed class TrayIconService : IDisposable
         _activate = activate;
         _quit = quit;
         _wndProc = OnWindowMessage;
+        _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
+        if (_taskbarCreated == 0)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not register the taskbar restart message.");
+        }
+
         var module = GetModuleHandle(nint.Zero);
+        if (module == nint.Zero)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not obtain the Deskbar module handle.");
+        }
         _module = module;
         _icon = LoadIcon(nint.Zero, new nint(32512));
+        if (_icon == nint.Zero)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not load the Deskbar tray icon.");
+        }
+
         var className = $"DeskbarTray_{Environment.ProcessId}";
         var wndClass = new WndClassEx
         {
@@ -74,84 +88,129 @@ public sealed class TrayIconService : IDisposable
             nint.Zero);
         if (_window == nint.Zero)
         {
+            var error = Marshal.GetLastWin32Error();
             UnregisterClass(className, module);
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not create the Deskbar tray window.");
+            throw new Win32Exception(error, "Could not create the Deskbar tray window.");
         }
 
-        var data = new NotifyIconData
+        if (!AddIcon())
         {
-            Size = (uint)Marshal.SizeOf<NotifyIconData>(),
-            Window = _window,
-            Id = 1,
-            Flags = NifMessage | NifIcon | NifTip,
-            CallbackMessage = WmAppTray,
-            Icon = _icon,
-            Tip = "Deskbar"
-        };
-        if (!Shell_NotifyIcon(NimAdd, ref data))
-        {
-            DestroyWindow(_window);
-            _window = nint.Zero;
-            UnregisterClass(className, module);
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not create the Deskbar tray icon.");
+            Dispose();
+            throw new InvalidOperationException("Could not create the Deskbar tray icon.");
         }
     }
 
     private nint OnWindowMessage(nint hwnd, uint message, nuint wParam, nint lParam)
     {
-        if (message == WmAppTray)
+        try
         {
-            var notification = (uint)(lParam.ToInt64() & 0xffff);
-            if (notification == WmLbuttonDblclk)
+            if (message == _taskbarCreated)
             {
-                _activate();
+                if (!_disposed && !AddIcon())
+                {
+                    FileLog.Write("ERROR", "Could not restore the Deskbar tray icon after the taskbar restarted.");
+                }
+                return nint.Zero;
             }
-            else if (notification == WmRbuttonUp)
+            if (message == WmAppTray)
             {
-                ShowContextMenu();
-            }
-        }
-        else if (message == WmCommand)
-        {
-            switch ((int)(wParam.ToUInt64() & 0xffff))
-            {
-                case ActivateCommand:
+                var notification = (uint)(lParam.ToInt64() & 0xffff);
+                if (notification == WmLbuttonDblclk)
+                {
                     _activate();
-                    break;
-                case QuitCommand:
-                    _quit();
-                    break;
+                }
+                else if (notification == WmRbuttonUp)
+                {
+                    ShowContextMenu();
+                }
+                return nint.Zero;
             }
         }
-        else if (message == WmDestroy)
+        catch (Exception exception)
         {
-            PostQuitMessage(0);
+            FileLog.Write("ERROR", "Could not handle a Deskbar tray event.", exception);
         }
 
         return DefWindowProc(hwnd, message, wParam, lParam);
     }
+
+    private bool AddIcon()
+    {
+        var data = CreateIconData();
+        return Shell_NotifyIcon(NimAdd, ref data);
+    }
+
+    private NotifyIconData CreateIconData() => new()
+    {
+        Size = (uint)Marshal.SizeOf<NotifyIconData>(),
+        Window = _window,
+        Id = 1,
+        Flags = NifMessage | NifIcon | NifTip,
+        CallbackMessage = WmAppTray,
+        Icon = _icon,
+        Tip = "Deskbar",
+        Info = string.Empty,
+        InfoTitle = string.Empty
+    };
 
     private void ShowContextMenu()
     {
         var menu = CreatePopupMenu();
         if (menu == nint.Zero)
         {
-            return;
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not create the tray menu.");
         }
 
+        uint command;
         try
         {
-            AppendMenuString(menu, MfString, ActivateCommand, "Deskbar öffnen");
-            AppendMenuString(menu, MfSeparator, 0, string.Empty);
-            AppendMenuString(menu, MfString, QuitCommand, "Deskbar beenden");
-            GetCursorPos(out var point);
-            SetForegroundWindow(_window);
-            TrackPopupMenu(menu, TpmRightbutton | TpmReturNcmd, point.X, point.Y, 0, _window, nint.Zero);
-            PostMessage(_window, 0, nuint.Zero, nint.Zero);
+            if (!AppendMenuString(menu, MfString, ActivateCommand, "Deskbar öffnen") ||
+                !AppendMenuString(menu, MfSeparator, 0, string.Empty) ||
+                !AppendMenuString(menu, MfString, QuitCommand, "Deskbar beenden"))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not populate the tray menu.");
+            }
+            if (!GetCursorPos(out var point))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not position the tray menu.");
+            }
+            if (!SetForegroundWindow(_window))
+            {
+                FileLog.Write("WARN", "Windows did not grant foreground activation to the tray menu.");
+            }
+            SetLastError(0);
+            command = TrackPopupMenu(menu, TpmRightbutton | TpmReturnCmd, point.X, point.Y, 0, _window, nint.Zero);
+            var menuError = Marshal.GetLastWin32Error();
+            if (!PostMessage(_window, 0, nuint.Zero, nint.Zero))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not dismiss the tray menu.");
+            }
+            if (command == 0 && menuError != 0)
+            {
+                throw new Win32Exception(menuError, "Could not display the tray menu.");
+            }
         }
         finally
         {
-            DestroyMenu(menu);
+            if (!DestroyMenu(menu))
+            {
+                FileLog.Write("ERROR", "Could not destroy the tray menu.", new Win32Exception(Marshal.GetLastWin32Error()));
+            }
+        }
+
+        DispatchMenuCommand(command, _activate, _quit);
+    }
+
+    internal static void DispatchMenuCommand(uint command, Action activate, Action quit)
+    {
+        switch (command)
+        {
+            case ActivateCommand:
+                activate();
+                break;
+            case QuitCommand:
+                quit();
+                break;
         }
     }
 
@@ -165,18 +224,22 @@ public sealed class TrayIconService : IDisposable
         _disposed = true;
         if (_window != nint.Zero)
         {
-            var data = new NotifyIconData
+            var data = CreateIconData();
+            if (!Shell_NotifyIcon(NimDelete, ref data))
             {
-                Size = (uint)Marshal.SizeOf<NotifyIconData>(),
-                Window = _window,
-                Id = 1
-            };
-            Shell_NotifyIcon(NimDelete, ref data);
-            DestroyWindow(_window);
+                FileLog.Write("WARN", "Could not remove the Deskbar tray icon; it may already be absent.");
+            }
+            if (!DestroyWindow(_window))
+            {
+                FileLog.Write("ERROR", "Could not destroy the Deskbar tray window.", new Win32Exception(Marshal.GetLastWin32Error()));
+            }
             _window = nint.Zero;
             if (_classAtom != 0)
             {
-                UnregisterClass($"DeskbarTray_{Environment.ProcessId}", _module);
+                if (!UnregisterClass($"DeskbarTray_{Environment.ProcessId}", _module))
+                {
+                    FileLog.Write("ERROR", "Could not unregister the Deskbar tray window class.", new Win32Exception(Marshal.GetLastWin32Error()));
+                }
                 _classAtom = 0;
             }
         }
@@ -195,6 +258,16 @@ public sealed class TrayIconService : IDisposable
         public nint Icon;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
         public string Tip;
+        public uint State;
+        public uint StateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string Info;
+        public uint TimeoutOrVersion;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string InfoTitle;
+        public uint InfoFlags;
+        public Guid ItemGuid;
+        public nint BalloonIcon;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -225,20 +298,20 @@ public sealed class TrayIconService : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool Shell_NotifyIcon(uint message, ref NotifyIconData data);
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern nint GetModuleHandle(nint moduleName);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern nint LoadIcon(nint instance, nint iconName);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern ushort RegisterClassEx(ref WndClassEx classInfo);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool UnregisterClass(string className, nint instance);
 
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern nint CreateWindowEx(
         uint extendedStyle,
         string className,
@@ -256,21 +329,22 @@ public sealed class TrayIconService : IDisposable
     [DllImport("user32.dll")]
     private static extern nint DefWindowProc(nint hwnd, uint message, nuint wParam, nint lParam);
 
-    [DllImport("user32.dll")]
-    private static extern nint DestroyWindow(nint hwnd);
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyWindow(nint hwnd);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     private static extern nint CreatePopupMenu();
 
-    [DllImport("user32.dll", EntryPoint = "AppendMenuW", CharSet = CharSet.Unicode)]
+    [DllImport("user32.dll", EntryPoint = "AppendMenuW", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool AppendMenuString(nint menu, uint flags, nuint idOrMenu, string content);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyMenu(nint menu);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out Point point);
 
@@ -278,14 +352,16 @@ public sealed class TrayIconService : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(nint hwnd);
 
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint window, nint rect);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint TrackPopupMenu(nint menu, uint flags, int x, int y, int reserved, nint window, nint rect);
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool PostMessage(nint hwnd, uint message, nuint wParam, nint lParam);
 
-    [DllImport("user32.dll")]
-    private static extern void PostQuitMessage(int exitCode);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint RegisterWindowMessage(string name);
+
+    [DllImport("kernel32.dll")]
+    private static extern void SetLastError(uint errorCode);
 }

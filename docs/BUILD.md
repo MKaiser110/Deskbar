@@ -43,6 +43,14 @@ dotnet run --project .\tests\Deskbar.IntegrationTests\FullscreenEventProbe\Fulls
 
 The probe does not move or activate other windows. It injects callback arguments directly and does not replace the interactive resize test.
 
+For the native tray lifecycle probe on a desktop with Explorer running:
+
+```powershell
+dotnet run --project .\tests\Deskbar.IntegrationTests\TrayIconProbe\TrayIconProbe.csproj -c Release -p:Platform=x64
+```
+
+The probe briefly creates and removes its own tray icon, sends a synthetic double-click and simulates `TaskbarCreated` after removing the icon. It checks recreation and that disposal does not post `WM_QUIT`. It does not restart Explorer or interact with the real menu; those still require interactive validation.
+
 An interactive timer smoke test takes about 150 seconds and plays the Windows information sound twice:
 
 ```powershell
