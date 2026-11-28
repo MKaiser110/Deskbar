@@ -4,10 +4,32 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Deskbar Island">
   <Grid>
+    <Grid.Resources>
+      <ResourceDictionary>
+        <ResourceDictionary.ThemeDictionaries>
+          <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="IslandSurfaceBrush" Color="#F5F7F8FA" />
+            <SolidColorBrush x:Key="IslandOutlineBrush" Color="#2315171A" />
+            <SolidColorBrush x:Key="IslandPrimaryBrush" Color="#FF1C1D20" />
+            <SolidColorBrush x:Key="IslandSecondaryBrush" Color="#FF565B64" />
+            <SolidColorBrush x:Key="IslandButtonBrush" Color="#FFE5E7EB" />
+            <SolidColorBrush x:Key="IslandDividerBrush" Color="#6015171A" />
+          </ResourceDictionary>
+          <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="IslandSurfaceBrush" Color="#F008090B" />
+            <SolidColorBrush x:Key="IslandOutlineBrush" Color="#30FFFFFF" />
+            <SolidColorBrush x:Key="IslandPrimaryBrush" Color="#FFF4F5F7" />
+            <SolidColorBrush x:Key="IslandSecondaryBrush" Color="#FFA4A7AE" />
+            <SolidColorBrush x:Key="IslandButtonBrush" Color="#FF252932" />
+            <SolidColorBrush x:Key="IslandDividerBrush" Color="#60FFFFFF" />
+          </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+      </ResourceDictionary>
+    </Grid.Resources>
     <Border
         x:Name="IslandShell"
-        Background="#F008090B"
-        BorderBrush="#30FFFFFF"
+        Background="{ThemeResource IslandSurfaceBrush}"
+        BorderBrush="{ThemeResource IslandOutlineBrush}"
         BorderThickness="1"
         CornerRadius="24"
         Padding="12"
@@ -28,14 +50,14 @@
             <TextBlock
                 x:Name="MediaTitle"
                 Text="Deskbar"
-                Foreground="#FFF4F5F7"
+                Foreground="{ThemeResource IslandPrimaryBrush}"
                 FontSize="13"
                 FontWeight="SemiBold"
                 TextTrimming="CharacterEllipsis" />
             <TextBlock
                 x:Name="MediaArtist"
                 Text="Nothing playing"
-                Foreground="#FFA4A7AE"
+                Foreground="{ThemeResource IslandSecondaryBrush}"
                 FontSize="11"
                 TextTrimming="CharacterEllipsis" />
           </StackPanel>
@@ -47,8 +69,8 @@
               Width="36"
               Height="36"
               Margin="8,0,0,0"
-              Background="#FF252932"
-              Foreground="White"
+              Background="{ThemeResource IslandButtonBrush}"
+              Foreground="{ThemeResource IslandPrimaryBrush}"
               IsEnabled="False"
               Click="Playback_Click"
               ToolTipService.ToolTip="Play/Pause" />
@@ -59,8 +81,8 @@
               Width="36"
               Height="36"
               Margin="6,0,0,0"
-              Background="#FF252932"
-              Foreground="White"
+              Background="{ThemeResource IslandButtonBrush}"
+              Foreground="{ThemeResource IslandPrimaryBrush}"
               Click="Expand_Click"
               ToolTipService.ToolTip="Island öffnen" />
         </Grid>
@@ -72,7 +94,7 @@
             <Button Content="Shelf" Click="ShelfTab_Click" />
             <Button Content="Kalender" Click="CalendarTab_Click" />
           </StackPanel>
-          <TextBlock x:Name="IslandStatus" Text="Bereit" Foreground="#FFA4A7AE" />
+          <TextBlock x:Name="IslandStatus" Text="Bereit" Foreground="{ThemeResource IslandSecondaryBrush}" />
           <StackPanel x:Name="MediaControls" Orientation="Horizontal" Spacing="8">
             <Button x:Name="PreviousTrackButton" Content="Vorheriger Titel" IsEnabled="False" Click="PreviousTrack_Click" />
             <Button x:Name="NextTrackButton" Content="Nächster Titel" IsEnabled="False" Click="NextTrack_Click" />
@@ -82,17 +104,17 @@
             <Button x:Name="TimerButton" Content="Timer starten" VerticalAlignment="Bottom" Click="Timer_Click" />
           </StackPanel>
           <StackPanel x:Name="StatsControls" Spacing="4" Visibility="Collapsed">
-            <TextBlock x:Name="CpuText" Text="CPU: --" Foreground="White" />
-            <TextBlock x:Name="MemoryText" Text="RAM: --" Foreground="White" />
-            <TextBlock x:Name="BatteryText" Text="Akku: --" Foreground="White" />
-            <TextBlock x:Name="NetworkText" Text="Netzwerk: --" Foreground="White" />
-            <TextBlock x:Name="VolumeText" Text="Lautstärke: nicht verfügbar" Foreground="White" />
-            <TextBlock x:Name="BrightnessText" Text="Helligkeit: nicht verfügbar" Foreground="White" />
+            <TextBlock x:Name="CpuText" Text="CPU: --" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock x:Name="MemoryText" Text="RAM: --" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock x:Name="BatteryText" Text="Akku: --" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock x:Name="NetworkText" Text="Netzwerk: --" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock x:Name="VolumeText" Text="Lautstärke: nicht verfügbar" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock x:Name="BrightnessText" Text="Helligkeit: nicht verfügbar" Foreground="{ThemeResource IslandPrimaryBrush}" />
           </StackPanel>
           <StackPanel x:Name="ShelfControls" Spacing="4" Visibility="Collapsed">
-            <TextBlock Text="Dateien oder Ordner ablegen; nur bis zum Beenden." Foreground="White" />
+            <TextBlock Text="Dateien oder Ordner ablegen; nur bis zum Beenden." Foreground="{ThemeResource IslandPrimaryBrush}" />
             <Border
-                BorderBrush="#60FFFFFF"
+                BorderBrush="{ThemeResource IslandDividerBrush}"
                 BorderThickness="1"
                 CornerRadius="4"
                 AllowDrop="True"
@@ -114,8 +136,8 @@
             </StackPanel>
           </StackPanel>
           <StackPanel x:Name="CalendarControls" Spacing="6" Visibility="Collapsed">
-            <TextBlock x:Name="CalendarDateText" Text="Heute" Foreground="White" />
-            <TextBlock Text="Terminübersicht über die Windows-Kalender-App" Foreground="#FFA4A7AE" TextWrapping="Wrap" />
+            <TextBlock x:Name="CalendarDateText" Text="Heute" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock Text="Terminübersicht über die Windows-Kalender-App" Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
             <Button Content="Windows-Kalender öffnen" Click="OpenCalendar_Click" />
           </StackPanel>
         </StackPanel>

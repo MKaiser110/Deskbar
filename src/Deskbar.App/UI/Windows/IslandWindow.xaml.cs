@@ -152,13 +152,8 @@ public sealed partial class IslandWindow : Window
     private void ApplyTheme()
     {
         var resolved = ThemePreference.Resolve(_themePreference);
-        var dark = resolved is "black" or "midnight" or "liquid-glass" or "ios-glass";
-        IslandShell.Background = new SolidColorBrush(dark
-            ? Microsoft.UI.ColorHelper.FromArgb(240, 8, 9, 11)
-            : Microsoft.UI.ColorHelper.FromArgb(245, 247, 248, 250));
-        IslandShell.BorderBrush = new SolidColorBrush(dark
-            ? Microsoft.UI.ColorHelper.FromArgb(48, 255, 255, 255)
-            : Microsoft.UI.ColorHelper.FromArgb(35, 21, 23, 26));
+        var dark = resolved != "white";
+        IslandShell.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
     }
 
     public void RefreshBrightness()

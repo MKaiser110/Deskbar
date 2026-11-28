@@ -16,4 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Deskbar.App\Deskbar.App.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\src\Deskbar.App\UI\Windows\IslandWindow.xaml" Link="IslandWindow.xaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

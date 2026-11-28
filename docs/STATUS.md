@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 114 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 118 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -13,6 +13,7 @@
 - Monitor enumeration and user-selected monitor placement for Dock and Island.
 - Display, work-area and DPI notifications trigger overlay resizing and repositioning; synthetic display/work-area messages and normal shutdown were tested on one display.
 - User-selectable dock density (small/medium/large) and five visual themes.
+- Light/dark Island colors and existing Dock favorites/widgets follow the resolved theme; Island text and compact-button colors are checked for at least 4.5:1 contrast against the specified colors and black/white backdrops. Actual rendering and system-theme changes still require interactive validation.
 - Open top-level window enumeration and activation from the Dock.
 - GPU-backed opacity transition for Island expansion/collapse.
 - Island expansion and collapse check the Windows animation setting; the animations-enabled path was smoke-tested, while the disabled path still needs interactive validation.
@@ -52,7 +53,7 @@
 ## Open
 
 - Implement a full calendar with month-to-month navigation and real events from one or more CalDAV calendars. Plan for recurring events, time zones, synchronization, offline/error states and safe credential storage in Windows Credential Manager or DPAPI rather than settings JSON. The editing scope and provider compatibility still need definition and validation.
-- Validate tray menu interaction and icon restoration after an actual Explorer restart; validate fullscreen activation interactively and investigate per-window DPI handling and system-theme contrast.
+- Validate tray menu interaction and icon restoration after an actual Explorer restart; validate fullscreen activation, live theme changes and contrast interactively, and investigate per-window DPI handling.
 - Validate the actual global hotkey, registration conflicts and shutdown with a real interactive Windows session; synthetic `WM_HOTKEY` does not prove registration or activation.
 - Visually validate fullscreen classification with games, video players and maximized windows.
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.

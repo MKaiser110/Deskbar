@@ -32,6 +32,7 @@ public sealed partial class DockWindow : Window
     private DialogWindow? _dialogWindow;
     private PinnedApp? _contextPinnedApp;
     private bool _fullscreenSuppressed;
+    private string _resolvedTheme = "midnight";
     private string _batteryStatus = "nicht verfügbar";
     private string _networkStatus = "nicht verfügbar";
 
@@ -150,8 +151,8 @@ public sealed partial class DockWindow : Window
 
     private void ApplyAppearance()
     {
-        var resolvedTheme = ThemePreference.Resolve(_settings.Dock.Theme);
-        var (surface, border, foreground) = resolvedTheme switch
+        _resolvedTheme = ThemePreference.Resolve(_settings.Dock.Theme);
+        var (surface, border, foreground) = _resolvedTheme switch
         {
             "black" => (
                 Microsoft.UI.ColorHelper.FromArgb(245, 0, 0, 0),
@@ -177,6 +178,7 @@ public sealed partial class DockWindow : Window
 
         Shell.Background = new SolidColorBrush(surface);
         Shell.BorderBrush = new SolidColorBrush(border);
+        Shell.RequestedTheme = _resolvedTheme == "white" ? ElementTheme.Light : ElementTheme.Dark;
         Shell.Padding = DockPadding;
         var controlBackground = GetThemeControlBackground();
         foreach (var button in DockItems.Children.OfType<Button>())
@@ -184,6 +186,17 @@ public sealed partial class DockWindow : Window
             button.Height = DockControlHeight;
             button.Foreground = new SolidColorBrush(foreground);
             button.Background = new SolidColorBrush(controlBackground);
+        }
+
+        foreach (var button in FavoritesPanel.Children.OfType<Button>())
+        {
+            button.Foreground = new SolidColorBrush(foreground);
+            button.Background = new SolidColorBrush(controlBackground);
+        }
+
+        foreach (var widget in WidgetsPanel.Children.OfType<Border>())
+        {
+            ApplyWidgetAppearance(widget);
         }
 
         var title = DockItems.Children.OfType<TextBlock>().FirstOrDefault();
@@ -230,14 +243,30 @@ public sealed partial class DockWindow : Window
     }
 
     private Color GetThemeForeground() =>
-        _settings.Dock.Theme == "white"
+        _resolvedTheme == "white"
             ? Microsoft.UI.ColorHelper.FromArgb(255, 28, 29, 32)
             : Microsoft.UI.Colors.White;
 
     private Color GetThemeControlBackground() =>
-        _settings.Dock.Theme == "white"
+        _resolvedTheme == "white"
             ? Microsoft.UI.ColorHelper.FromArgb(255, 229, 231, 235)
             : Microsoft.UI.ColorHelper.FromArgb(255, 37, 41, 50);
+
+    private Color GetThemeSecondaryForeground() =>
+        _resolvedTheme == "white"
+            ? Microsoft.UI.ColorHelper.FromArgb(255, 86, 91, 100)
+            : Microsoft.UI.ColorHelper.FromArgb(255, 164, 167, 174);
+
+    private void ApplyWidgetAppearance(Border widget)
+    {
+        widget.Background = new SolidColorBrush(GetThemeControlBackground());
+        if (widget.Child is StackPanel { Children.Count: 2 } content &&
+            content.Children[0] is TextBlock label && content.Children[1] is TextBlock value)
+        {
+            label.Foreground = new SolidColorBrush(GetThemeSecondaryForeground());
+            value.Foreground = new SolidColorBrush(GetThemeForeground());
+        }
+    }
 
     private void LoadWidgets()
     {
@@ -250,7 +279,7 @@ public sealed partial class DockWindow : Window
                 Text = "—",
                 FontSize = 12 * DensityScale,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                Foreground = new SolidColorBrush(GetThemeForeground()),
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = 100
             };
@@ -259,14 +288,14 @@ public sealed partial class DockWindow : Window
             {
                 Text = definition.Name,
                 FontSize = 10 * DensityScale,
-                Foreground = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 164, 167, 174))
+                Foreground = new SolidColorBrush(GetThemeSecondaryForeground())
             });
             content.Children.Add(value);
             WidgetsPanel.Children.Add(new Border
             {
                 Child = content,
                 Padding = new Thickness(10 * DensityScale, 4 * DensityScale, 10 * DensityScale, 4 * DensityScale),
-                Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 37, 41, 50)),
+                Background = new SolidColorBrush(GetThemeControlBackground()),
                 CornerRadius = new CornerRadius(12),
                 MinWidth = 72,
                 MaxWidth = 126
