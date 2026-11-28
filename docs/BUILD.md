@@ -18,7 +18,7 @@ dotnet run --project .\src\Deskbar.App\Deskbar.App.csproj -c Debug -p:Platform=x
 
 The development run is unpackaged. Unsigned MSIX generation is available through the script below; signing and clean-machine installation verification are still pending. NuGet packages are centrally pinned and `RestorePackagesWithLockFile` generates package lockfiles during restore.
 
-On an isolated desktop, manually verify the Calendar tab by navigating between months and years, collapsing and reopening the Island, changing tabs and resizing to a small work area. Check that the calendar remains usable, the other tabs return to their normal size and the notice clearly states that appointments and CalDAV are unavailable. This interactive validation has not yet been performed.
+On an isolated desktop, manually verify the Calendar tab by navigating between months and years, selecting and clearing a day, collapsing and reopening the Island, changing tabs and resizing to a small work area. Check that the selected date is reflected in the label and survives tab changes, the calendar remains usable, the other tabs return to their normal size and the notice clearly states that appointments and CalDAV are unavailable. This interactive validation has not yet been performed.
 
 For the interactive display-notification smoke test, build Release x64, close any running Deskbar instance and run on an unlocked desktop:
 

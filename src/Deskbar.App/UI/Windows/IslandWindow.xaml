@@ -140,7 +140,7 @@
             </StackPanel>
           </StackPanel>
           <StackPanel x:Name="CalendarControls" Spacing="6" Visibility="Collapsed">
-            <TextBlock x:Name="CalendarDateText" Text="Heute" Foreground="{ThemeResource IslandPrimaryBrush}" />
+            <TextBlock x:Name="CalendarDateText" Text="Kein Datum ausgewählt." Foreground="{ThemeResource IslandPrimaryBrush}" />
             <ContentControl x:Name="MonthCalendarHost" HorizontalContentAlignment="Stretch" />
             <TextBlock Text="Termine und CalDAV sind noch nicht verfügbar." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
             <Button Content="Windows-Kalender öffnen" Click="OpenCalendar_Click" />

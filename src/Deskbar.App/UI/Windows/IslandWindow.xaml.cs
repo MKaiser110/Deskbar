@@ -565,21 +565,32 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
-        if (MonthCalendarHost.Content is null)
+        if (MonthCalendarHost.Content is not CalendarView calendar)
         {
-            var calendar = new CalendarView
+            calendar = new CalendarView
             {
                 Height = 280,
-                SelectionMode = CalendarViewSelectionMode.None
+                SelectionMode = CalendarViewSelectionMode.Single
             };
             AutomationProperties.SetName(calendar, "Monatskalender");
+            calendar.SelectedDatesChanged += Calendar_SelectedDatesChanged;
+            calendar.SelectedDates.Add(DateTimeOffset.Now);
             MonthCalendarHost.Content = calendar;
         }
         CalendarControls.Visibility = Visibility.Visible;
-        CalendarDateText.Text = CalendarService.FormatDate(DateTime.Now);
+        UpdateSelectedCalendarDate(calendar);
         IslandStatus.Text = "Lokaler Kalender";
         RefreshPlacement();
         UpdateTimerLoop();
+    }
+
+    private void Calendar_SelectedDatesChanged(CalendarView sender, CalendarViewSelectedDatesChangedEventArgs args) =>
+        UpdateSelectedCalendarDate(sender);
+
+    private void UpdateSelectedCalendarDate(CalendarView calendar)
+    {
+        var date = calendar.SelectedDates.Count == 0 ? (DateTimeOffset?)null : calendar.SelectedDates[0];
+        CalendarDateText.Text = CalendarService.FormatSelectedDate(date);
     }
 
     private void HideCalendar()
