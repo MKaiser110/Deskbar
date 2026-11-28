@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- On-demand calendar loading supports non-recurring floating local event times using the display time zone, with explicit handling of daylight-saving transitions.
 - Explicit, cancellable Island day loading from configured CalDAV accounts for supported all-day and UTC events; unsupported data and account errors prevent partial results.
 - Internal, cancellable CalDAV day query filters supported non-recurring all-day and UTC events using local-day boundaries; unsupported event forms fail explicitly.
 - Internal all-day and UTC base-interval calculation from iCalendar start, end and duration fields; recurrence and local-time resolution remain pending.

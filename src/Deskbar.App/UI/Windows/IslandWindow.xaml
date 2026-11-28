@@ -143,7 +143,7 @@
             <TextBlock x:Name="CalendarDateText" Text="Kein Datum ausgewählt." Foreground="{ThemeResource IslandPrimaryBrush}" />
             <ContentControl x:Name="MonthCalendarHost" HorizontalContentAlignment="Stretch" />
             <TextBlock x:Name="CalendarLoadStatus" Text="Termine noch nicht geladen." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="Nur ganztägige und UTC-Einzeltermine; Serien und lokale Terminzeitzonen werden noch nicht unterstützt." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="Einzeltermine: ganztägig, UTC oder ohne Zeitzone. Serien und TZID-Zeitzonen werden noch nicht unterstützt." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
             <ListView x:Name="CalendarEvents" AutomationProperties.Name="Termine des ausgewählten Tages" MaxHeight="160" SelectionMode="None">
               <ListView.ItemTemplate>
                 <DataTemplate>

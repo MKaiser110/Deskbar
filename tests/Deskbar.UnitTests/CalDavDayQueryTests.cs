@@ -99,15 +99,40 @@ public sealed class CalDavDayQueryTests
             Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
     }
 
-    [Theory]
-    [InlineData("DTSTART:20260301T120000\n")]
-    [InlineData("DTSTART;TZID=Example/Zone:20260301T120000\n")]
-    public async Task UnresolvedLocalTimesFailRatherThanBeingDropped(string properties)
+    [Fact]
+    public async Task TzidTimesFailRatherThanBeingDropped()
     {
-        var calendar = Calendar(Event("local", properties));
+        var calendar = Calendar(Event("local", "DTSTART;TZID=Example/Zone:20260301T120000\n"));
 
         await Assert.ThrowsAsync<NotSupportedException>(() =>
             Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FloatingEventsUseTheSelectedDisplayTimeZone()
+    {
+        var calendar = Calendar(
+            Event("inside", "DTSTART:20260301T003000\nDURATION:PT1H\n"),
+            Event("outside", "DTSTART:20260302T000000\n"));
+        var zone = TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two");
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, zone, CancellationToken.None);
+
+        var interval = Assert.Single(result).BaseInterval;
+        Assert.Equal("inside", interval.Fields.UidText);
+        Assert.Equal(new DateTime(2026, 2, 28, 22, 30, 0, DateTimeKind.Utc), interval.Start);
+        Assert.Equal(new DateTime(2026, 2, 28, 23, 30, 0, DateTimeKind.Utc), interval.EndExclusive);
+    }
+
+    [Fact]
+    public async Task SkippedFloatingTimeFailsInsteadOfReturningPartialResults()
+    {
+        var calendar = Calendar(Event("valid", "DTSTART:20260329T010000Z\n"),
+            Event("skipped", "DTSTART:20260329T023000\n"));
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(Account(), new DateOnly(2026, 3, 29),
+                DstZone(), CancellationToken.None));
     }
 
     [Fact]

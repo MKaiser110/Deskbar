@@ -8,12 +8,12 @@ internal sealed record ICalendarEventBaseInterval(
 {
     public bool IsInstant => Start == EndExclusive;
 
-    public static ICalendarEventBaseInterval Create(ICalendarEventFields fields)
+    public static ICalendarEventBaseInterval Create(ICalendarEventFields fields, TimeZoneInfo? floatingTimeZone = null)
     {
         ArgumentNullException.ThrowIfNull(fields);
         var start = fields.Start
             ?? throw new InvalidOperationException("An iCalendar base interval requires DTSTART.");
-        EnsureSupported(start.Kind);
+        var startValue = Resolve(start, floatingTimeZone);
 
         DateTime end;
         if (fields.End is { } explicitEnd)
@@ -22,12 +22,11 @@ internal sealed record ICalendarEventBaseInterval(
             {
                 throw new InvalidDataException("An iCalendar event's DTSTART and DTEND value types do not match.");
             }
-            EnsureSupported(explicitEnd.Kind);
-            if (explicitEnd.Value <= start.Value)
+            end = Resolve(explicitEnd, floatingTimeZone);
+            if (end <= startValue)
             {
                 throw new InvalidDataException("An iCalendar event's DTEND must be after DTSTART.");
             }
-            end = explicitEnd.Value;
         }
         else
         {
@@ -35,11 +34,12 @@ internal sealed record ICalendarEventBaseInterval(
             {
                 if (fields.Duration is { } duration)
                 {
-                    end = start.Value.AddDays(duration.CalendarDays).Add(duration.ClockTime);
+                    var nominalEnd = start with { Value = start.Value.AddDays(duration.CalendarDays) };
+                    end = Resolve(nominalEnd, floatingTimeZone).Add(duration.ClockTime);
                 }
                 else
                 {
-                    end = start.Kind == ICalendarDateTimeKind.Date ? start.Value.AddDays(1) : start.Value;
+                    end = start.Kind == ICalendarDateTimeKind.Date ? startValue.AddDays(1) : startValue;
                 }
             }
             catch (ArgumentOutOfRangeException exception)
@@ -48,14 +48,35 @@ internal sealed record ICalendarEventBaseInterval(
             }
         }
 
-        return new ICalendarEventBaseInterval(fields, start.Kind, start.Value, end);
+        var kind = start.Kind == ICalendarDateTimeKind.Date ? ICalendarDateTimeKind.Date : ICalendarDateTimeKind.Utc;
+        return new ICalendarEventBaseInterval(fields, kind, startValue, end);
     }
 
-    private static void EnsureSupported(ICalendarDateTimeKind kind)
+    private static DateTime Resolve(ICalendarDateTimeValue value, TimeZoneInfo? floatingTimeZone)
     {
-        if (kind is not (ICalendarDateTimeKind.Date or ICalendarDateTimeKind.Utc))
+        if (value.Kind is ICalendarDateTimeKind.Date or ICalendarDateTimeKind.Utc)
         {
-            throw new NotSupportedException("Floating and TZID-based event times require time-zone resolution.");
+            return value.Value;
+        }
+        if (value.Kind != ICalendarDateTimeKind.Floating || floatingTimeZone is null)
+        {
+            throw new NotSupportedException("This event time requires an available time-zone definition.");
+        }
+        if (floatingTimeZone.IsInvalidTime(value.Value))
+        {
+            throw new NotSupportedException("The selected time zone skips a floating event time.");
+        }
+
+        var offset = floatingTimeZone.IsAmbiguousTime(value.Value)
+            ? floatingTimeZone.GetAmbiguousTimeOffsets(value.Value).Max()
+            : floatingTimeZone.GetUtcOffset(value.Value);
+        try
+        {
+            return new DateTimeOffset(value.Value, offset).UtcDateTime;
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            throw new InvalidDataException("The floating event time is outside the supported UTC range.", exception);
         }
     }
 }

@@ -41,7 +41,7 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     {
                         continue;
                     }
-                    var interval = ICalendarEventBaseInterval.Create(fields);
+                    var interval = ICalendarEventBaseInterval.Create(fields, timeZone);
                     var included = interval.Kind == ICalendarDateTimeKind.Date
                         ? interval.Start < localEnd && interval.EndExclusive > localStart
                         : interval.IsInstant
