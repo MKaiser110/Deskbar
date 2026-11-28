@@ -1,0 +1,91 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate tag version
+        shell: pwsh
+        run: |
+          [xml]$properties = Get-Content -LiteralPath Directory.Build.props
+          $version = $properties.Project.PropertyGroup.Version
+          $tag = '${{ github.ref_name }}'
+          if ($tag -ne "v$version") {
+            throw "Release tag '$tag' does not match central Version '$version'."
+          }
+          Write-Output "Release version: $version"
+
+      - name: Restore
+        run: dotnet restore .\Deskbar.sln
+
+      - name: Build
+        run: dotnet build .\Deskbar.sln -c Release -p:Platform=x64 --no-restore
+
+      - name: Test
+        run: dotnet test .\Deskbar.sln -c Release -p:Platform=x64 --no-build --no-restore
+
+      - name: Build unsigned x64 MSIX
+        run: .\scripts\package-msix.ps1
+
+      - name: Import PFX to the runner
+        if: ${{ secrets.DESKBAR_PFX_BASE64 != '' && secrets.DESKBAR_PFX_PASSWORD != '' }}
+        shell: pwsh
+        env:
+          DESKBAR_PFX_BASE64: ${{ secrets.DESKBAR_PFX_BASE64 }}
+        run: |
+          $pfx = [Convert]::FromBase64String($env:DESKBAR_PFX_BASE64)
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\Deskbar-signing.pfx", $pfx)
+
+      - name: Require release signing secrets
+        if: ${{ secrets.DESKBAR_PFX_BASE64 == '' || secrets.DESKBAR_PFX_PASSWORD == '' }}
+        shell: pwsh
+        run: |
+          throw 'Release requires DESKBAR_PFX_BASE64 and DESKBAR_PFX_PASSWORD repository secrets.'
+
+      - name: Sign x64 MSIX
+        shell: pwsh
+        env:
+          DESKBAR_PFX_PASSWORD: ${{ secrets.DESKBAR_PFX_PASSWORD }}
+        run: |
+          $package = Get-ChildItem -LiteralPath '.\artifacts\msix' -Filter '*.msix' |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if ($null -eq $package) {
+            throw 'No MSIX package was produced.'
+          }
+          .\scripts\sign-msix.ps1 -PackagePath $package.FullName -PfxPath "$env:RUNNER_TEMP\Deskbar-signing.pfx"
+
+      - name: Remove temporary PFX
+        if: always()
+        shell: pwsh
+        run: |
+          Remove-Item -LiteralPath "$env:RUNNER_TEMP\Deskbar-signing.pfx" -Force -ErrorAction SilentlyContinue
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $package = Get-ChildItem -LiteralPath '.\artifacts\msix' -Filter '*.msix' |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if ([string]::IsNullOrWhiteSpace($package)) {
+            throw 'No signed MSIX artifact was produced.'
+          }
+          gh release create '${{ github.ref_name }}' $package `
+            --title 'Deskbar ${{ github.ref_name }}' `
+            --generate-notes

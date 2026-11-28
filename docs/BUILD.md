@@ -147,3 +147,9 @@ $env:DESKBAR_PFX_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($
 ```
 
 The script signs with SHA-256, adds a timestamp, verifies the package and prints only the package path. PFX files, private keys, passwords and certificate-store secrets must remain outside the repository.
+
+## Tag-driven GitHub release
+
+A tag such as `v0.1.0` starts `.github/workflows/release.yml`. The workflow rejects tags that do not match `Version` in `Directory.Build.props`, restores/builds/tests x64, creates the unsigned MSIX, requires repository secrets `DESKBAR_PFX_BASE64` and `DESKBAR_PFX_PASSWORD`, signs and verifies the package, removes the temporary PFX, and creates a GitHub Release with the MSIX.
+
+The PFX secret must contain base64-encoded PKCS#12 bytes. Never place the PFX or password in the repository or in workflow YAML. A release is blocked until a trusted signing certificate and externally managed secrets are available.

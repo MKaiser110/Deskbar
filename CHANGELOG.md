@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Tag-driven GitHub Release workflow for version validation, tests, external PFX signing and x64 MSIX publication.
 - External MSIX signing script for PFX or installed-certificate thumbprint, SHA-256 signing and package verification.
 - Island Stats WMI display-brightness status for internal monitors, with explicit unavailable state.
 - Island Stats endpoint-volume status and event-driven volume/mute peeks for the default multimedia output device.
