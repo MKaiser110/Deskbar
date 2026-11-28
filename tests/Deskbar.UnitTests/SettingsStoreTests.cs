@@ -17,6 +17,8 @@ public sealed class SettingsStoreTests
 
             Assert.Equal(1, settings.SchemaVersion);
             Assert.Equal("bottom", settings.Dock.Edge);
+            Assert.True(settings.Dock.TrayEnabled);
+            Assert.True(settings.Dock.HotkeyEnabled);
             Assert.True(File.Exists(Path.Combine(directory, "settings.json")));
         }
         finally
@@ -64,6 +66,29 @@ public sealed class SettingsStoreTests
             var loaded = await store.LoadAsync();
 
             Assert.Equal(settings.EnabledWidgets, loaded.EnabledWidgets);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task SettingsRoundTripPreservesTrayAndHotkeyChoices()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.Dock.TrayEnabled = false;
+            settings.Dock.HotkeyEnabled = false;
+
+            await store.SaveAsync(settings);
+            var loaded = await store.LoadAsync();
+
+            Assert.False(loaded.Dock.TrayEnabled);
+            Assert.False(loaded.Dock.HotkeyEnabled);
         }
         finally
         {

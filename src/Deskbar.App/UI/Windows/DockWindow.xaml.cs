@@ -605,6 +605,16 @@ public sealed partial class DockWindow : Window
             IsChecked = startupStatus is StartupStatus.Enabled or StartupStatus.EnabledByPolicy,
             IsEnabled = startupStatus is StartupStatus.Disabled or StartupStatus.Enabled or StartupStatus.OtherInstallation
         };
+        var trayPicker = new CheckBox
+        {
+            Content = "Benachrichtigungsbereich-Symbol anzeigen",
+            IsChecked = _settings.Dock.TrayEnabled
+        };
+        var hotkeyPicker = new CheckBox
+        {
+            Content = "Globalen Shortcut Win+Shift+I verwenden",
+            IsChecked = _settings.Dock.HotkeyEnabled
+        };
 
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock { Text = "Position des Docks" });
@@ -615,10 +625,17 @@ public sealed partial class DockWindow : Window
         panel.Children.Add(themePicker);
         panel.Children.Add(new TextBlock { Text = "Monitor" });
         panel.Children.Add(monitorPicker);
+        panel.Children.Add(trayPicker);
+        panel.Children.Add(hotkeyPicker);
         panel.Children.Add(startupPicker);
         panel.Children.Add(new TextBlock
         {
             Text = startupDescription,
+            TextWrapping = TextWrapping.Wrap
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Tray-Symbol und globaler Shortcut werden beim nächsten Start angewendet.",
             TextWrapping = TextWrapping.Wrap
         });
         panel.Children.Add(new TextBlock
@@ -647,10 +664,14 @@ public sealed partial class DockWindow : Window
         var oldSize = _settings.Dock.Size;
         var oldTheme = _settings.Dock.Theme;
         var oldMonitor = _settings.Dock.MonitorDeviceName;
+        var oldTray = _settings.Dock.TrayEnabled;
+        var oldHotkey = _settings.Dock.HotkeyEnabled;
         _settings.Dock.Edge = edge;
         _settings.Dock.Size = size;
         _settings.Dock.Theme = theme;
         _settings.Dock.MonitorDeviceName = (monitorPicker.SelectedItem as ComboBoxItem)?.Tag as string;
+        _settings.Dock.TrayEnabled = trayPicker.IsChecked == true;
+        _settings.Dock.HotkeyEnabled = hotkeyPicker.IsChecked == true;
         try
         {
             await _settingsStore.SaveAsync(_settings);
@@ -661,6 +682,8 @@ public sealed partial class DockWindow : Window
             _settings.Dock.Size = oldSize;
             _settings.Dock.Theme = oldTheme;
             _settings.Dock.MonitorDeviceName = oldMonitor;
+            _settings.Dock.TrayEnabled = oldTray;
+            _settings.Dock.HotkeyEnabled = oldHotkey;
             FileLog.Write("ERROR", "Could not save Dock settings.", exception);
             await ShowErrorAsync($"Deskbar konnte die Einstellungen nicht speichern.\n{exception.Message}");
             return;

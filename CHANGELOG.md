@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Settings switches for enabling the system tray and Win+Shift+I global activation at startup.
 - Native notification-area tray icon with activate and quit actions.
 - Tag-driven GitHub Release workflow for version validation, tests, external PFX signing and x64 MSIX publication.
 - External MSIX signing script for PFX or installed-certificate thumbprint, SHA-256 signing and package verification.
@@ -38,6 +39,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Settings retain tray-icon and Win+Shift+I choices across restarts; startup behavior is documented as restart-required.
 - Recorded the latest ten-minute idle measurement: 1.10% CPU and 164.2 MiB private bytes after tray/hotkey integration.
 - Documented and maintained the stable UI Automation regression suite for sizing, status, display changes, overflow, clock, taskbar settings, hotkey and resume.
 - Coalesce foreground-window location events for fullscreen detection and ignore unrelated windows.

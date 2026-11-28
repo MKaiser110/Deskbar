@@ -16,6 +16,8 @@ public sealed class DockSettings
     public string Size { get; set; } = "medium";
     public string Theme { get; set; } = "midnight";
     public string? MonitorDeviceName { get; set; }
+    public bool TrayEnabled { get; set; } = true;
+    public bool HotkeyEnabled { get; set; } = true;
 }
 
 public sealed class PinnedApp

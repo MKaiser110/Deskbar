@@ -72,11 +72,14 @@ public partial class App : Application
         _dockWindow.Activate();
         WindowInterop.ConfigureOverlay(_dockWindow);
         _islandWindow.Activate();
-        _trayIcon = new TrayIconService(
-            ActivateWindows,
-            () => _dockWindow?.DispatcherQueue.TryEnqueue(() => _dockWindow?.Close()));
+        if (settings.Dock.TrayEnabled)
+        {
+            _trayIcon = new TrayIconService(
+                ActivateWindows,
+                () => _dockWindow?.DispatcherQueue.TryEnqueue(() => _dockWindow?.Close()));
+        }
 
-        _dockSystemListener = new SystemEventListener(_dockWindow, registerHotkey: true);
+        _dockSystemListener = new SystemEventListener(_dockWindow, registerHotkey: settings.Dock.HotkeyEnabled);
         _islandSystemListener = new SystemEventListener(_islandWindow);
         _dockSystemListener.Changed += OnDisplayChanged;
         _islandSystemListener.Changed += OnDisplayChanged;
