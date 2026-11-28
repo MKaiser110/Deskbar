@@ -78,10 +78,19 @@ internal sealed class CalDavDayLoader(
 
     private static string FormatTime(ICalendarEventBaseInterval interval, TimeZoneInfo timeZone)
     {
-        var start = ToLocal(interval.Start, timeZone).ToString("g", CultureInfo.CurrentCulture);
+        var start = FormatEndpoint(interval.Start, timeZone);
         return interval.IsInstant
             ? start
-            : $"{start} – {ToLocal(interval.EndExclusive, timeZone).ToString("g", CultureInfo.CurrentCulture)}";
+            : $"{start} – {FormatEndpoint(interval.EndExclusive, timeZone)}";
+    }
+
+    private static string FormatEndpoint(DateTime utc, TimeZoneInfo timeZone)
+    {
+        var local = ToLocal(utc, timeZone);
+        var text = local.ToString("g", CultureInfo.CurrentCulture);
+        return timeZone.IsAmbiguousTime(local.DateTime)
+            ? $"{text} (UTC{local.ToString("zzz", CultureInfo.InvariantCulture)})"
+            : text;
     }
 
     private static DateTimeOffset ToLocal(DateTime utc, TimeZoneInfo timeZone)

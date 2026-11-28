@@ -66,17 +66,50 @@ public sealed class CalDavDayLoaderTests
     {
         var first = Event("later", "DTSTART:20261025T011000Z\nSUMMARY:Later\n");
         var second = Event("earlier", "DTSTART:20261025T005000Z\nSUMMARY:Earlier\n");
-        var startRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday);
-        var endRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday);
-        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
-            new DateTime(2000, 1, 1), new DateTime(2099, 12, 31), TimeSpan.FromHours(1), startRule, endRule);
-        var zone = TimeZoneInfo.CreateCustomTimeZone("test-zone", TimeSpan.FromHours(1), "test", "standard", "daylight", [rule]);
         var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([first, second]));
 
-        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 10, 25), zone, CancellationToken.None);
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 10, 25), DstZone(), CancellationToken.None);
 
         Assert.Contains(" · Earlier ", items[0]);
         Assert.Contains(" · Later ", items[1]);
+    }
+
+    [Fact]
+    public async Task DistinguishesBothOccurrencesOfAnAmbiguousInstant()
+    {
+        var first = Event("a", "DTSTART:20261025T003000Z\nSUMMARY:Earlier\n");
+        var second = Event("b", "DTSTART:20261025T013000Z\nSUMMARY:Later\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([first, second]));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 10, 25), DstZone(), CancellationToken.None);
+
+        var time = new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(2)).ToString("g", CultureInfo.CurrentCulture);
+        Assert.Equal($"{time} (UTC+02:00) · Earlier (First)", items[0]);
+        Assert.Equal($"{time} (UTC+01:00) · Later (First)", items[1]);
+    }
+
+    [Fact]
+    public async Task ShowsOffsetForEachAmbiguousEndpointAcrossFallTransition()
+    {
+        var item = Event("a", "DTSTART:20261025T003000Z\nDTEND:20261025T013000Z\nSUMMARY:Meeting\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 10, 25), DstZone(), CancellationToken.None);
+
+        var time = new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(2)).ToString("g", CultureInfo.CurrentCulture);
+        Assert.Equal($"{time} (UTC+02:00) – {time} (UTC+01:00) · Meeting (First)", Assert.Single(items));
+    }
+
+    [Fact]
+    public async Task ShowsNegativeOffsetsForAmbiguousTimes()
+    {
+        var item = Event("a", "DTSTART:20261025T063000Z\nDTEND:20261025T073000Z\nSUMMARY:Meeting\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 10, 25), DstZone(-5), CancellationToken.None);
+
+        var time = new DateTimeOffset(2026, 10, 25, 2, 30, 0, TimeSpan.FromHours(-4)).ToString("g", CultureInfo.CurrentCulture);
+        Assert.Equal($"{time} (UTC-04:00) – {time} (UTC-05:00) · Meeting (First)", Assert.Single(items));
     }
 
     [Fact]
@@ -169,13 +202,8 @@ public sealed class CalDavDayLoaderTests
     {
         var item = Event("a", "DTSTART:20260329T003000Z\nDTEND:20260329T013000Z\nSUMMARY:Meeting\n");
         var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
-        var startRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday);
-        var endRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday);
-        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
-            new DateTime(2000, 1, 1), new DateTime(2099, 12, 31), TimeSpan.FromHours(1), startRule, endRule);
-        var zone = TimeZoneInfo.CreateCustomTimeZone("test-zone", TimeSpan.FromHours(1), "test", "standard", "daylight", [rule]);
 
-        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 29), zone, CancellationToken.None);
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 29), DstZone(), CancellationToken.None);
 
         var start = new DateTimeOffset(2026, 3, 29, 1, 30, 0, TimeSpan.FromHours(1)).ToString("g", CultureInfo.CurrentCulture);
         var end = new DateTimeOffset(2026, 3, 29, 3, 30, 0, TimeSpan.FromHours(2)).ToString("g", CultureInfo.CurrentCulture);
@@ -249,6 +277,15 @@ public sealed class CalDavDayLoaderTests
 
     private static CalDavAccount Account(string name) =>
         new() { Id = Guid.NewGuid(), Name = name, CollectionUrl = "https://calendar.example.test/" };
+
+    private static TimeZoneInfo DstZone(int baseOffsetHours = 1)
+    {
+        var start = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday);
+        var end = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2000, 1, 1), new DateTime(2099, 12, 31), TimeSpan.FromHours(1), start, end);
+        return TimeZoneInfo.CreateCustomTimeZone("test-zone", TimeSpan.FromHours(baseOffsetHours), "test", "standard", "daylight", [rule]);
+    }
 
     private static CalDavDayEvent Event(string uid, string properties)
     {
