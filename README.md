@@ -67,13 +67,13 @@ $env:DESKBAR_PFX_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($
 .\scripts\sign-msix.ps1 -PfxPath 'C:\outside\Deskbar-signing.pfx'
 ```
 
-Alternatively, install the trusted certificate in the current Windows certificate store and pass its SHA-1 thumbprint:
+Alternatively, install the trusted certificate in the Windows local-machine certificate store and pass its SHA-1 thumbprint:
 
 ```powershell
 .\scripts\sign-msix.ps1 -CertificateThumbprint '<thumbprint>'
 ```
 
-The signing script never writes a certificate or password to the repository. SignTool and a trusted certificate remain external release prerequisites.
+The signing script never writes a certificate or password to the repository, but PFX signing passes the password to SignTool as a process argument that local process-inspection tools may expose. Use a trusted machine. Its default package path is fixed to 0.1.0; pass `-PackagePath` for other versions. SignTool and a trusted certificate remain external release prerequisites.
 
 ## Use
 

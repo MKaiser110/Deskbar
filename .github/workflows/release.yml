@@ -20,10 +20,12 @@ jobs:
 
       - name: Validate tag version
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           [xml]$properties = Get-Content -LiteralPath Directory.Build.props
           $version = $properties.Project.PropertyGroup.Version
-          $tag = '${{ github.ref_name }}'
+          $tag = $env:RELEASE_TAG
           if ($tag -ne "v$version") {
             throw "Release tag '$tag' does not match central Version '$version'."
           }
@@ -42,19 +44,17 @@ jobs:
         run: .\scripts\package-msix.ps1
 
       - name: Import PFX to the runner
-        if: ${{ secrets.DESKBAR_PFX_BASE64 != '' && secrets.DESKBAR_PFX_PASSWORD != '' }}
         shell: pwsh
         env:
           DESKBAR_PFX_BASE64: ${{ secrets.DESKBAR_PFX_BASE64 }}
+          DESKBAR_PFX_PASSWORD: ${{ secrets.DESKBAR_PFX_PASSWORD }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:DESKBAR_PFX_BASE64) -or
+              [string]::IsNullOrEmpty($env:DESKBAR_PFX_PASSWORD)) {
+            throw 'Release requires DESKBAR_PFX_BASE64 and DESKBAR_PFX_PASSWORD repository secrets.'
+          }
           $pfx = [Convert]::FromBase64String($env:DESKBAR_PFX_BASE64)
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\Deskbar-signing.pfx", $pfx)
-
-      - name: Require release signing secrets
-        if: ${{ secrets.DESKBAR_PFX_BASE64 == '' || secrets.DESKBAR_PFX_PASSWORD == '' }}
-        shell: pwsh
-        run: |
-          throw 'Release requires DESKBAR_PFX_BASE64 and DESKBAR_PFX_PASSWORD repository secrets.'
 
       - name: Sign x64 MSIX
         shell: pwsh
@@ -73,12 +73,16 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Remove-Item -LiteralPath "$env:RUNNER_TEMP\Deskbar-signing.pfx" -Force -ErrorAction SilentlyContinue
+          $pfx = "$env:RUNNER_TEMP\Deskbar-signing.pfx"
+          if (Test-Path -LiteralPath $pfx) {
+            Remove-Item -LiteralPath $pfx -Force -ErrorAction Stop
+          }
 
       - name: Create GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           $package = Get-ChildItem -LiteralPath '.\artifacts\msix' -Filter '*.msix' |
             Sort-Object LastWriteTime -Descending |
@@ -86,6 +90,6 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($package)) {
             throw 'No signed MSIX artifact was produced.'
           }
-          gh release create '${{ github.ref_name }}' $package `
-            --title 'Deskbar ${{ github.ref_name }}' `
+          gh release create $env:RELEASE_TAG $package `
+            --title "Deskbar $env:RELEASE_TAG" `
             --generate-notes

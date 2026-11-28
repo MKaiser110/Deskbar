@@ -156,7 +156,7 @@ The output is in `artifacts\msix`. The manifest's four-part package version is g
 `sign-msix.ps1` uses SignTool from the Windows 11 SDK. It accepts exactly one signing source:
 
 - `-PfxPath C:\outside\Deskbar.pfx` plus `DESKBAR_PFX_PASSWORD`
-- `-CertificateThumbprint <SHA1>` from a certificate already installed in the current-user or machine store
+- `-CertificateThumbprint <SHA1>` from a certificate already installed in the local-machine store; the script currently passes SignTool's `/sm` option
 
 Examples:
 
@@ -170,7 +170,7 @@ $env:DESKBAR_PFX_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($
 .\scripts\sign-msix.ps1 -CertificateThumbprint '0123456789...'
 ```
 
-The script signs with SHA-256, adds a timestamp, verifies the package and prints only the package path. PFX files, private keys, passwords and certificate-store secrets must remain outside the repository.
+The script signs with SHA-256, adds a timestamp, verifies the package and prints only the package path. For PFX signing it passes the password to SignTool as a process argument, which other local process-inspection tools may expose; use only a trusted machine. The default package path is currently fixed to `0.1.0`, so pass `-PackagePath` for other versions. PFX files, private keys, passwords and certificate-store secrets must remain outside the repository.
 
 ## Tag-driven GitHub release
 

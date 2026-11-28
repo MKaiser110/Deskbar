@@ -63,7 +63,8 @@
 - GitHub Actions runs for recent feature-branch pushes were still queued when checked on 2026-11-27; no successful clean-runner result has been confirmed.
 - Optimize and profile memory; current WinUI idle sample is over budget.
 - Sign and install the MSIX on a clean Windows 11 machine using the externally managed PFX/thumbprint script; actual certificate trust remains open.
-- Tag-driven GitHub Release workflow is committed conceptually but requires external PFX secrets and clean GitHub validation.
+- The tag-driven GitHub Release workflow passes local `actionlint`; its secret validation was exercised with synthetic data. It still requires external PFX secrets and a real GitHub release/signing validation.
+- The signing script currently passes PFX passwords as SignTool arguments, uses the machine store for thumbprints and defaults to the 0.1.0 package path; address these limitations before production signing.
 - Validate real monitor hot-plug and DPI changes; add a broader widget registry.
 - Verify startup/idle budgets with measurements.
 
