@@ -38,6 +38,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Recorded the latest ten-minute idle measurement: 1.10% CPU and 164.2 MiB private bytes after tray/hotkey integration.
 - Documented and maintained the stable UI Automation regression suite for sizing, status, display changes, overflow, clock, taskbar settings, hotkey and resume.
 - Coalesce foreground-window location events for fullscreen detection and ignore unrelated windows.
 - Provide descriptive accessibility names for the Dock's add/quit buttons and the Island's playback/expand buttons; the playback name follows the current state.
