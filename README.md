@@ -49,6 +49,24 @@ The normal app run is unpackaged for development. Build an unsigned x64 MSIX wit
 
 The package is written under `artifacts\msix`. Its four-part package version is derived from the central SemVer version in `Directory.Build.props`. Unsigned packages are for CI inspection only; Windows requires a trusted signing certificate to install a sideloaded MSIX. Never commit signing certificates or passwords.
 
+To sign an externally managed package, provide a local PFX and password from an environment variable:
+
+```powershell
+$securePassword = Read-Host -Prompt 'PFX password' -AsSecureString
+$passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+$env:DESKBAR_PFX_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+.\scripts\sign-msix.ps1 -PfxPath 'C:\outside\Deskbar-signing.pfx'
+```
+
+Alternatively, install the trusted certificate in the current Windows certificate store and pass its SHA-1 thumbprint:
+
+```powershell
+.\scripts\sign-msix.ps1 -CertificateThumbprint '<thumbprint>'
+```
+
+The signing script never writes a certificate or password to the repository. SignTool and a trusted certificate remain external release prerequisites.
+
 ## Use
 
 Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it and select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer, basic CPU/RAM metrics and **Shelf**. The Media tab provides previous/next track controls; unavailable player commands are disabled. Drop files or folders onto Shelf, or use **Hinzufügen** for files; select an item to open or remove it, or drag it to another app. Shelf retains references only until Deskbar exits and stays open while selected so files can be dragged to it. Removing an entry does not delete the original. A completed timer briefly appears in the Island and plays the Windows information sound when enabled in system settings; it does not wake a sleeping PC. When fullscreen suppresses the Island, the visual notice appears after fullscreen ends. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, drag the grip to reorder widgets, or select a row and use **Nach oben** or **Nach unten**; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme and optional sign-in startup can be changed in Settings; the selected monitor also applies to the Island. Use **×** to exit.

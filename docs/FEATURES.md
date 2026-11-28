@@ -27,7 +27,7 @@
 | Brightness | Island Stats reads internal-monitor brightness through WMI and displays an explicit unavailable state for unsupported/external displays | In progress; desktop smoke test pending | 0.1.0 |
 | Fullscreen suppression | Event-driven foreground/location listener; foreground location changes are coalesced, unrelated windows ignored, DWM frame-bound check; coalescing verified with a dispatcher probe | In progress; resize regression could not obtain foreground, games and multi-monitor pending | 0.1.0 |
 | Widget ordering | Drag handles and up/down controls; mouse drag and cancellation smoke-tested, touch and saving a drag order end-to-end remain unverified | In progress | 0.1.0 |
-| MSIX | Unsigned x64 package built and unpacked from version 0.1.0; trusted signing, installation and release workflow remain open | In progress | 0.1.0 |
+| MSIX | Unsigned x64 package built and unpacked; external PFX/thumbprint SignTool workflow added; trusted signing, installation and release workflow remain open | In progress | 0.1.0 |
 | Performance measurement | Interactive startup/idle process measurement script; a ten-minute sample exceeded CPU and private-memory budgets | In progress | 0.1.0 |
 
 Unavailable player, hardware and permission capabilities must be shown as unavailable rather than replaced with synthetic values.

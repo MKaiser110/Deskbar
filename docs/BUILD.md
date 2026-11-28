@@ -126,3 +126,24 @@ The packaging script publishes the app, generates the package resource index, cr
 ```
 
 The output is in `artifacts\msix`. The manifest's four-part package version is generated from `Version` in `Directory.Build.props`; its checked-in manifest is only a template. CI uploads the unsigned `.msix` as a build artifact. It is not installable for sideloading until signed with a trusted certificate. Store or release signing must use externally managed secrets and must never commit a certificate or password.
+
+## Sign an externally managed MSIX
+
+`sign-msix.ps1` uses SignTool from the Windows 11 SDK. It accepts exactly one signing source:
+
+- `-PfxPath C:\outside\Deskbar.pfx` plus `DESKBAR_PFX_PASSWORD`
+- `-CertificateThumbprint <SHA1>` from a certificate already installed in the current-user or machine store
+
+Examples:
+
+```powershell
+$securePassword = Read-Host -Prompt 'PFX password' -AsSecureString
+$passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+$env:DESKBAR_PFX_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+.\scripts\sign-msix.ps1 -PfxPath 'C:\outside\Deskbar.pfx'
+
+.\scripts\sign-msix.ps1 -CertificateThumbprint '0123456789...'
+```
+
+The script signs with SHA-256, adds a timestamp, verifies the package and prints only the package path. PFX files, private keys, passwords and certificate-store secrets must remain outside the repository.
