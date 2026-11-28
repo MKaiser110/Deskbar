@@ -117,6 +117,14 @@ The interactive taskbar-settings test opens the Windows taskbar settings page fr
 
 It navigates any existing Windows Settings window to the taskbar page and leaves it open; a newly opened Settings window is closed afterwards. An unlocked desktop is required.
 
+The single-instance smoke test starts Deskbar, launches a second process and verifies exactly one Dock and Island remain:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\SingleInstanceSmoke.ps1
+```
+
+The second process must exit after forwarding activation. The test closes only the first instance with its own process control.
+
 For an interactive idle-performance sample, close other Deskbar instances, build Release x64 and leave the app untouched during the ten-minute run:
 
 ```powershell

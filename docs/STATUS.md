@@ -30,6 +30,7 @@
 - Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
 - Battery peeks are triggered by charging changes, low/critical status or downward crossings of 20%, 10% and 5%. The first valid reading establishes a baseline; timer peeks take priority, fullscreen defers display, and absent/unknown battery states clear stale notices. Detection and queue ordering are unit-tested; actual hardware changes and visual battery peeks remain unverified.
 - Single-instance mutex/pipe implementation and persistence tests.
+- Double-launch smoke passed: the second process forwards activation and exits, without duplicate Dock/Island overlays.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - Default global Win+Shift+I activation is registered by the Dock listener and unregistered on shutdown. Synthetic activation and normal shutdown passed; missing/unowned shortcut behavior is logged and real conflict behavior still needs validation.
 - A native notification-area tray icon was added with activate/quit actions; startup and normal shutdown were smoke-tested, while tray-menu interaction and hidden-overflow behavior need UI validation.

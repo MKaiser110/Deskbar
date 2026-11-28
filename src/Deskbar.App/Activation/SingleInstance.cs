@@ -80,7 +80,14 @@ public sealed class SingleInstance : IDisposable
             {
                 if (!cancellationToken.IsCancellationRequested)
                 {
-                    await Task.Delay(250, cancellationToken);
+                    try
+                    {
+                        await Task.Delay(250, cancellationToken);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
                 }
             }
         }

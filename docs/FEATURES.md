@@ -18,7 +18,7 @@
 | System tray | Native Shell tray icon; double-click activates, right-click opens Activate/Exit menu, Exit uses the normal Deskbar lifecycle; startup enablement editable in Settings | In progress | 0.1.0 |
 | Widget picker | Enable/disable and reorder clock, CPU, RAM, GSMTC media, battery and network tiles using drag handles or up/down controls | In progress | 0.1.0 |
 | Clock widget | Immediately shows local time; schedules minute boundaries when metrics are disabled and refreshes on Windows time/settings notifications | In progress | 0.1.0 |
-| Single instance | Mutex and activation pipe | In progress | 0.1.0 |
+| Single instance | Mutex and activation pipe; second launch exits after forwarding activation, UI Automation verified one Dock and one Island | In progress | 0.1.0 |
 | Dynamic Island | Compact top overlay, expandable controls, selected monitor and composition opacity transition; uses immediate transitions when Windows animations are disabled. Compact sizing smoke-tested at 96 DPI; animations-disabled behavior needs interactive validation | In progress | 0.1.0 |
 | Now Playing | Current GSMTC session, play/pause and previous/next; unsupported commands disabled, tested with a local Firefox media session | In progress | 0.1.0 |
 | Timer | Monotonic local countdown with completion sound and five-second Island peek; fullscreen defers the peek until the overlay returns. Resume rechecks the countdown; synthetic messages and elapsed-time edge cases tested, physical sleep/resume pending | In progress | 0.1.0 |

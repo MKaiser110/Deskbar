@@ -9,6 +9,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Widget tiles (clock, CPU, RAM, media, optional battery and network) and a picker to enable, disable and reorder them
 - 🚧 Add and launch pinned applications
 - 🚧 Enumerate and activate open top-level windows
+- 🚧 Single-instance activation: a second launch forwards activation and exits without duplicate overlays
 - 🚧 Compact island with media playback and track controls, timer, basic CPU/RAM/battery/network/volume display and an expansion fade that respects Windows animation settings
 - 🚧 Default multimedia output volume/mute peeks; live changes and device switching still need validation
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)

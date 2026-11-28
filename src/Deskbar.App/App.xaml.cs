@@ -42,6 +42,8 @@ public partial class App : Application
         _singleInstance = new SingleInstance();
         if (!await _singleInstance.TryStartAsync(_lifetime.Token))
         {
+            _singleInstance.Dispose();
+            _singleInstance = null;
             Exit();
             return;
         }
