@@ -63,6 +63,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Read fragmented single-instance activation messages completely, reject malformed messages and bound stalled pipe reads.
 - Derive the default signing package path from the central version and allow thumbprint signing from either Windows certificate store.
 - Validate release signing secrets inside the runner rather than in unsupported GitHub Actions `if` expressions.
 - Preserve pending brightness and local notification peeks when higher-priority peeks interrupt them, and clear stale brightness peeks when brightness becomes unavailable.

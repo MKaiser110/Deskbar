@@ -1,5 +1,6 @@
 using System.IO.Pipes;
 using System.Text;
+using Deskbar.Diagnostics;
 
 namespace Deskbar.Activation;
 
@@ -65,21 +66,30 @@ public sealed class SingleInstance : IDisposable
             try
             {
                 await server.WaitForConnectionAsync(cancellationToken);
-                var buffer = new byte[32];
-                var read = await server.ReadAsync(buffer, cancellationToken);
-                if (Encoding.UTF8.GetString(buffer, 0, read) == "activate")
+                using var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                readTimeout.CancelAfter(TimeSpan.FromSeconds(5));
+                if (await IsActivationMessageAsync(server, readTimeout.Token))
                 {
                     ActivateRequested?.Invoke();
+                }
+                else
+                {
+                    FileLog.Write("WARN", "Activation pipe received an invalid message.");
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
-            catch (IOException)
+            catch (OperationCanceledException)
+            {
+                FileLog.Write("WARN", "Activation pipe client did not finish its message within five seconds.");
+            }
+            catch (IOException exception)
             {
                 if (!cancellationToken.IsCancellationRequested)
                 {
+                    FileLog.Write("WARN", "Activation pipe communication failed.", exception);
                     try
                     {
                         await Task.Delay(250, cancellationToken);
@@ -91,6 +101,24 @@ public sealed class SingleInstance : IDisposable
                 }
             }
         }
+    }
+
+    internal static async Task<bool> IsActivationMessageAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[9];
+        var length = 0;
+        while (length < buffer.Length)
+        {
+            var read = await stream.ReadAsync(buffer.AsMemory(length), cancellationToken);
+            if (read == 0)
+            {
+                break;
+            }
+
+            length += read;
+        }
+
+        return buffer.AsSpan(0, length).SequenceEqual("activate"u8);
     }
 
     public void Dispose()
