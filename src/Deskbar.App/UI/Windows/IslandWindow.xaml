@@ -5,6 +5,7 @@
     Title="Deskbar Island">
   <Grid>
     <Border
+        x:Name="IslandShell"
         Background="#F008090B"
         BorderBrush="#30FFFFFF"
         BorderThickness="1"

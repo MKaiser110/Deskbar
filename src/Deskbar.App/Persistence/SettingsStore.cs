@@ -115,7 +115,7 @@ public sealed class SettingsStore
             throw new InvalidDataException("Dock size must be 'small', 'medium' or 'large'.");
         }
 
-        if (settings.Dock.Theme is not ("black" or "white" or "liquid-glass" or "ios-glass" or "midnight"))
+        if (settings.Dock.Theme is not ("system" or "black" or "white" or "liquid-glass" or "ios-glass" or "midnight"))
         {
             throw new InvalidDataException("Dock theme must be a supported theme identifier.");
         }

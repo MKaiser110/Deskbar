@@ -11,6 +11,7 @@ using System.Diagnostics;
 using Windows.Graphics;
 using Windows.UI;
 using WinRT.Interop;
+using Deskbar.UI.Theme;
 
 namespace Deskbar;
 
@@ -111,6 +112,11 @@ public sealed partial class DockWindow : Window
         }
     }
 
+    public void RefreshTheme()
+    {
+        ApplyAppearance();
+    }
+
     public void ApplySettings()
     {
         ApplyAppearance();
@@ -134,7 +140,8 @@ public sealed partial class DockWindow : Window
 
     private void ApplyAppearance()
     {
-        var (surface, border, foreground) = _settings.Dock.Theme switch
+        var resolvedTheme = ThemePreference.Resolve(_settings.Dock.Theme);
+        var (surface, border, foreground) = resolvedTheme switch
         {
             "black" => (
                 Microsoft.UI.ColorHelper.FromArgb(245, 0, 0, 0),
@@ -570,14 +577,16 @@ public sealed partial class DockWindow : Window
             Width = 220,
             SelectedIndex = _settings.Dock.Theme switch
             {
-                "black" => 0,
-                "white" => 1,
-                "liquid-glass" => 2,
-                "ios-glass" => 3,
-                _ => 4
+                "system" => 0,
+                "black" => 1,
+                "white" => 2,
+                "liquid-glass" => 3,
+                "ios-glass" => 4,
+                _ => 5
             },
             Items =
             {
+                new ComboBoxItem { Content = "System", Tag = "system" },
                 new ComboBoxItem { Content = "Black", Tag = "black" },
                 new ComboBoxItem { Content = "White", Tag = "white" },
                 new ComboBoxItem { Content = "Liquid Glass", Tag = "liquid-glass" },
@@ -695,6 +704,7 @@ public sealed partial class DockWindow : Window
         if (_island is not null)
         {
             _island.SetMonitor(_settings.Dock.MonitorDeviceName);
+            _island.SetThemePreference(_settings.Dock.Theme);
         }
 
         var wasEnabled = startupStatus is StartupStatus.Enabled or StartupStatus.EnabledByPolicy;

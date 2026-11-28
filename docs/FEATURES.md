@@ -6,6 +6,7 @@
 | Dock overflow | Horizontally scrollable controls when the available width is insufficient; automation-tested at 96 DPI | In progress | 0.1.0 |
 | Display changes | Reposition Dock and Island after display, work-area and DPI notifications; synthetic display/work-area smoke tests pass, physical hot-plug and DPI changes remain unverified | In progress | 0.1.0 |
 | Dock appearance | Three density sizes, five theme choices and Mica system backdrop | In progress | 0.1.0 |
+| System theme | Optional theme preference follows Windows light/dark background and reapplies on Windows setting changes; explicit color/glass themes remain available | In progress | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings, Windows taskbar settings and quit; Deskbar does not change taskbar settings | In progress | 0.1.0 |
 | Accessible icon controls | Dock add/quit and Island playback/expand controls expose descriptive UI Automation names; playback name follows play/pause state. Names and state changes were smoke-tested; full screen-reader workflow remains unverified | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |

@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- System theme preference for the Dock and Island, reapplied on Windows theme-setting changes.
 - Settings switches for enabling the system tray and Win+Shift+I global activation at startup.
 - Native notification-area tray icon with activate and quit actions.
 - Tag-driven GitHub Release workflow for version validation, tests, external PFX signing and x64 MSIX publication.

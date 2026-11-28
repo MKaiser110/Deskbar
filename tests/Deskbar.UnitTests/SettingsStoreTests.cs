@@ -170,6 +170,27 @@ public sealed class SettingsStoreTests
         }
     }
 
+    [Fact]
+    public async Task SystemThemeRoundTripsAsAValidPreference()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.Dock.Theme = "system";
+
+            await store.SaveAsync(settings);
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal("system", loaded.Dock.Theme);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTemporaryDirectory()
     {
         var directory = Path.Combine(Path.GetTempPath(), "DeskbarTests", Guid.NewGuid().ToString("N"));

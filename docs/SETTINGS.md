@@ -10,7 +10,7 @@ Current keys:
 | `dock.edge` | `bottom` | `top` or `bottom` |
 | `dock.monitorDeviceName` | `null` | Windows display device name; `null` selects the primary display |
 | `dock.size` | `medium` | `small`, `medium` or `large` |
-| `dock.theme` | `midnight` | `black`, `white`, `liquid-glass`, `ios-glass` or `midnight`; rendered over the Windows Mica system backdrop |
+| `dock.theme` | `midnight` | `system`, `black`, `white`, `liquid-glass`, `ios-glass` or `midnight`; rendered over the Windows Mica system backdrop |
 | `dock.trayEnabled` | `true` | Create the native notification-area icon at startup |
 | `dock.hotkeyEnabled` | `true` | Register `Win+Shift+I` at startup |
 | `pinnedApps` | `[]` | User-selected app names and paths |

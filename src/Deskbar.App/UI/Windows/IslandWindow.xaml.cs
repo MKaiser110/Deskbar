@@ -17,6 +17,7 @@ using Windows.Storage;
 using Windows.Storage.Pickers;
 using Windows.UI.ViewManagement;
 using WinRT.Interop;
+using Deskbar.UI.Theme;
 
 namespace Deskbar;
 
@@ -24,6 +25,7 @@ public sealed partial class IslandWindow : Window
 {
     private readonly MediaSessionService _media;
     private string? _monitorDeviceName;
+    private string _themePreference = "midnight";
     private readonly SystemMetricsService _metrics = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly DispatcherTimer _hoverTimer = new() { Interval = TimeSpan.FromMilliseconds(120) };
@@ -39,13 +41,15 @@ public sealed partial class IslandWindow : Window
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Empty;
     private int _panelTransitionVersion;
 
-    public IslandWindow(MediaSessionService media, string? monitorDeviceName)
+    public IslandWindow(MediaSessionService media, string? monitorDeviceName, string themePreference)
     {
         InitializeComponent();
         ShelfList.ItemsSource = _shelfItems;
         SystemBackdrop = new MicaBackdrop();
         _media = media;
         _monitorDeviceName = monitorDeviceName;
+        _themePreference = themePreference;
+        ApplyTheme();
         _timer.Tick += Timer_Tick;
         _hoverTimer.Tick += HoverTimer_Tick;
         _peekTimer.Tick += PeekTimer_Tick;
@@ -116,6 +120,26 @@ public sealed partial class IslandWindow : Window
     }
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
+
+    public void SetThemePreference(string preference)
+    {
+        _themePreference = preference;
+        ApplyTheme();
+    }
+
+    public void RefreshTheme() => ApplyTheme();
+
+    private void ApplyTheme()
+    {
+        var resolved = ThemePreference.Resolve(_themePreference);
+        var dark = resolved is "black" or "midnight" or "liquid-glass" or "ios-glass";
+        IslandShell.Background = new SolidColorBrush(dark
+            ? Microsoft.UI.ColorHelper.FromArgb(240, 8, 9, 11)
+            : Microsoft.UI.ColorHelper.FromArgb(245, 247, 248, 250));
+        IslandShell.BorderBrush = new SolidColorBrush(dark
+            ? Microsoft.UI.ColorHelper.FromArgb(48, 255, 255, 255)
+            : Microsoft.UI.ColorHelper.FromArgb(35, 21, 23, 26));
+    }
 
     public void RefreshBrightness()
     {
