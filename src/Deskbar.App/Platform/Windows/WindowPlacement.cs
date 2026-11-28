@@ -110,7 +110,36 @@ public static class WindowPlacement
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not read the window DPI.");
         }
 
-        return checked((int)Math.Round(value * (double)dpi / 96, MidpointRounding.AwayFromZero));
+        return ScaleDipToPixels(value, dpi);
+    }
+
+    public static int ScaleDipToPixels(int dip, uint dpi)
+    {
+        if (dpi == 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(dpi), "DPI must be positive.");
+        }
+
+        return checked((int)Math.Round(dip * (double)dpi / 96, MidpointRounding.AwayFromZero));
+    }
+
+    public static (int Width, int Height) ClampToWorkArea(
+        DisplayMonitor monitor, int width, int height)
+    {
+        var clampedWidth = Math.Clamp(width, 1, monitor.WorkWidth);
+        var clampedHeight = Math.Clamp(height, 1, monitor.WorkHeight);
+        return (clampedWidth, clampedHeight);
+    }
+
+    public static (int X, int Y) CalculatePosition(
+        DisplayMonitor monitor, int width, int height, int edgeOffset, bool top)
+    {
+        var (clampedWidth, clampedHeight) = ClampToWorkArea(monitor, width, height);
+        var x = monitor.WorkX + (monitor.WorkWidth - clampedWidth) / 2;
+        var y = top
+            ? monitor.WorkY + edgeOffset
+            : monitor.WorkY + monitor.WorkHeight - clampedHeight - edgeOffset;
+        return (x, y);
     }
 
     public static void SetVisible(Window window, bool visible)
@@ -152,10 +181,12 @@ public static class WindowPlacement
             throw new InvalidOperationException("Windows did not report any display monitors.");
         }
 
-        width = Math.Min(width, monitor.WorkWidth);
-        height = Math.Min(height, monitor.WorkHeight);
-        var x = monitor.WorkX + (monitor.WorkWidth - width) / 2;
-        var y = top ? monitor.WorkY + edgeOffset : monitor.WorkY + monitor.WorkHeight - height - edgeOffset;
+        var clamped = ClampToWorkArea(monitor, width, height);
+        width = clamped.Width;
+        height = clamped.Height;
+        var position = CalculatePosition(monitor, width, height, edgeOffset, top);
+        var x = position.X;
+        var y = position.Y;
         appWindow.Resize(new SizeInt32(width, height));
         appWindow.Move(new PointInt32(x, y));
     }

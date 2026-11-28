@@ -1,0 +1,57 @@
+using Deskbar.Platform.Windows;
+using Xunit;
+
+namespace Deskbar.UnitTests;
+
+public sealed class WindowPlacementTests
+{
+    [Theory]
+    [InlineData(96, 156, 156)]
+    [InlineData(144, 156, 234)]
+    [InlineData(192, 62, 124)]
+    public void DipValuesScaleWithWindowDpi(uint dpi, int dip, int expected)
+    {
+        Assert.Equal(expected, WindowPlacement.ScaleDipToPixels(dip, dpi));
+    }
+
+    [Fact]
+    public void WindowSizeIsClampedToWorkArea()
+    {
+        var monitor = CreateMonitor();
+
+        Assert.Equal((800, 600),
+            WindowPlacement.ClampToWorkArea(monitor, 1200, 900));
+        Assert.Equal((1, 1),
+            WindowPlacement.ClampToWorkArea(monitor, 0, -20));
+    }
+
+    [Fact]
+    public void TopAndBottomPositionsStayInsideTheWorkArea()
+    {
+        var monitor = CreateMonitor();
+
+        Assert.Equal((-200, 20),
+            WindowPlacement.CalculatePosition(monitor, 1000, 100, 20, true));
+        Assert.Equal((-200, 480),
+            WindowPlacement.CalculatePosition(monitor, 1000, 100, 20, false));
+    }
+
+    [Fact]
+    public void ZeroDpiIsRejected()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => WindowPlacement.ScaleDipToPixels(100, 0));
+    }
+
+    private static DisplayMonitor CreateMonitor() => new(
+        @"\\.\DISPLAY1",
+        X: -200,
+        Y: 0,
+        Width: 1000,
+        Height: 700,
+        WorkX: -200,
+        WorkY: 0,
+        WorkWidth: 800,
+        WorkHeight: 600,
+        IsPrimary: true);
+}
