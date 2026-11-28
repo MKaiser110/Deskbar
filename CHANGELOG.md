@@ -5,7 +5,8 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
-- Bounded extraction of original iCalendar event properties and parameters from CalDAV resources; recurrence and event interpretation remain unimplemented.
+- Internal iCalendar single date/time parsing distinguishes all-day, UTC, floating and unresolved TZID values without guessing time zones.
+- Bounded extraction of original iCalendar event properties and parameters from CalDAV resources; recurrence and complete event interpretation remain unimplemented.
 - On-demand CalDAV account connection test with cancellable, bounded month query and explicit error states; appointments are not displayed or cached.
 - Add and remove local CalDAV accounts from the Dock context menu; credentials are stored separately in Windows Credential Manager. Event sync is not yet available.
 - Backward-compatible CalDAV account metadata in settings, with validated HTTPS collection URLs and no password fields; account setup is not yet exposed.

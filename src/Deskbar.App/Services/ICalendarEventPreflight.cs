@@ -179,7 +179,7 @@ internal static class ICalendarEventPreflight
         return (name, line[(delimiter + 1)..], parameters);
     }
 
-    private static void ValidateParameters(ReadOnlySpan<char> parameters)
+    internal static void ValidateParameters(ReadOnlySpan<char> parameters)
     {
         var index = 0;
         while (index < parameters.Length)
