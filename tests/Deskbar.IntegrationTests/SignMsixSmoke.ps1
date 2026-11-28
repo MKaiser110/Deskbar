@@ -3,6 +3,7 @@ $directory = Join-Path ([IO.Path]::GetTempPath()) ("DeskbarSignTest_" + [Guid]::
 $oldProgramFiles = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)', 'Process')
 $oldLog = [Environment]::GetEnvironmentVariable('DESKBAR_TEST_SIGNTOOL_LOG', 'Process')
 $oldPassword = [Environment]::GetEnvironmentVariable('DESKBAR_PFX_PASSWORD', 'Process')
+$oldFailure = [Environment]::GetEnvironmentVariable('DESKBAR_TEST_SIGNTOOL_FAIL', 'Process')
 
 try {
     $scriptDirectory = Join-Path $directory 'scripts'
@@ -25,13 +26,14 @@ public static class FakeSignTool
     {
         File.AppendAllText(Environment.GetEnvironmentVariable("DESKBAR_TEST_SIGNTOOL_LOG"),
             string.Join("|", args) + Environment.NewLine);
-        return 0;
+        return args[0] == Environment.GetEnvironmentVariable("DESKBAR_TEST_SIGNTOOL_FAIL") ? 17 : 0;
     }
 }
 '@
     [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', (Join-Path $directory 'sdk'), 'Process')
     $env:DESKBAR_TEST_SIGNTOOL_LOG = Join-Path $directory 'sign-arguments.txt'
     $env:DESKBAR_PFX_PASSWORD = 'synthetic-password'
+    [Environment]::SetEnvironmentVariable('DESKBAR_TEST_SIGNTOOL_FAIL', $null, 'Process')
     $script = Join-Path $scriptDirectory 'sign-msix.ps1'
 
     & $script -CertificateThumbprint '0123456789' | Out-Null
@@ -53,12 +55,48 @@ public static class FakeSignTool
     if ($lines.Count -ne 2 -or $lines[0] -notmatch '\|/f\|' -or $lines[0] -notmatch '\|/p\|synthetic-password\|') {
         throw 'Synthetic PFX arguments were not passed correctly.'
     }
-    Write-Output 'PASS signing arguments and centralized package version (fake SignTool)'
+
+    foreach ($failure in @(
+        @{ Command = 'sign'; Error = 'SignTool failed with exit code 17.'; Calls = 1 },
+        @{ Command = 'verify'; Error = 'Signed package verification failed with exit code 17.'; Calls = 2 }
+    )) {
+        Remove-Item -LiteralPath $env:DESKBAR_TEST_SIGNTOOL_LOG
+        $env:DESKBAR_TEST_SIGNTOOL_FAIL = $failure.Command
+        try {
+            & $script -PackagePath $package -CertificateThumbprint '0123456789' | Out-Null
+            throw 'Expected the synthetic SignTool failure to be reported.'
+        }
+        catch {
+            if ($_.Exception.Message -ne $failure.Error) {
+                throw
+            }
+        }
+        $lines = @(Get-Content -LiteralPath $env:DESKBAR_TEST_SIGNTOOL_LOG)
+        if ($lines.Count -ne $failure.Calls) {
+            throw "Unexpected SignTool calls after synthetic $($failure.Command) failure."
+        }
+    }
+
+    [IO.File]::WriteAllText((Join-Path $directory 'Directory.Build.props'), '<Project><PropertyGroup><Version>invalid</Version></PropertyGroup></Project>')
+    try {
+        & $script -CertificateThumbprint '0123456789' | Out-Null
+        throw 'Expected the invalid central version to be rejected.'
+    }
+    catch {
+        if ($_.Exception.Message -ne 'Directory.Build.props must define exactly one three-part semantic Version.') {
+            throw
+        }
+    }
+    # GitHub Actions propagates the last native exit code, including expected failures.
+    [Environment]::SetEnvironmentVariable('DESKBAR_TEST_SIGNTOOL_FAIL', $null, 'Process')
+    & $script -PackagePath $package -CertificateThumbprint '0123456789' | Out-Null
+    Write-Output 'PASS signing arguments, version validation and failure handling (fake SignTool)'
 }
 finally {
     [Environment]::SetEnvironmentVariable('ProgramFiles(x86)', $oldProgramFiles, 'Process')
     [Environment]::SetEnvironmentVariable('DESKBAR_TEST_SIGNTOOL_LOG', $oldLog, 'Process')
     [Environment]::SetEnvironmentVariable('DESKBAR_PFX_PASSWORD', $oldPassword, 'Process')
+    [Environment]::SetEnvironmentVariable('DESKBAR_TEST_SIGNTOOL_FAIL', $oldFailure, 'Process')
     if (Test-Path -LiteralPath $directory) {
         Remove-Item -LiteralPath $directory -Recurse -Force
     }

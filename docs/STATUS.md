@@ -64,7 +64,7 @@
 - Optimize and profile memory; current WinUI idle sample is over budget.
 - Sign and install the MSIX on a clean Windows 11 machine using the externally managed PFX/thumbprint script; actual certificate trust remains open.
 - The tag-driven GitHub Release workflow passes local `actionlint`; its secret validation was exercised with synthetic data. It still requires external PFX secrets and a real GitHub release/signing validation.
-- The signing script passes PFX passwords as SignTool process arguments, which may be exposed by local process-inspection tools; address this before production signing. Store selection and versioned package paths are covered by a fake-SignTool probe, not real signing.
+- The signing script passes PFX passwords as SignTool process arguments, which may be exposed by local process-inspection tools; address this before production signing. Build and release workflows include a fake-SignTool probe for arguments, version validation and simulated failures; this is not real signing and a GitHub run with the probe is not yet confirmed.
 - Validate real monitor hot-plug and DPI changes; add a broader widget registry.
 - Verify startup/idle budgets with measurements.
 

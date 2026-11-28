@@ -40,6 +40,10 @@ jobs:
       - name: Test
         run: dotnet test .\Deskbar.sln -c Release -p:Platform=x64 --no-build --no-restore
 
+      - name: Test signing script with synthetic data
+        shell: powershell
+        run: .\tests\Deskbar.IntegrationTests\SignMsixSmoke.ps1
+
       - name: Build unsigned x64 MSIX
         run: .\scripts\package-msix.ps1
 

@@ -173,7 +173,7 @@ $env:DESKBAR_PFX_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($
 
 The default package path uses the central version in `Directory.Build.props`. The script signs with SHA-256, adds a timestamp, verifies the package and prints only the package path. For PFX signing it passes the password to SignTool as a process argument, which other local process-inspection tools may expose; use only a trusted machine. PFX files, private keys, passwords and certificate-store secrets must remain outside the repository.
 
-On Windows PowerShell 5.1, the isolated signing-argument probe uses a fake SignTool and synthetic data; it does not sign a package or access certificate stores:
+The build and release workflows run an isolated signing-script probe in Windows PowerShell 5.1. It checks arguments, version validation, and simulated signing/verification failures using a fake SignTool and synthetic data; it does not sign a package or access certificate stores. Run it locally with:
 
 ```powershell
 .\tests\Deskbar.IntegrationTests\SignMsixSmoke.ps1
