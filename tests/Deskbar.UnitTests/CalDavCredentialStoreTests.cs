@@ -228,7 +228,7 @@ public sealed class CalDavCredentialStoreTests
         }
     }
 
-    private sealed class FakeNative : ICredentialNative
+    internal sealed class FakeNative : ICredentialNative
     {
         public Dictionary<string, (string User, byte[] Blob)> Entries { get; } = new();
         public int Error { get; init; }

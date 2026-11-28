@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
+using System.Net;
 using Windows.Graphics;
 using Windows.UI;
 using WinRT.Interop;
@@ -19,6 +20,7 @@ public sealed partial class DockWindow : Window
 {
     private readonly AppSettings _settings;
     private readonly SettingsEditor _settingsEditor;
+    private readonly CalDavAccountManager _calDavAccounts;
     private readonly MediaSessionService _media;
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
@@ -63,6 +65,9 @@ public sealed partial class DockWindow : Window
         var settingsMenuItem = new MenuFlyoutItem { Text = "Einstellungen..." };
         settingsMenuItem.Click += Settings_Click;
         _dockContextFlyout.Items.Add(settingsMenuItem);
+        var calendarMenuItem = new MenuFlyoutItem { Text = "CalDAV-Konten..." };
+        calendarMenuItem.Click += CalDavAccounts_Click;
+        _dockContextFlyout.Items.Add(calendarMenuItem);
         var taskbarSettingsMenuItem = new MenuFlyoutItem { Text = "Windows-Taskleisteneinstellungen..." };
         taskbarSettingsMenuItem.Click += TaskbarSettings_Click;
         _dockContextFlyout.Items.Add(taskbarSettingsMenuItem);
@@ -78,6 +83,7 @@ public sealed partial class DockWindow : Window
         _dockContextFlyout.Items.Add(quitMenuItem);
         _settings = settings;
         _settingsEditor = new SettingsEditor(settings, settingsStore.SaveAsync);
+        _calDavAccounts = new CalDavAccountManager(settings, _settingsEditor, new CalDavCredentialStore());
         _media = media;
         _media.SnapshotChanged += Media_SnapshotChanged;
         _widgetTimer.Tick += WidgetTimer_Tick;
@@ -1006,6 +1012,132 @@ public sealed partial class DockWindow : Window
         StartupStatus.EnabledByPolicy => "Autostart ist durch eine Windows-Richtlinie aktiviert.",
         _ => "Windows kann den Autostart in den Systemeinstellungen oder durch Richtlinien deaktivieren."
     };
+
+    private async void CalDavAccounts_Click(object sender, RoutedEventArgs args)
+    {
+        while (!_lifetimeToken.IsCancellationRequested)
+        {
+            var list = new ListView { SelectionMode = ListViewSelectionMode.Single, MaxHeight = 260 };
+            foreach (var account in _settings.CalDavAccounts)
+            {
+                list.Items.Add(new ListViewItem { Content = $"{account.Name}\n{account.CollectionUrl}", Tag = account.Id });
+            }
+            var panel = new StackPanel { Spacing = 8 };
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Konten werden lokal gespeichert. Termine und Synchronisierung sind noch nicht verfügbar.",
+                TextWrapping = TextWrapping.Wrap
+            });
+            if (list.Items.Count == 0)
+            {
+                panel.Children.Add(new TextBlock { Text = "Keine CalDAV-Konten eingerichtet." });
+            }
+            panel.Children.Add(list);
+            var dialog = new ContentDialog
+            {
+                Title = "CalDAV-Konten",
+                Content = panel,
+                PrimaryButtonText = "Hinzufügen",
+                SecondaryButtonText = "Entfernen",
+                CloseButtonText = "Schließen",
+                IsSecondaryButtonEnabled = false
+            };
+            list.SelectionChanged += (_, _) => dialog.IsSecondaryButtonEnabled = list.SelectedItem is not null;
+            var result = await ShowDialogAsync(dialog);
+            if (_lifetimeToken.IsCancellationRequested || result == ContentDialogResult.None)
+            {
+                return;
+            }
+            if (result == ContentDialogResult.Primary)
+            {
+                await AddCalDavAccountAsync();
+            }
+            else if (list.SelectedItem is ListViewItem { Tag: Guid id })
+            {
+                await RemoveCalDavAccountAsync(id);
+            }
+        }
+    }
+
+    private async Task AddCalDavAccountAsync()
+    {
+        var name = new TextBox { Header = "Name", MaxLength = 128 };
+        var url = new TextBox { Header = "HTTPS-Kalenderadresse (Collection)", MaxLength = 2048 };
+        var user = new TextBox { Header = "Benutzername", MaxLength = 513 };
+        var password = new PasswordBox { Header = "Passwort oder App-Passwort", MaxLength = 1280 };
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(name);
+        panel.Children.Add(url);
+        panel.Children.Add(user);
+        panel.Children.Add(password);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Die Kalenderadresse muss bekannt sein und darf keine Zugangsdaten enthalten. Das Passwort wird im Windows-Anmeldeinformationsmanager gespeichert; die Verbindung wird noch nicht geprüft.",
+            TextWrapping = TextWrapping.Wrap
+        });
+        var dialog = new ContentDialog
+        {
+            Title = "CalDAV-Konto hinzufügen",
+            Content = panel,
+            PrimaryButtonText = "Speichern",
+            CloseButtonText = "Abbrechen"
+        };
+        try
+        {
+            if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || _lifetimeToken.IsCancellationRequested)
+            {
+                return;
+            }
+            var credential = new NetworkCredential(user.Text, password.Password);
+            password.Password = string.Empty;
+            await _calDavAccounts.AddAsync(name.Text.Trim(), url.Text.Trim(), credential, _lifetimeToken);
+        }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not add the CalDAV account.", exception);
+            if (!_lifetimeToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"Das CalDAV-Konto konnte nicht hinzugefügt werden.\n{exception.Message}");
+            }
+        }
+        finally
+        {
+            password.Password = string.Empty;
+        }
+    }
+
+    private async Task RemoveCalDavAccountAsync(Guid id)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "CalDAV-Konto entfernen?",
+            Content = "Die lokalen Kontoeinstellungen und Zugangsdaten werden entfernt. Der Kalender auf dem Server bleibt unverändert.",
+            PrimaryButtonText = "Entfernen",
+            CloseButtonText = "Abbrechen"
+        };
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || _lifetimeToken.IsCancellationRequested)
+        {
+            return;
+        }
+        try
+        {
+            await _calDavAccounts.RemoveAsync(id, _lifetimeToken);
+        }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not remove the CalDAV account.", exception);
+            if (!_lifetimeToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"Das CalDAV-Konto konnte nicht entfernt werden.\n{exception.Message}");
+            }
+        }
+    }
 
     private async void Widgets_Click(object sender, RoutedEventArgs args)
     {

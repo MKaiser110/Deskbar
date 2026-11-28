@@ -20,6 +20,8 @@ The development run is unpackaged. Unsigned MSIX generation is available through
 
 On an isolated desktop, manually verify the Calendar tab by navigating between months and years, selecting and clearing a day, collapsing and reopening the Island, changing tabs and resizing to a small work area. Check that the selected date is reflected in the label and survives tab changes, the calendar remains usable, the other tabs return to their normal size and the notice clearly states that appointments and CalDAV are unavailable. This interactive validation has not yet been performed.
 
+On an isolated Windows user profile, test **CalDAV-Konten...** with synthetic credentials and a non-routable HTTPS URL: add, close and reopen, cancel a removal, then remove and verify the corresponding test credential is gone. Check that no password appears in settings JSON and that no network request or remote calendar change occurs. Do not use real credentials for this probe. UI and native credential writes have not yet been validated interactively.
+
 For the interactive display-notification smoke test, build Release x64, close any running Deskbar instance and run on an unlocked desktop:
 
 ```powershell

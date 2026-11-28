@@ -229,12 +229,17 @@ public sealed class SettingsStore
             throw new InvalidDataException("Enabled widgets must be unique non-empty identifiers.");
         }
 
-        if (settings.CalDavAccounts.Count > 20 ||
-            settings.CalDavAccounts.Any(account => account is null || account.Id == Guid.Empty ||
+        ValidateCalDavAccounts(settings.CalDavAccounts);
+    }
+
+    internal static void ValidateCalDavAccounts(IReadOnlyCollection<CalDavAccount> accounts)
+    {
+        if (accounts.Count > 20 ||
+            accounts.Any(account => account is null || account.Id == Guid.Empty ||
                 string.IsNullOrWhiteSpace(account.Name) || account.Name.Length > 128 ||
                 string.IsNullOrWhiteSpace(account.CollectionUrl) || account.CollectionUrl.Length > 2048 ||
                 !IsCalDavCollection(account.CollectionUrl)) ||
-            settings.CalDavAccounts.Select(account => account.Id).Distinct().Count() != settings.CalDavAccounts.Count)
+            accounts.Select(account => account.Id).Distinct().Count() != accounts.Count)
         {
             throw new InvalidDataException("CalDAV accounts must have unique IDs, valid names and valid HTTPS collection URLs.");
         }
