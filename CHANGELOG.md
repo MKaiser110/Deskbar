@@ -64,6 +64,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Reject media operations after disposal and discard a pending media-manager result when shutdown has already completed.
 - Preserve maximized and arranged window layouts when activating running applications from the Dock; only minimized windows are restored.
 - Read fragmented single-instance activation messages completely, reject malformed messages and bound stalled pipe reads.
 - Derive the default signing package path from the central version and allow thumbprint signing from either Windows certificate store.

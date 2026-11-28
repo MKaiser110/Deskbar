@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 146 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 148 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -19,7 +19,7 @@
 - GPU-backed opacity transition for Island expansion/collapse.
 - Island expansion and collapse check the Windows animation setting; the animations-enabled path was smoke-tested, while the disabled path still needs interactive validation.
 - The compact Island uses a 62-DIP window for its 36-DIP header buttons; visible button height was verified at 96 DPI.
-- GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session.
+- GSMTC media controls, timer and basic CPU/RAM view. Play/pause, previous/next and changing player capabilities were tested with a local Firefox media session. Disposal guards and a manager request completing after disposal are unit-tested; simultaneous media callbacks and shutdown still need further lifecycle testing.
 - The temporary Shelf supports file selection and file/folder drops, opening and removal without deleting originals. File picker, deduplication, mouse navigation and file drag in/out were smoke-tested; folder drops and touch remain unverified.
 - The timer uses monotonic elapsed time, a completion sound and a five-second Island peek. Resume messages re-evaluate and reschedule a running timer; synthetic resume and elapsed-time edge cases were tested, but actual sleep/resume still needs validation. One-minute timers and peek visibility/expiry were previously tested collapsed and after a borderless fullscreen window on one display.
 - Resume handling now refreshes countdown timing plus battery, network, audio, brightness and GSMTC status; synthetic resume smoke passed, physical sleep/resume remains unverified.

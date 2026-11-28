@@ -5,10 +5,23 @@ namespace Deskbar.Services;
 
 public sealed class MediaSessionService : IDisposable
 {
+    private readonly Func<Task<GlobalSystemMediaTransportControlsSessionManager?>> _requestManager;
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private GlobalSystemMediaTransportControlsSession? _activeSession;
-    private bool _disposed;
+    private volatile bool _disposed;
     private long _refreshVersion;
+
+    public MediaSessionService() : this(RequestManagerAsync)
+    {
+    }
+
+    internal MediaSessionService(Func<Task<GlobalSystemMediaTransportControlsSessionManager?>> requestManager)
+    {
+        _requestManager = requestManager;
+    }
+
+    private static async Task<GlobalSystemMediaTransportControlsSessionManager?> RequestManagerAsync() =>
+        await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
 
     public event EventHandler<MediaSnapshot>? SnapshotChanged;
 
@@ -20,13 +33,20 @@ public sealed class MediaSessionService : IDisposable
             return;
         }
 
-        _manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        var manager = await _requestManager();
+        if (_disposed)
+        {
+            return;
+        }
+
+        _manager = manager ?? throw new InvalidOperationException("Windows returned no media session manager.");
         _manager.CurrentSessionChanged += OnCurrentSessionChanged;
         await RefreshAsync();
     }
 
     public async Task RefreshAsync()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         var refreshVersion = Interlocked.Increment(ref _refreshVersion);
         var session = _manager?.GetCurrentSession();
         if (session is null)
@@ -93,9 +113,12 @@ public sealed class MediaSessionService : IDisposable
         await RefreshAsync();
     }
 
-    private GlobalSystemMediaTransportControlsSession GetCurrentSession() =>
-        _manager?.GetCurrentSession()
-        ?? throw new InvalidOperationException("There is no active media session.");
+    private GlobalSystemMediaTransportControlsSession GetCurrentSession()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _manager?.GetCurrentSession()
+            ?? throw new InvalidOperationException("There is no active media session.");
+    }
 
     private async void OnCurrentSessionChanged(
         GlobalSystemMediaTransportControlsSessionManager sender,
@@ -144,6 +167,10 @@ public sealed class MediaSessionService : IDisposable
         try
         {
             await RefreshAsync();
+        }
+        catch (ObjectDisposedException) when (_disposed)
+        {
+            // A queued Windows event can arrive during shutdown.
         }
         catch (Exception exception)
         {

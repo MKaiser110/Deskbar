@@ -1,4 +1,5 @@
 using Deskbar.Services;
+using Windows.Media.Control;
 using Xunit;
 
 namespace Deskbar.UnitTests;
@@ -44,5 +45,38 @@ public sealed class MediaSnapshotTests
         await Assert.ThrowsAsync<InvalidOperationException>(service.TogglePlaybackAsync);
         await Assert.ThrowsAsync<InvalidOperationException>(service.SkipPreviousAsync);
         await Assert.ThrowsAsync<InvalidOperationException>(service.SkipNextAsync);
+    }
+
+    [Fact]
+    public async Task DisposedServiceRejectsOperationsWithoutPublishingSnapshots()
+    {
+        var service = new MediaSessionService();
+        var snapshots = 0;
+        service.SnapshotChanged += (_, _) => snapshots++;
+        service.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(service.StartAsync);
+        await Assert.ThrowsAsync<ObjectDisposedException>(service.RefreshAsync);
+        await Assert.ThrowsAsync<ObjectDisposedException>(service.TogglePlaybackAsync);
+        await Assert.ThrowsAsync<ObjectDisposedException>(service.SkipPreviousAsync);
+        await Assert.ThrowsAsync<ObjectDisposedException>(service.SkipNextAsync);
+        Assert.Equal(0, snapshots);
+    }
+
+    [Fact]
+    public async Task PendingStartupDoesNotUseManagerAfterDisposal()
+    {
+        var request = new TaskCompletionSource<GlobalSystemMediaTransportControlsSessionManager?>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new MediaSessionService(() => request.Task);
+        var snapshots = 0;
+        service.SnapshotChanged += (_, _) => snapshots++;
+
+        var startup = service.StartAsync();
+        service.Dispose();
+        request.SetResult(null);
+        await startup;
+
+        Assert.Equal(0, snapshots);
     }
 }
