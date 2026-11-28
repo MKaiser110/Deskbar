@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Deskbar.Services;
 
-internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Count)
+internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Count, DateOnly? Until)
 {
     public static ICalendarDailyRecurrence Parse(ICalendarSourceProperty property)
     {
@@ -27,6 +27,7 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         string? frequency = null;
         int? interval = null;
         int? count = null;
+        DateOnly? until = null;
         foreach (var part in property.Value.Split(';'))
         {
             var equals = part.IndexOf('=');
@@ -60,6 +61,19 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
                 }
                 count = PositiveInteger(value);
             }
+            else if (name.Equals("UNTIL", StringComparison.OrdinalIgnoreCase))
+            {
+                if (until is not null)
+                {
+                    throw new InvalidDataException("An iCalendar recurrence rule has duplicate UNTIL.");
+                }
+                if (!DateOnly.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out var end))
+                {
+                    throw new InvalidDataException("An all-day recurrence UNTIL must be a valid DATE.");
+                }
+                until = end;
+            }
             else
             {
                 throw new NotSupportedException("This iCalendar recurrence rule is not supported.");
@@ -73,7 +87,11 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         {
             throw new NotSupportedException("Only daily all-day recurrence is supported.");
         }
-        return new ICalendarDailyRecurrence(interval ?? 1, count);
+        if (count is not null && until is not null)
+        {
+            throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
+        }
+        return new ICalendarDailyRecurrence(interval ?? 1, count, until);
     }
 
     public IReadOnlyList<ICalendarEventBaseInterval> OnDay(
@@ -83,7 +101,12 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         {
             throw new NotSupportedException("Only daily all-day recurrence is supported.");
         }
-        var daysSinceStart = day.DayNumber - DateOnly.FromDateTime(baseInterval.Start).DayNumber;
+        var startDay = DateOnly.FromDateTime(baseInterval.Start);
+        if (Until is { } until && until < startDay)
+        {
+            throw new InvalidDataException("An iCalendar recurrence UNTIL precedes DTSTART.");
+        }
+        var daysSinceStart = day.DayNumber - startDay.DayNumber;
         if (daysSinceStart < 0)
         {
             return [];
@@ -94,6 +117,10 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         if (Count is { } count)
         {
             last = Math.Min(last, count - 1);
+        }
+        if (Until is { } endDate)
+        {
+            last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / Interval);
         }
         if (last < first)
         {

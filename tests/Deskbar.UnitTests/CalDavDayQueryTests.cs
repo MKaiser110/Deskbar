@@ -86,6 +86,7 @@ public sealed class CalDavDayQueryTests
 
     [Theory]
     [InlineData("RRULE:FREQ=DAILY\n")]
+    [InlineData("RRULE:FREQ=DAILY;UNTIL=20260304T120000Z\n")]
     [InlineData("RDATE:20260302T120000Z\n")]
     [InlineData("EXDATE:20260302T120000Z\n")]
     [InlineData("EXRULE:FREQ=DAILY\n")]
@@ -122,6 +123,81 @@ public sealed class CalDavDayQueryTests
             Assert.Equal(interval.Start.AddDays(1), interval.EndExclusive);
             Assert.Equal("Daily", interval.Fields.SummaryText);
         }
+    }
+
+    [Theory]
+    [InlineData(2026, 2, 27, true)]
+    [InlineData(2026, 2, 28, false)]
+    [InlineData(2026, 3, 1, true)]
+    [InlineData(2026, 3, 2, false)]
+    [InlineData(2026, 3, 3, true)]
+    [InlineData(2026, 3, 4, false)]
+    [InlineData(2026, 3, 5, false)]
+    public async Task UntilIncludesItsDateAndRespectsInterval(int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260227\nRRULE:UNTIL=20260303;FREQ=DAILY;INTERVAL=2\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), DstZone(), CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+        if (expected)
+        {
+            Assert.Equal(new DateTime(year, month, day), result[0].BaseInterval.Start);
+        }
+    }
+
+    [Fact]
+    public async Task LastOccurrenceCanContinueBeyondUntil()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260227\nDURATION:P2D\nRRULE:FREQ=DAILY;UNTIL=20260228\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None);
+
+        var interval = Assert.Single(result).BaseInterval;
+        Assert.Equal(new DateTime(2026, 2, 28), interval.Start);
+        Assert.Equal(new DateTime(2026, 3, 2), interval.EndExclusive);
+    }
+
+    [Fact]
+    public async Task UntilBetweenOccurrencesStopsAtThePreviousStart()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260227\nRRULE:FREQ=DAILY;INTERVAL=2;UNTIL=20260302\n"));
+
+        var included = await Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None);
+        var excluded = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 3), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2026, 3, 1), Assert.Single(included).BaseInterval.Start);
+        Assert.Empty(excluded);
+    }
+
+    [Fact]
+    public async Task UntilCanEqualStartOnLeapDay()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20240229\nRRULE:FREQ=DAILY;UNTIL=20240229\n"));
+
+        var included = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var excluded = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 3, 1), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2024, 2, 29), Assert.Single(included).BaseInterval.Start);
+        Assert.Empty(excluded);
+    }
+
+    [Fact]
+    public async Task UntilBeforeStartFailsWithoutPartialResults()
+    {
+        var calendar = Calendar(Event("valid", "DTSTART;VALUE=DATE:20260301\n"),
+            Event("series", "DTSTART;VALUE=DATE:20260302\nRRULE:FREQ=DAILY;UNTIL=20260301\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
     }
 
     [Fact]
@@ -238,7 +314,6 @@ public sealed class CalDavDayQueryTests
     [Theory]
     [InlineData("RRULE:FREQ=WEEKLY\n")]
     [InlineData("RRULE:FREQ=DAILY;BYDAY=MO\n")]
-    [InlineData("RRULE:FREQ=DAILY;UNTIL=20260304\n")]
     [InlineData("RRULE:FREQ=DAILY\nEXDATE;VALUE=DATE:20260301\n")]
     [InlineData("RRULE;X-EXTENSION=1:FREQ=DAILY\n")]
     public async Task UnsupportedAllDayRecurrenceFailsWithoutPartialResults(string recurrence)
@@ -255,6 +330,10 @@ public sealed class CalDavDayQueryTests
     [InlineData("RRULE:FREQ=DAILY;INTERVAL=0\n")]
     [InlineData("RRULE:FREQ=DAILY;COUNT=2147483648\n")]
     [InlineData("RRULE:FREQ=DAILY;COUNT=2;COUNT=3\n")]
+    [InlineData("RRULE:FREQ=DAILY;UNTIL=20260230\n")]
+    [InlineData("RRULE:FREQ=DAILY;UNTIL=20260301T000000Z\n")]
+    [InlineData("RRULE:FREQ=DAILY;UNTIL=20260301;UNTIL=20260302\n")]
+    [InlineData("RRULE:FREQ=DAILY;COUNT=1;UNTIL=20260301\n")]
     [InlineData("RRULE:INTERVAL=2\n")]
     [InlineData("RRULE:FREQ=DAILY;\n")]
     [InlineData("RRULE;VALUE=TEXT:FREQ=DAILY\n")]
