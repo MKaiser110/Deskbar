@@ -45,6 +45,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Bring both overlays to the topmost position after hotkey, tray or second-process activation.
 - Replaced duplicate Dock/Island system subclasses with one shared Dock system listener for display, clock, power and resume notifications.
 - Reduced Dock densities to taskbar-like heights: 52 DIP small, 60 DIP medium and 68 DIP large.
 - Extracted Mixed-DPI monitor sizing and work-area position calculations into unit-tested helpers.

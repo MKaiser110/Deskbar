@@ -105,6 +105,14 @@ public partial class App : Application
             _islandWindow?.ShowNotification("Deskbar", "Aktiviert");
             _dockWindow.Activate();
             _islandWindow?.Activate();
+            if (_dockWindow is not null)
+            {
+                WindowInterop.BringToFront(_dockWindow);
+            }
+            if (_islandWindow is not null)
+            {
+                WindowInterop.BringToFront(_islandWindow);
+            }
         });
     }
 

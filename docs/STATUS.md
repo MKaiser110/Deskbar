@@ -45,6 +45,7 @@
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
 - A stable regression run passed Island sizing, battery/network/volume/brightness status, display/work-area changes, Dock overflow, clock notifications, taskbar settings, the Win+Shift+I route and synthetic resume handling.
 - Dock and Island now share one system listener instead of duplicate window subclasses; unit tests pass, while the latest shared-desktop display smoke could not find the Dock window in the foreign foreground state.
+- Activation now calls BringToFront for both overlays after hotkey, tray or pipe activation; real UI smoke remains blocked while a foreign foreground fullscreen state hides Deskbar.
 - The Island includes a Calendar tab with the local date and a UI-Automation-tested launcher for `ms-calendar:`; it does not claim or fabricate account appointments.
 - Offline Diagnostics and About dialogs expose local version/log/license data without telemetry or update checks.
 
