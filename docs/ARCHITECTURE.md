@@ -16,7 +16,8 @@ flowchart TD
     User --> DockWindow
     User --> IslandWindow
     DockWindow --> DialogWindow
-    DockWindow --> SettingsStore
+    DockWindow --> SettingsEditor
+    SettingsEditor --> SettingsStore
     App --> SingleInstance
     App --> DockWindow
     App --> IslandWindow

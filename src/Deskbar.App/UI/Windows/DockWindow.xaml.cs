@@ -18,7 +18,7 @@ namespace Deskbar;
 public sealed partial class DockWindow : Window
 {
     private readonly AppSettings _settings;
-    private readonly SettingsStore _settingsStore;
+    private readonly SettingsEditor _settingsEditor;
     private readonly MediaSessionService _media;
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
@@ -29,8 +29,8 @@ public sealed partial class DockWindow : Window
     private readonly MenuFlyoutItem _removePinnedItem = new() { Text = "App aus Dock entfernen" };
     private readonly MenuFlyoutSeparator _pinnedSeparator = new();
     private readonly SemaphoreSlim _pinnedOperations = new(1, 1);
-    private readonly CancellationTokenSource _pinnedLifetime = new();
-    private readonly CancellationToken _pinnedToken;
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly CancellationToken _lifetimeToken;
     private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
@@ -43,7 +43,7 @@ public sealed partial class DockWindow : Window
 
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
     {
-        _pinnedToken = _pinnedLifetime.Token;
+        _lifetimeToken = _lifetime.Token;
         InitializeComponent();
         DockRoot.AddHandler(
             UIElement.PointerPressedEvent,
@@ -76,7 +76,7 @@ public sealed partial class DockWindow : Window
         quitMenuItem.Click += Quit_Click;
         _dockContextFlyout.Items.Add(quitMenuItem);
         _settings = settings;
-        _settingsStore = settingsStore;
+        _settingsEditor = new SettingsEditor(settings, settingsStore.SaveAsync);
         _media = media;
         _media.SnapshotChanged += Media_SnapshotChanged;
         _widgetTimer.Tick += WidgetTimer_Tick;
@@ -402,8 +402,8 @@ public sealed partial class DockWindow : Window
 
     private void DockWindow_Closed(object sender, WindowEventArgs args)
     {
-        _pinnedLifetime.Cancel();
-        _pinnedLifetime.Dispose();
+        _lifetime.Cancel();
+        _lifetime.Dispose();
         _widgetTimer.Stop();
         _media.SnapshotChanged -= Media_SnapshotChanged;
         _dialogWindow?.Dismiss();
@@ -437,7 +437,7 @@ public sealed partial class DockWindow : Window
 
     private async void AddApp_Click(object sender, RoutedEventArgs args)
     {
-        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _pinnedToken))
+        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _lifetimeToken))
         {
             return;
         }
@@ -451,7 +451,7 @@ public sealed partial class DockWindow : Window
             InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
 
             var file = await picker.PickSingleFileAsync();
-            if (file is null || _pinnedToken.IsCancellationRequested)
+            if (file is null || _lifetimeToken.IsCancellationRequested)
             {
                 return;
             }
@@ -462,31 +462,25 @@ public sealed partial class DockWindow : Window
                 return;
             }
 
-            var previousApps = _settings.PinnedApps;
-            _settings.PinnedApps = [.. previousApps, new PinnedApp { Name = name, Path = file.Path }];
-            try
-            {
-                await _settingsStore.SaveAsync(_settings, _pinnedToken);
-            }
-            catch
-            {
-                _settings.PinnedApps = previousApps;
-                throw;
-            }
+            var apps = new List<PinnedApp>(_settings.PinnedApps) { new() { Name = name, Path = file.Path } };
+            await _settingsEditor.UpdateAsync(
+                static (settings, value) => settings.PinnedApps = value,
+                apps,
+                _lifetimeToken);
 
-            if (!_pinnedToken.IsCancellationRequested)
+            if (!_lifetimeToken.IsCancellationRequested)
             {
                 LoadPinnedApps();
                 WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
             }
         }
-        catch (OperationCanceledException) when (_pinnedToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
         {
         }
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not add pinned app.", exception);
-            if (!_pinnedToken.IsCancellationRequested)
+            if (!_lifetimeToken.IsCancellationRequested)
             {
                 await ShowErrorAsync($"Deskbar konnte die App nicht hinzufügen.\n{exception.Message}");
             }
@@ -563,7 +557,7 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _pinnedToken))
+        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _lifetimeToken))
         {
             return;
         }
@@ -591,34 +585,34 @@ public sealed partial class DockWindow : Window
             PrimaryButtonText = "Entfernen",
             CloseButtonText = "Abbrechen"
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || _pinnedToken.IsCancellationRequested)
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || _lifetimeToken.IsCancellationRequested)
         {
             return;
         }
 
-        var previousApps = _settings.PinnedApps;
-        _settings.PinnedApps = previousApps.Where(item => item != app).ToList();
+        var apps = _settings.PinnedApps.Where(item => item != app).ToList();
         try
         {
-            await _settingsStore.SaveAsync(_settings, _pinnedToken);
+            await _settingsEditor.UpdateAsync(
+                static (settings, value) => settings.PinnedApps = value,
+                apps,
+                _lifetimeToken);
         }
-        catch (OperationCanceledException) when (_pinnedToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
         {
-            _settings.PinnedApps = previousApps;
             return;
         }
         catch (Exception exception)
         {
-            _settings.PinnedApps = previousApps;
             FileLog.Write("ERROR", "Could not remove pinned app.", exception);
-            if (!_pinnedToken.IsCancellationRequested)
+            if (!_lifetimeToken.IsCancellationRequested)
             {
                 await ShowErrorAsync($"Deskbar konnte die App nicht aus dem Dock entfernen.\n{exception.Message}");
             }
             return;
         }
 
-        if (!_pinnedToken.IsCancellationRequested)
+        if (!_lifetimeToken.IsCancellationRequested)
         {
             LoadPinnedApps();
             WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
@@ -637,7 +631,7 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _pinnedToken))
+        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _lifetimeToken))
         {
             return;
         }
@@ -645,32 +639,25 @@ public sealed partial class DockWindow : Window
         var saved = false;
         try
         {
-            var previousApps = _settings.PinnedApps;
-            var reordered = ReorderPinnedApps(previousApps, app, direction);
+            var reordered = ReorderPinnedApps(_settings.PinnedApps, app, direction);
             if (reordered is null)
             {
                 return;
             }
 
-            _settings.PinnedApps = reordered;
-            try
-            {
-                await _settingsStore.SaveAsync(_settings, _pinnedToken);
-                saved = true;
-            }
-            catch
-            {
-                _settings.PinnedApps = previousApps;
-                throw;
-            }
+            await _settingsEditor.UpdateAsync(
+                static (settings, value) => settings.PinnedApps = value,
+                reordered,
+                _lifetimeToken);
+            saved = true;
 
-            if (!_pinnedToken.IsCancellationRequested)
+            if (!_lifetimeToken.IsCancellationRequested)
             {
                 LoadPinnedApps();
                 WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
             }
         }
-        catch (OperationCanceledException) when (_pinnedToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
         {
         }
         catch (Exception exception)
@@ -679,7 +666,7 @@ public sealed partial class DockWindow : Window
                 ? "Die Reihenfolge wurde gespeichert, aber das Dock konnte nicht aktualisiert werden."
                 : "Deskbar konnte die Reihenfolge nicht speichern.";
             FileLog.Write("ERROR", saved ? "Could not update the Dock after reordering pinned apps." : "Could not save pinned app order.", exception);
-            if (!_pinnedToken.IsCancellationRequested)
+            if (!_lifetimeToken.IsCancellationRequested)
             {
                 await ShowErrorAsync($"{message}\n{exception.Message}");
             }
@@ -863,6 +850,11 @@ public sealed partial class DockWindow : Window
             startupDescription = "Autostart ist nicht verfügbar. Details stehen im Deskbar-Protokoll.";
         }
 
+        if (_lifetimeToken.IsCancellationRequested)
+        {
+            return;
+        }
+
         var startupPicker = new CheckBox
         {
             Content = "Deskbar bei der Anmeldung starten",
@@ -917,6 +909,7 @@ public sealed partial class DockWindow : Window
         };
 
         if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary ||
+            _lifetimeToken.IsCancellationRequested ||
             edgePicker.SelectedItem is not ComboBoxItem { Tag: string edge } ||
             sizePicker.SelectedItem is not ComboBoxItem { Tag: string size } ||
             themePicker.SelectedItem is not ComboBoxItem { Tag: string theme })
@@ -924,38 +917,44 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        var oldEdge = _settings.Dock.Edge;
-        var oldSize = _settings.Dock.Size;
-        var oldTheme = _settings.Dock.Theme;
-        var oldMonitor = _settings.Dock.MonitorDeviceName;
-        var oldTray = _settings.Dock.TrayEnabled;
-        var oldHotkey = _settings.Dock.HotkeyEnabled;
-        _settings.Dock.Edge = edge;
-        _settings.Dock.Size = size;
-        _settings.Dock.Theme = theme;
-        _settings.Dock.MonitorDeviceName = (monitorPicker.SelectedItem as ComboBoxItem)?.Tag as string;
-        _settings.Dock.TrayEnabled = trayPicker.IsChecked == true;
-        _settings.Dock.HotkeyEnabled = hotkeyPicker.IsChecked == true;
+        var dock = new DockSettings
+        {
+            Edge = edge,
+            Size = size,
+            Theme = theme,
+            MonitorDeviceName = (monitorPicker.SelectedItem as ComboBoxItem)?.Tag as string,
+            TrayEnabled = trayPicker.IsChecked == true,
+            HotkeyEnabled = hotkeyPicker.IsChecked == true
+        };
         try
         {
-            await _settingsStore.SaveAsync(_settings);
+            await _settingsEditor.UpdateAsync(
+                static (settings, value) => settings.Dock = value,
+                dock,
+                _lifetimeToken);
+        }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+        {
+            return;
         }
         catch (Exception exception)
         {
-            _settings.Dock.Edge = oldEdge;
-            _settings.Dock.Size = oldSize;
-            _settings.Dock.Theme = oldTheme;
-            _settings.Dock.MonitorDeviceName = oldMonitor;
-            _settings.Dock.TrayEnabled = oldTray;
-            _settings.Dock.HotkeyEnabled = oldHotkey;
             FileLog.Write("ERROR", "Could not save Dock settings.", exception);
-            await ShowErrorAsync($"Deskbar konnte die Einstellungen nicht speichern.\n{exception.Message}");
+            if (!_lifetimeToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"Deskbar konnte die Einstellungen nicht speichern.\n{exception.Message}");
+            }
+            return;
+        }
+
+        if (_lifetimeToken.IsCancellationRequested)
+        {
             return;
         }
 
         ApplyAppearance();
         LoadPinnedApps();
-        WindowPlacement.PlaceDock(this, edge, _settings.Dock.MonitorDeviceName);
+        WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
         if (_island is not null)
         {
             _island.SetMonitor(_settings.Dock.MonitorDeviceName);
@@ -970,7 +969,7 @@ public sealed partial class DockWindow : Window
             {
                 var result = await _startup.SetEnabledAsync(enableStartup, initialStatus);
                 var isEnabled = result is StartupStatus.Enabled or StartupStatus.EnabledByPolicy;
-                if (isEnabled != enableStartup)
+                if (isEnabled != enableStartup && !_lifetimeToken.IsCancellationRequested)
                 {
                     await ShowErrorAsync($"Die Dock-Einstellungen wurden gespeichert, aber der Autostart wurde nicht geändert. {StartupDescription(result)}");
                 }
@@ -978,7 +977,10 @@ public sealed partial class DockWindow : Window
             catch (Exception exception)
             {
                 FileLog.Write("ERROR", "Could not change the Windows startup setting.", exception);
-                await ShowErrorAsync($"Die Dock-Einstellungen wurden gespeichert, aber der Autostart konnte nicht geändert werden.\n{exception.Message}");
+                if (!_lifetimeToken.IsCancellationRequested)
+                {
+                    await ShowErrorAsync($"Die Dock-Einstellungen wurden gespeichert, aber der Autostart konnte nicht geändert werden.\n{exception.Message}");
+                }
             }
         }
     }
@@ -1003,22 +1005,35 @@ public sealed partial class DockWindow : Window
             PrimaryButtonText = "Speichern",
             CloseButtonText = "Abbrechen"
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || _lifetimeToken.IsCancellationRequested)
         {
             return;
         }
 
-        var previousWidgets = _settings.EnabledWidgets;
-        _settings.EnabledWidgets = content.GetEnabledIds();
+        var widgets = content.GetEnabledIds();
         try
         {
-            await _settingsStore.SaveAsync(_settings);
+            await _settingsEditor.UpdateAsync(
+                static (settings, value) => settings.EnabledWidgets = value,
+                widgets,
+                _lifetimeToken);
+        }
+        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+        {
+            return;
         }
         catch (Exception exception)
         {
-            _settings.EnabledWidgets = previousWidgets;
             FileLog.Write("ERROR", "Could not save widget settings.", exception);
-            await ShowErrorAsync($"Deskbar konnte die Widgets nicht speichern.\n{exception.Message}");
+            if (!_lifetimeToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"Deskbar konnte die Widgets nicht speichern.\n{exception.Message}");
+            }
+            return;
+        }
+
+        if (_lifetimeToken.IsCancellationRequested)
+        {
             return;
         }
 

@@ -84,6 +84,119 @@ public sealed class SettingsStoreTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OverlappingEditsOnlyPersistCommittedChanges(bool firstSucceeds)
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            await store.SaveAsync(settings);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var saves = 0;
+            var editor = new SettingsEditor(settings, async (candidate, cancellationToken) =>
+            {
+                if (Interlocked.Increment(ref saves) == 1)
+                {
+                    await release.Task;
+                    if (!firstSucceeds)
+                    {
+                        throw new IOException("Simulated save failure.");
+                    }
+                }
+
+                await store.SaveAsync(candidate, cancellationToken);
+            });
+
+            var first = editor.UpdateAsync(
+                static (state, value) => state.Dock = value,
+                new DockSettings { Edge = "top" },
+                CancellationToken.None);
+            var second = editor.UpdateAsync(
+                static (state, value) => state.EnabledWidgets = value,
+                new List<string> { "clock" },
+                CancellationToken.None);
+
+            Assert.Equal("bottom", settings.Dock.Edge);
+            Assert.Contains("cpu", settings.EnabledWidgets);
+            Assert.False(second.IsCompleted);
+            release.SetResult();
+
+            if (firstSucceeds)
+            {
+                await first;
+            }
+            else
+            {
+                await Assert.ThrowsAsync<IOException>(() => first);
+            }
+
+            await second;
+            var loaded = await store.LoadAsync();
+            Assert.Equal(firstSucceeds ? "top" : "bottom", settings.Dock.Edge);
+            Assert.Equal(settings.Dock.Edge, loaded.Dock.Edge);
+            Assert.Equal(["clock"], settings.EnabledWidgets);
+            Assert.Equal(settings.EnabledWidgets, loaded.EnabledWidgets);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task CancelledQueuedEditDoesNotChangeOrSaveSettings()
+    {
+        var settings = AppSettings.CreateDefault();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saves = 0;
+        var editor = new SettingsEditor(settings, async (_, _) =>
+        {
+            Interlocked.Increment(ref saves);
+            await release.Task;
+        });
+        var first = editor.UpdateAsync(
+            static (state, value) => state.Dock = value,
+            new DockSettings { Edge = "top" },
+            CancellationToken.None);
+        using var lifetime = new CancellationTokenSource();
+        var second = editor.UpdateAsync(
+            static (state, value) => state.EnabledWidgets = value,
+            new List<string> { "clock" },
+            lifetime.Token);
+
+        lifetime.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+        release.SetResult();
+        await first;
+
+        Assert.Equal(1, saves);
+        Assert.Contains("cpu", settings.EnabledWidgets);
+        Assert.Equal("top", settings.Dock.Edge);
+    }
+
+    [Fact]
+    public async Task CommittedSaveIsPublishedEvenIfShutdownStartsDuringSave()
+    {
+        var settings = AppSettings.CreateDefault();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var editor = new SettingsEditor(settings, async (_, _) => await release.Task);
+        using var lifetime = new CancellationTokenSource();
+
+        var save = editor.UpdateAsync(
+            static (state, value) => state.Dock = value,
+            new DockSettings { Edge = "top" },
+            lifetime.Token);
+        lifetime.Cancel();
+        release.SetResult();
+        await save;
+
+        Assert.Equal("top", settings.Dock.Edge);
+    }
+
     [Fact]
     public async Task ReorderedPinnedAppsKeepTheirOrderAfterReload()
     {
