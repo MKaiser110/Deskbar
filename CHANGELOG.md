@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Internal all-day and UTC base-interval calculation from iCalendar start, end and duration fields; recurrence and local-time resolution remain pending.
 - Internal iCalendar event-duration parsing preserves calendar days separately from elapsed clock time and rejects conflicting end/duration fields.
 - Internal decoding of iCalendar UID and SUMMARY text escapes while retaining their original source properties.
 - Internal projection of CalDAV event identity, original summary and individual date/time fields; recurrence and event display remain unimplemented.
