@@ -1030,7 +1030,7 @@ public sealed partial class DockWindow : Window
             var panel = new StackPanel { Spacing = 8 };
             panel.Children.Add(new TextBlock
             {
-                Text = "Konten werden lokal gespeichert. Termine und Synchronisierung sind noch nicht verfügbar.",
+                Text = "Konten werden lokal gespeichert. Unterstützte Termine können im Island-Kalender geladen werden; Synchronisierung ist noch nicht verfügbar.",
                 TextWrapping = TextWrapping.Wrap
             });
             if (list.Items.Count == 0)
@@ -1094,7 +1094,7 @@ public sealed partial class DockWindow : Window
                         TimeZoneInfo.Local, testCancellation.Token);
                     if (!testCancellation.IsCancellationRequested)
                     {
-                        testStatus.Text = "Die Kalenderabfrage war erfolgreich. Termine werden noch nicht angezeigt.";
+                        testStatus.Text = "Die Kalenderabfrage war erfolgreich. Termine können im Island-Kalender geladen werden.";
                     }
                 }
                 catch (OperationCanceledException) when (testCancellation.IsCancellationRequested)

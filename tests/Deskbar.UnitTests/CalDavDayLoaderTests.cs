@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net;
+using System.Xml;
 using Deskbar.Core;
 using Deskbar.Services;
 using Xunit;
@@ -83,12 +85,83 @@ public sealed class CalDavDayLoaderTests
         var first = Account("First");
         var second = Account("Second");
         var item = Event("a", "DTSTART:20260301T120000Z\n");
+        var failure = new HttpRequestException("private server detail", null, HttpStatusCode.Unauthorized);
         var loader = new CalDavDayLoader((account, _, _, _) => account.Id == first.Id
             ? Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item])
-            : Task.FromException<IReadOnlyList<CalDavDayEvent>>(new HttpRequestException("failure")));
+            : Task.FromException<IReadOnlyList<CalDavDayEvent>>(failure));
 
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
+        var error = await Assert.ThrowsAsync<CalDavDayAccountException>(() =>
             loader.LoadAsync([first, second], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+
+        Assert.Equal(2, error.AccountNumber);
+        Assert.Equal("Second", error.AccountName);
+        Assert.Same(failure, error.InnerException);
+        Assert.Equal("Konto 2 („Second“): Der Server hat die Anmeldung abgelehnt.",
+            IslandWindow.FormatCalendarLoadError(error));
+    }
+
+    [Fact]
+    public async Task QueryTimeoutIsReportedForItsAccountWithoutExposingExceptionDetails()
+    {
+        var loader = new CalDavDayLoader((_, _, _, _) =>
+            Task.FromException<IReadOnlyList<CalDavDayEvent>>(new OperationCanceledException("private detail")));
+
+        var error = await Assert.ThrowsAsync<CalDavDayAccountException>(() =>
+            loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+
+        Assert.Equal("Konto 1 („First“): Die Kalenderabfrage hat das Zeitlimit überschritten.",
+            IslandWindow.FormatCalendarLoadError(error));
+    }
+
+    [Fact]
+    public async Task UserCancellationDuringQueryRemainsCancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var loader = new CalDavDayLoader((_, _, _, token) =>
+        {
+            cancellation.Cancel();
+            return Task.FromCanceled<IReadOnlyList<CalDavDayEvent>>(token);
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, cancellation.Token));
+    }
+
+    [Fact]
+    public async Task UnsupportedCalendarDataIsAttributedToTheFailingAccount()
+    {
+        var loader = new CalDavDayLoader((_, _, _, _) =>
+            Task.FromException<IReadOnlyList<CalDavDayEvent>>(new NotSupportedException("private event detail")));
+
+        var error = await Assert.ThrowsAsync<CalDavDayAccountException>(() =>
+            loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+
+        Assert.Equal("Konto 1 („First“): Der Kalender enthält noch nicht unterstützte Serien, Zeitzonen oder Kalenderdaten.",
+            IslandWindow.FormatCalendarLoadError(error));
+    }
+
+    [Theory]
+    [InlineData("xml", "Kalenderdaten sind ungültig oder überschreiten die unterstützten Grenzen.")]
+    [InlineData("invalid", "Kalenderdaten sind ungültig oder überschreiten die unterstützten Grenzen.")]
+    [InlineData("io", "Die Kalenderantwort konnte nicht gelesen werden.")]
+    [InlineData("http", "Der Server hat die Kalenderabfrage mit HTTP 503 abgelehnt.")]
+    public async Task CommonQueryFailuresRetainAccountAndSafeReason(string kind, string message)
+    {
+        Exception cause = kind switch
+        {
+            "xml" => new XmlException("private detail"),
+            "invalid" => new InvalidDataException("private detail"),
+            "io" => new IOException("private detail"),
+            _ => new HttpRequestException("private detail", null, HttpStatusCode.ServiceUnavailable)
+        };
+        var loader = new CalDavDayLoader((_, _, _, _) =>
+            Task.FromException<IReadOnlyList<CalDavDayEvent>>(cause));
+
+        var error = await Assert.ThrowsAsync<CalDavDayAccountException>(() =>
+            loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+
+        Assert.Same(cause, error.InnerException);
+        Assert.Equal($"Konto 1 („First“): {message}", IslandWindow.FormatCalendarLoadError(error));
     }
 
     [Fact]

@@ -14,6 +14,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Xml;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
@@ -692,21 +693,11 @@ public sealed partial class IslandWindow : Window
         }
         catch (Exception exception)
         {
-            FileLog.Write("ERROR", $"CalDAV day query failed: {exception.GetType().Name}.");
+            var cause = exception is CalDavDayAccountException accountError ? accountError.InnerException! : exception;
+            FileLog.Write("ERROR", $"CalDAV day query failed: {cause.GetType().Name}.");
             if (!_closed && ReferenceEquals(_calendarLoadCancellation, cancellation))
             {
-                CalendarLoadStatus.Text = exception switch
-                {
-                    NotSupportedException => "Der Kalender enthält noch nicht unterstützte Serien, Zeitzonen oder Kalenderdaten.",
-                    HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "Der Server hat die Anmeldung abgelehnt.",
-                    HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => "Der Server verweigert den Kalenderzugriff.",
-                    HttpRequestException => "Die Verbindung zum Kalender konnte nicht hergestellt werden.",
-                    OperationCanceledException => "Die Kalenderabfrage hat das Zeitlimit überschritten.",
-                    CalDavCredentialMissingException => "Kalender-Zugangsdaten fehlen. Bitte das Konto erneut einrichten.",
-                    Win32Exception => "Die Windows-Zugangsdaten konnten nicht gelesen werden.",
-                    InvalidDataException => "Kalenderdaten sind ungültig oder überschreiten die unterstützten Grenzen.",
-                    _ => $"Termine konnten nicht geladen werden ({exception.GetType().Name})."
-                };
+                CalendarLoadStatus.Text = FormatCalendarLoadError(exception);
             }
         }
         finally
@@ -721,6 +712,27 @@ public sealed partial class IslandWindow : Window
             }
             cancellation.Dispose();
         }
+    }
+
+    internal static string FormatCalendarLoadError(Exception exception)
+    {
+        var accountError = exception as CalDavDayAccountException;
+        var cause = accountError?.InnerException ?? exception;
+        var message = cause switch
+        {
+            NotSupportedException => "Der Kalender enthält noch nicht unterstützte Serien, Zeitzonen oder Kalenderdaten.",
+            HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "Der Server hat die Anmeldung abgelehnt.",
+            HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => "Der Server verweigert den Kalenderzugriff.",
+            HttpRequestException { StatusCode: { } status } => $"Der Server hat die Kalenderabfrage mit HTTP {(int)status} abgelehnt.",
+            HttpRequestException => "Die Verbindung zum Kalender konnte nicht hergestellt werden.",
+            OperationCanceledException => "Die Kalenderabfrage hat das Zeitlimit überschritten.",
+            CalDavCredentialMissingException => "Kalender-Zugangsdaten fehlen. Bitte das Konto erneut einrichten.",
+            Win32Exception => "Die Windows-Zugangsdaten konnten nicht gelesen werden.",
+            InvalidDataException or XmlException => "Kalenderdaten sind ungültig oder überschreiten die unterstützten Grenzen.",
+            IOException => "Die Kalenderantwort konnte nicht gelesen werden.",
+            _ => $"Termine konnten nicht geladen werden ({cause.GetType().Name})."
+        };
+        return accountError is null ? message : $"Konto {accountError.AccountNumber} („{accountError.AccountName}“): {message}";
     }
 
     private async void OpenCalendar_Click(object sender, RoutedEventArgs args)

@@ -5,6 +5,8 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Changed
+- Calendar day loading identifies the failing account for common connection, credential and calendar-data errors without showing server error details.
+- CalDAV account setup and connection-test messages now point to the available Island day view.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added

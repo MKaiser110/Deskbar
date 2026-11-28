@@ -1,7 +1,16 @@
+using System.ComponentModel;
 using System.Globalization;
+using System.Xml;
 using Deskbar.Core;
 
 namespace Deskbar.Services;
+
+internal sealed class CalDavDayAccountException(int accountNumber, string accountName, Exception innerException)
+    : Exception("A CalDAV account query failed.", innerException)
+{
+    public int AccountNumber { get; } = accountNumber;
+    public string AccountName { get; } = accountName;
+}
 
 internal sealed class CalDavDayLoader(
     Func<CalDavAccount, DateOnly, TimeZoneInfo, CancellationToken, Task<IReadOnlyList<CalDavDayEvent>>> query)
@@ -16,10 +25,23 @@ internal sealed class CalDavDayLoader(
         ArgumentNullException.ThrowIfNull(timeZone);
         var items = new List<(bool IsTimed, DateTime Start, string Text)>();
         var characters = 0;
+        var accountNumber = 0;
         foreach (var account in accounts)
         {
+            accountNumber++;
             cancellationToken.ThrowIfCancellationRequested();
-            var events = await query(account, day, timeZone, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<CalDavDayEvent> events;
+            try
+            {
+                events = await query(account, day, timeZone, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (
+                exception is HttpRequestException or NotSupportedException or InvalidDataException or IOException or XmlException or
+                    Win32Exception or CalDavCredentialMissingException ||
+                exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                throw new CalDavDayAccountException(accountNumber, account.Name, exception);
+            }
             foreach (var item in events)
             {
                 cancellationToken.ThrowIfCancellationRequested();
