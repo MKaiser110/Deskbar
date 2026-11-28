@@ -18,6 +18,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Unsigned x64 MSIX build and CI artifact (0.1.0 package built and unpacked; signing/installation/release automation still planned)
 - 🚧 Tag-driven GitHub Release workflow (awaiting external PFX secrets and trusted signing validation)
 - 🚧 Optional sign-in startup (unpackaged flow tested; signed MSIX startup validation pending)
+- 🚧 Global `Win+Shift+I` activation shortcut (registration and synthetic activation pending smoke validation)
 - 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 

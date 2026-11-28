@@ -18,21 +18,43 @@ public sealed class SystemEventListener : IDisposable
     private const nuint PbtResumeSuspend = 0x0007;
     private const nuint PbtResumeAutomatic = 0x0012;
     private const nuint SpiSetWorkArea = 0x002F;
+    private const uint WmHotkey = 0x0312;
+    private const nuint HotkeyId = 1;
+    private const nuint ModWin = 0x0008;
+    private const nuint ModShift = 0x0004;
+    private const nuint VkI = 0x0049;
     private readonly SubclassProc _callback;
     private nint _window;
+    private nint _hotkeyWindow;
+    private bool _hotkeyRegistered;
 
     public event Action? Changed;
     public event Action? PowerStatusChanged;
     public event Action? ClockChanged;
     public event Action? Resumed;
+    public event Action? HotkeyPressed;
 
-    public SystemEventListener(Window window)
+    public SystemEventListener(Window window, bool registerHotkey = false)
     {
         _window = WindowNative.GetWindowHandle(window);
         _callback = OnWindowMessage;
         if (!SetWindowSubclass(_window, _callback, 1, 0))
         {
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not register system notifications.");
+        }
+
+        if (registerHotkey)
+        {
+            _hotkeyRegistered = RegisterHotKey(_window, HotkeyId, ModWin | ModShift, VkI);
+            if (_hotkeyRegistered)
+            {
+                _hotkeyWindow = _window;
+            }
+            if (!_hotkeyRegistered)
+            {
+                var error = Marshal.GetLastWin32Error();
+                FileLog.Write("ERROR", "Could not register the global hotkey Win+Shift+I.", new Win32Exception(error));
+            }
         }
     }
 
@@ -77,6 +99,17 @@ public sealed class SystemEventListener : IDisposable
                 FileLog.Write("ERROR", "Could not schedule resume handling.", exception);
             }
         }
+        else if (message == WmHotkey && wParam == HotkeyId)
+        {
+            try
+            {
+                HotkeyPressed?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not activate Deskbar from the global hotkey.", exception);
+            }
+        }
 
         if (message is WmTimeChange or WmSettingChange)
         {
@@ -95,6 +128,17 @@ public sealed class SystemEventListener : IDisposable
 
     public void Dispose()
     {
+        if (_hotkeyRegistered)
+        {
+            if (!UnregisterHotKey(_hotkeyWindow))
+            {
+                var error = Marshal.GetLastWin32Error();
+                FileLog.Write("ERROR", "Could not unregister the global hotkey during shutdown.", new Win32Exception(error));
+            }
+            _hotkeyRegistered = false;
+            _hotkeyWindow = nint.Zero;
+        }
+
         if (_window != nint.Zero)
         {
             if (!RemoveWindowSubclass(_window, _callback, 1))
@@ -118,4 +162,12 @@ public sealed class SystemEventListener : IDisposable
 
     [DllImport("comctl32.dll")]
     private static extern nint DefSubclassProc(nint hwnd, uint message, nuint wParam, nint lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RegisterHotKey(nint hwnd, nuint id, nuint modifiers, nuint virtualKey);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnregisterHotKey(nint hwnd);
 }

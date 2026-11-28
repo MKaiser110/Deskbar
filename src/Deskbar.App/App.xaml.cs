@@ -72,13 +72,14 @@ public partial class App : Application
         WindowInterop.ConfigureOverlay(_dockWindow);
         _islandWindow.Activate();
 
-        _dockSystemListener = new SystemEventListener(_dockWindow);
+        _dockSystemListener = new SystemEventListener(_dockWindow, registerHotkey: true);
         _islandSystemListener = new SystemEventListener(_islandWindow);
         _dockSystemListener.Changed += OnDisplayChanged;
         _islandSystemListener.Changed += OnDisplayChanged;
         _dockSystemListener.PowerStatusChanged += OnPowerStatusChanged;
         _dockSystemListener.ClockChanged += OnClockChanged;
         _dockSystemListener.Resumed += OnResumed;
+        _dockSystemListener.HotkeyPressed += ActivateWindows;
         RefreshPowerStatus();
         StartNetworkStatus();
         StartAudioVolume();

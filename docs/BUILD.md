@@ -67,6 +67,14 @@ The power-status smoke test checks actual Windows battery, network and default m
 
 The test does not change volume or switch audio devices. It also reports brightness as available or unavailable without changing display settings; live brightness changes and external-monitor DDC/CI still require separate validation.
 
+The global-hotkey route can be tested with a synthetic Win+Shift+I message:
+
+```powershell
+.\tests\Deskbar.IntegrationTests\HotkeySmoke.ps1
+```
+
+The test starts and closes its own process. If another app or Windows already owns the shortcut, real registration can fail explicitly and remain unavailable while Deskbar continues running.
+
 The interactive media test requires Firefox, an unlocked desktop and a Release x64 build. It starts its own temporary Firefox profile and a local test page with a quiet tone; competing media sessions can interfere:
 
 ```powershell
