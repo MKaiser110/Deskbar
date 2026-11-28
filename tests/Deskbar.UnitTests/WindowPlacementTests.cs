@@ -36,6 +36,22 @@ public sealed class WindowPlacementTests
             WindowPlacement.CalculatePosition(monitor, 1000, 100, 20, false));
     }
 
+    [Theory]
+    [InlineData(18, 10, true, -98)]
+    [InlineData(18, 10, false, -100)]
+    [InlineData(30, 10, true, -100)]
+    [InlineData(30, 10, false, -100)]
+    [InlineData(18, -10, true, -100)]
+    [InlineData(18, -10, false, -98)]
+    public void EdgeOffsetNeverPushesAWindowOutsideASmallWorkArea(int height, int offset, bool top, int expectedY)
+    {
+        var monitor = new DisplayMonitor("small", -50, -100, 100, 20, -50, -100, 100, 20, true);
+
+        var position = WindowPlacement.CalculatePosition(monitor, 40, height, offset, top);
+
+        Assert.Equal((-20, expectedY), position);
+    }
+
     [Fact]
     public void ZeroDpiIsRejected()
     {

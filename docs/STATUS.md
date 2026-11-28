@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 120 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 126 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -11,6 +11,7 @@
 - Dock content scrolls horizontally when it exceeds the available width; a narrowed window was tested at 96 DPI, while touch and high-DPI behavior remain unverified.
 - Pinned apps can be removed from the Dock context menu after confirmation; cancel and persisted removal were smoke-tested.
 - Monitor enumeration and user-selected monitor placement for Dock and Island.
+- Window placement constrains edge offsets to the remaining work-area height, including when a window fills a very small work area; position calculations are unit-tested.
 - Display, work-area and DPI notifications trigger overlay resizing and repositioning; synthetic display/work-area messages and normal shutdown were tested on one display.
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Light/dark Island colors and existing Dock favorites/widgets follow the resolved theme; Island text and compact-button colors are checked for at least 4.5:1 contrast against the specified colors and black/white backdrops. Actual rendering and system-theme changes still require interactive validation.

@@ -5,7 +5,7 @@
 | Dock overlay | Top/bottom placement, monitor selection and topmost floating dock | In progress | 0.1.0 |
 | Dock overflow | Horizontally scrollable controls when the available width is insufficient; automation-tested at 96 DPI | In progress | 0.1.0 |
 | Display changes | Reposition Dock and Island after display, work-area and per-window DPI notifications; synthetic native message routing tested, physical hot-plug and DPI changes remain unverified | In progress | 0.1.0 |
-| Mixed-DPI placement | DIP scaling, work-area clamping and top/bottom position calculations are unit-tested for 96/144/192 DPI and negative/oversized monitor geometry | In progress; physical mixed-DPI hotplug remains unverified | 0.1.0 |
+| Mixed-DPI placement | DIP scaling, work-area clamping and top/bottom positioning, including offsets on very small work areas, are unit-tested | In progress; physical mixed-DPI hotplug remains unverified | 0.1.0 |
 | Dock appearance | Three compact density sizes (52/60/68 DIP), six theme choices including system theme and Mica system backdrop | In progress | 0.1.0 |
 | System theme | Optional theme preference follows Windows light/dark background and reapplies to Island text and Dock controls; explicit color/glass themes remain available | In progress; Island palette contrast tested, live switching and rendering unverified | 0.1.0 |
 | Dock context menu | Right-click access to widget customization, settings, Windows taskbar settings and quit; Deskbar does not change taskbar settings | In progress | 0.1.0 |

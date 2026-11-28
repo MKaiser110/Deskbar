@@ -136,9 +136,10 @@ public static class WindowPlacement
     {
         var (clampedWidth, clampedHeight) = ClampToWorkArea(monitor, width, height);
         var x = monitor.WorkX + (monitor.WorkWidth - clampedWidth) / 2;
+        var offset = Math.Clamp(edgeOffset, 0, monitor.WorkHeight - clampedHeight);
         var y = top
-            ? monitor.WorkY + edgeOffset
-            : monitor.WorkY + monitor.WorkHeight - clampedHeight - edgeOffset;
+            ? monitor.WorkY + offset
+            : monitor.WorkY + monitor.WorkHeight - clampedHeight - offset;
         return (x, y);
     }
 
