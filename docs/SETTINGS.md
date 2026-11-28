@@ -2,6 +2,8 @@
 
 Settings live in `%LOCALAPPDATA%\Deskbar\settings.json`, UTF-8 encoded and versioned with `schemaVersion`. Writes use a temporary file followed by replacement. Unsupported versions and invalid values are reported rather than silently reset.
 
+Concurrent writes in a single process are serialized. Failed, canceled or interrupted writes remove the temporary `.tmp` file instead of leaving partial settings behind. Empty or malformed JSON is reported as an invalid settings file and is not replaced automatically.
+
 Current keys:
 
 | Key | Default | Description |

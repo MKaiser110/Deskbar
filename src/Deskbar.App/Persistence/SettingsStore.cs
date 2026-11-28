@@ -42,8 +42,20 @@ public sealed class SettingsStore
                 FileShare.Read,
                 4096,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
-            var settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, cancellationToken)
-                ?? throw new InvalidDataException("Settings file contains an empty JSON document.");
+            AppSettings? settings;
+            try
+            {
+                settings = await JsonSerializer.DeserializeAsync<AppSettings>(stream, JsonOptions, cancellationToken);
+            }
+            catch (JsonException exception)
+            {
+                throw new InvalidDataException("Settings file contains invalid JSON.", exception);
+            }
+
+            if (settings is null)
+            {
+                throw new InvalidDataException("Settings file contains an empty JSON document.");
+            }
 
             if (settings.SchemaVersion != 1)
             {
@@ -77,20 +89,39 @@ public sealed class SettingsStore
     private async Task SaveCoreAsync(AppSettings settings, CancellationToken cancellationToken)
     {
         var temporaryPath = _settingsPath + ".tmp";
-        await using (var stream = new FileStream(
-            temporaryPath,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            4096,
-            FileOptions.Asynchronous | FileOptions.WriteThrough))
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
-            await stream.FlushAsync(cancellationToken);
-            stream.Flush(flushToDisk: true);
-        }
+            await using (var stream = new FileStream(
+                temporaryPath,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None,
+                4096,
+                FileOptions.Asynchronous | FileOptions.WriteThrough))
+            {
+                await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+                stream.Flush(flushToDisk: true);
+            }
 
-        File.Move(temporaryPath, _settingsPath, overwrite: true);
+            File.Move(temporaryPath, _settingsPath, overwrite: true);
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+            }
+            catch (Exception cleanupException)
+            {
+                throw new AggregateException("Settings save failed and the temporary file could not be removed.", cleanupException);
+            }
+
+            throw;
+        }
     }
 
     private static void Validate(AppSettings settings)

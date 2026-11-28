@@ -191,6 +191,51 @@ public sealed class SettingsStoreTests
         }
     }
 
+    [Fact]
+    public async Task EmptyJsonDocumentIsRejectedWithoutReplacement()
+    {
+        var directory = CreateTemporaryDirectory();
+        var path = Path.Combine(directory, "settings.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, string.Empty);
+            var store = new SettingsStore(directory);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync());
+            Assert.Equal(string.Empty, await File.ReadAllTextAsync(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ConcurrentWritesLeaveAValidCompleteSettingsDocument()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var writes = Enumerable.Range(1, 20).Select(index =>
+            {
+                var settings = AppSettings.CreateDefault();
+                settings.Dock.Edge = index % 2 == 0 ? "top" : "bottom";
+                return store.SaveAsync(settings);
+            });
+
+            await Task.WhenAll(writes);
+            var loaded = await store.LoadAsync();
+
+            Assert.Contains(loaded.Dock.Edge, new[] { "top", "bottom" });
+            Assert.False(File.Exists(Path.Combine(directory, "settings.json.tmp")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTemporaryDirectory()
     {
         var directory = Path.Combine(Path.GetTempPath(), "DeskbarTests", Guid.NewGuid().ToString("N"));
