@@ -65,6 +65,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Save a validated settings snapshot so later edits cannot alter an already queued write.
 - Keep the working CPU or RAM reading visible if the other system metric fails, and log each failure separately.
 - Cancel queued pinned-app operations when the Dock closes and ignore picker or confirmation results received after shutdown.
 - Schedule visible countdowns and Stats refreshes against the remaining countdown deadline, including after delayed ticks.

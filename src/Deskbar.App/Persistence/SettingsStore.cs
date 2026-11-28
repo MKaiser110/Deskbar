@@ -12,10 +12,16 @@ public sealed class SettingsStore
     };
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
+    private readonly SemaphoreSlim _gate;
     private readonly string _settingsPath;
 
-    public SettingsStore(string? directory = null)
+    public SettingsStore(string? directory = null) : this(directory, Gate)
     {
+    }
+
+    internal SettingsStore(string? directory, SemaphoreSlim gate)
+    {
+        _gate = gate;
         var root = directory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Deskbar");
@@ -25,7 +31,7 @@ public sealed class SettingsStore
 
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await Gate.WaitAsync(cancellationToken);
+        await _gate.WaitAsync(cancellationToken);
         try
         {
             if (!File.Exists(_settingsPath))
@@ -69,7 +75,7 @@ public sealed class SettingsStore
         }
         finally
         {
-            Gate.Release();
+            _gate.Release();
         }
     }
 
@@ -77,14 +83,30 @@ public sealed class SettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
         Validate(settings);
-        await Gate.WaitAsync(cancellationToken);
+        var snapshot = new AppSettings
+        {
+            SchemaVersion = settings.SchemaVersion,
+            Dock = new DockSettings
+            {
+                Edge = settings.Dock.Edge,
+                Size = settings.Dock.Size,
+                Theme = settings.Dock.Theme,
+                MonitorDeviceName = settings.Dock.MonitorDeviceName,
+                TrayEnabled = settings.Dock.TrayEnabled,
+                HotkeyEnabled = settings.Dock.HotkeyEnabled
+            },
+            PinnedApps = settings.PinnedApps.Select(app => new PinnedApp { Name = app.Name, Path = app.Path }).ToList(),
+            EnabledWidgets = [.. settings.EnabledWidgets]
+        };
+        Validate(snapshot);
+        await _gate.WaitAsync(cancellationToken);
         try
         {
-            await SaveCoreAsync(settings, cancellationToken);
+            await SaveCoreAsync(snapshot, cancellationToken);
         }
         finally
         {
-            Gate.Release();
+            _gate.Release();
         }
     }
 

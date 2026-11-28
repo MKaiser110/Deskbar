@@ -53,6 +53,38 @@ public sealed class SettingsStoreTests
     }
 
     [Fact]
+    public async Task WaitingSavePersistsItsOwnValidatedSnapshot()
+    {
+        var directory = CreateTemporaryDirectory();
+        using var gate = new SemaphoreSlim(0, 1);
+        try
+        {
+            var store = new SettingsStore(directory, gate);
+            var settings = AppSettings.CreateDefault();
+            settings.Dock.Edge = "top";
+            settings.PinnedApps.Add(new PinnedApp { Name = "Editor", Path = @"C:\Apps\editor.exe" });
+            settings.EnabledWidgets = ["clock", "cpu"];
+
+            var save = store.SaveAsync(settings);
+            settings.Dock.Edge = "invalid";
+            settings.PinnedApps[0].Name = "Changed";
+            settings.PinnedApps.Add(new PinnedApp { Name = "Other", Path = @"C:\Apps\other.exe" });
+            settings.EnabledWidgets.Add("clock");
+            gate.Release();
+            await save;
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal("top", loaded.Dock.Edge);
+            Assert.Equal("Editor", Assert.Single(loaded.PinnedApps).Name);
+            Assert.Equal(["clock", "cpu"], loaded.EnabledWidgets);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ReorderedPinnedAppsKeepTheirOrderAfterReload()
     {
         var directory = CreateTemporaryDirectory();
