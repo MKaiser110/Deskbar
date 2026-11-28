@@ -15,16 +15,14 @@ public static class CountdownTiming
 
     public static TimeSpan? NextInterval(TimeSpan? remaining, bool showCountdown, bool showStats)
     {
-        if (showStats || (remaining is not null && showCountdown))
-        {
-            return TimeSpan.FromSeconds(1);
-        }
-
         if (remaining is { } time)
         {
-            return time > TimeSpan.FromMilliseconds(1) ? time : TimeSpan.FromMilliseconds(1);
+            var deadline = time > TimeSpan.FromMilliseconds(1) ? time : TimeSpan.FromMilliseconds(1);
+            return (showStats || showCountdown) && deadline > TimeSpan.FromSeconds(1)
+                ? TimeSpan.FromSeconds(1)
+                : deadline;
         }
 
-        return null;
+        return showStats ? TimeSpan.FromSeconds(1) : null;
     }
 }

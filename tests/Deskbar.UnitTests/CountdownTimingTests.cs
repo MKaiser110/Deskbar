@@ -32,6 +32,20 @@ public sealed class CountdownTimingTests
         Assert.Equal(TimeSpan.FromSeconds(1), CountdownTiming.NextInterval(null, true, true));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void VisibleViewsScheduleNearCountdownDeadline(bool showCountdown, bool showStats)
+    {
+        Assert.Equal(TimeSpan.FromSeconds(1),
+            CountdownTiming.NextInterval(TimeSpan.FromMilliseconds(1750), showCountdown, showStats));
+        Assert.Equal(TimeSpan.FromMilliseconds(250),
+            CountdownTiming.NextInterval(TimeSpan.FromMilliseconds(250), showCountdown, showStats));
+        Assert.Equal(TimeSpan.FromMilliseconds(1),
+            CountdownTiming.NextInterval(TimeSpan.Zero, showCountdown, showStats));
+    }
+
     [Fact]
     public void DelayedResumeRecalculatesRemainingFromMonotonicElapsedTime()
     {

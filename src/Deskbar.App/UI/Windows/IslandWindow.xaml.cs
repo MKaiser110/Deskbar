@@ -423,7 +423,11 @@ public sealed partial class IslandWindow : Window
         UpdateTimerLoop();
     }
 
-    private void Timer_Tick(object? sender, object args) => RefreshTimerAndStats();
+    private void Timer_Tick(object? sender, object args)
+    {
+        RefreshTimerAndStats();
+        UpdateTimerLoop();
+    }
 
     private void RefreshTimerAndStats()
     {
