@@ -21,6 +21,7 @@ public partial class App : Application
     private AudioVolumeService? _audioVolume;
     private FullscreenMonitor? _fullscreenMonitor;
     private TrayIconService? _trayIcon;
+    private BrightnessStatusService? _brightnessStatus;
     private SystemEventListener? _dockSystemListener;
     private SystemEventListener? _islandSystemListener;
     private bool _displayRefreshPending;
@@ -90,6 +91,7 @@ public partial class App : Application
         RefreshPowerStatus();
         StartNetworkStatus();
         StartAudioVolume();
+        StartBrightnessStatus();
         WindowPlacement.PlaceDock(_dockWindow, settings.Dock.Edge, settings.Dock.MonitorDeviceName);
         WindowPlacement.PlaceIsland(_islandWindow, expanded: false, settings.Dock.MonitorDeviceName);
         _fullscreenMonitor = new FullscreenMonitor(_dockWindow.DispatcherQueue);
@@ -122,6 +124,8 @@ public partial class App : Application
         _networkStatus = null;
         _audioVolume?.Dispose();
         _audioVolume = null;
+        _brightnessStatus?.Dispose();
+        _brightnessStatus = null;
         _dockSystemListener?.Dispose();
         _islandSystemListener?.Dispose();
         _dockSystemListener = null;
@@ -281,10 +285,34 @@ public partial class App : Application
                 _dockWindow!.DispatcherQueue,
                 (status, changed) => _islandWindow?.SetVolumeStatus(status, changed));
         }
+
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not initialize audio volume notifications.", exception);
             _islandWindow?.SetVolumeStatus(null, false);
+        }
+    }
+
+    private void StartBrightnessStatus()
+    {
+        try
+        {
+            _brightnessStatus = new BrightnessStatusService(status =>
+            {
+                _dockWindow?.DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (!_isShuttingDown)
+                    {
+                        _islandWindow?.SetBrightnessStatus(status, true);
+                    }
+                });
+            });
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not initialize Windows brightness notifications.", exception);
+            _brightnessStatus?.Dispose();
+            _brightnessStatus = null;
         }
     }
 

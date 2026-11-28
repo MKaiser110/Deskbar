@@ -1,6 +1,6 @@
 namespace Deskbar.Core;
 
-public enum IslandPeekKind { Timer, Battery, Volume, Notification }
+public enum IslandPeekKind { Timer, Battery, Volume, Brightness, Notification }
 
 public sealed record IslandPeek(string Title, string Detail, IslandPeekKind Kind);
 
@@ -9,6 +9,7 @@ public sealed class IslandPeekQueue
     private IslandPeek? _pendingBattery;
     private IslandPeek? _pendingVolume;
     private IslandPeek? _pendingNotification;
+    private IslandPeek? _pendingBrightness;
 
     public IslandPeek? Current { get; private set; }
 
@@ -78,6 +79,24 @@ public sealed class IslandPeekQueue
         return true;
     }
 
+    public bool ShowBrightness(string detail)
+    {
+        var peek = new IslandPeek("Helligkeit", detail, IslandPeekKind.Brightness);
+        if (Current is { Kind: IslandPeekKind.Timer or IslandPeekKind.Battery or IslandPeekKind.Volume })
+        {
+            _pendingBrightness = peek;
+            return false;
+        }
+
+        if (Current is { Kind: IslandPeekKind.Notification })
+        {
+            _pendingNotification = Current;
+        }
+
+        Current = peek;
+        return true;
+    }
+
     public bool UpdateBattery(string? detail)
     {
         if (_pendingBattery is not null)
@@ -117,8 +136,16 @@ public sealed class IslandPeekQueue
             }
             else
             {
-                Current = _pendingNotification;
-                _pendingNotification = null;
+                if (_pendingBrightness is not null)
+                {
+                    Current = _pendingBrightness;
+                    _pendingBrightness = null;
+                }
+                else
+                {
+                    Current = _pendingNotification;
+                    _pendingNotification = null;
+                }
             }
         }
     }
@@ -150,6 +177,18 @@ public sealed class IslandPeekQueue
     {
         _pendingNotification = null;
         if (Current is not { Kind: IslandPeekKind.Notification })
+        {
+            return false;
+        }
+
+        Advance();
+        return true;
+    }
+
+    public bool DismissBrightness()
+    {
+        _pendingBrightness = null;
+        if (Current is not { Kind: IslandPeekKind.Brightness })
         {
             return false;
         }

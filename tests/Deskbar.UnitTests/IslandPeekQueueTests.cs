@@ -120,4 +120,16 @@ public sealed class IslandPeekQueueTests
         Assert.True(queue.DismissNotification());
         Assert.Null(queue.Current);
     }
+
+    [Fact]
+    public void BrightnessWaitsBehindVolumeAndDoesNotReplaceNotifications()
+    {
+        var queue = new IslandPeekQueue();
+        Assert.True(queue.ShowVolume("50%"));
+        Assert.False(queue.ShowBrightness("60%"));
+        queue.Advance();
+        Assert.Equal(new IslandPeek("Helligkeit", "60%", IslandPeekKind.Brightness), queue.Current);
+        queue.Advance();
+        Assert.Null(queue.Current);
+    }
 }

@@ -108,6 +108,10 @@ public sealed partial class IslandWindow : Window
             {
                 UpdateMediaText();
             }
+            if (_peeks.DismissBrightness())
+            {
+                UpdateMediaText();
+            }
         }
         else if (wasSuppressed && _peeks.Current is not null)
         {
@@ -196,6 +200,16 @@ public sealed partial class IslandWindow : Window
             RefreshPeek();
         }
         else if (changed && status is not null && !_fullscreenSuppressed && _peeks.ShowVolume(text))
+        {
+            RefreshPeek();
+        }
+    }
+
+    public void SetBrightnessStatus(BrightnessStatus status, bool changed)
+    {
+        var text = status.Describe();
+        BrightnessText.Text = $"Helligkeit: {text}";
+        if (changed && !_fullscreenSuppressed && _peeks.ShowBrightness(text))
         {
             RefreshPeek();
         }

@@ -16,11 +16,6 @@ public readonly record struct BrightnessStatus(int Percent)
         {
             using (item)
             {
-                if (item["CurrentBrightness"] is byte brightness)
-                {
-                    return new BrightnessStatus(Normalize(brightness));
-                }
-
                 var value = item["CurrentBrightness"];
                 if (value is not null)
                 {
@@ -33,4 +28,51 @@ public readonly record struct BrightnessStatus(int Percent)
     }
 
     public string Describe() => $"{Percent}%";
+}
+
+public sealed class BrightnessStatusService : IDisposable
+{
+    private readonly ManagementEventWatcher _watcher;
+    private readonly Action<BrightnessStatus> _changed;
+    private bool _disposed;
+
+    public BrightnessStatusService(Action<BrightnessStatus> changed)
+    {
+        _changed = changed;
+        _watcher = new ManagementEventWatcher(
+            @"root\WMI",
+            "SELECT * FROM WmiMonitorBrightnessEvent");
+        _watcher.EventArrived += OnEventArrived;
+        _watcher.Start();
+    }
+
+    private void OnEventArrived(object sender, EventArrivedEventArgs args)
+    {
+        try
+        {
+            var value = args.NewEvent["Brightness"];
+            if (value is not null)
+            {
+                var percent = Math.Clamp(Convert.ToInt32(value), 0, 100);
+                _changed(new BrightnessStatus(percent));
+            }
+        }
+        catch (Exception exception)
+        {
+            Deskbar.Diagnostics.FileLog.Write("ERROR", "Could not process a Windows brightness event.", exception);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _watcher.EventArrived -= OnEventArrived;
+        _watcher.Stop();
+        _watcher.Dispose();
+    }
 }
