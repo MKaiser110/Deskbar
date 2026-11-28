@@ -33,4 +33,34 @@ public sealed class PinnedAppOrderTests
         Assert.Null(DockWindow.ReorderPinnedApps(apps, last, 1));
         Assert.Null(DockWindow.ReorderPinnedApps(apps, new PinnedApp { Name = "Missing", Path = @"C:\missing.exe" }, 1));
     }
+
+    [Fact]
+    public async Task ClosingCancelsQueuedPinnedOperationsWithoutTakingTheGate()
+    {
+        using var gate = new SemaphoreSlim(0, 1);
+        using var lifetime = new CancellationTokenSource();
+        var token = lifetime.Token;
+        var waiting = DockWindow.WaitForPinnedOperationsAsync(gate, token);
+
+        Assert.False(waiting.IsCompleted);
+        lifetime.Cancel();
+        lifetime.Dispose();
+
+        Assert.False(await waiting);
+        gate.Release();
+        Assert.Equal(1, gate.CurrentCount);
+        Assert.False(await DockWindow.WaitForPinnedOperationsAsync(gate, token));
+        Assert.Equal(1, gate.CurrentCount);
+    }
+
+    [Fact]
+    public async Task ActivePinnedOperationsAcquireAndReleaseTheGate()
+    {
+        using var gate = new SemaphoreSlim(1, 1);
+        Assert.True(await DockWindow.WaitForPinnedOperationsAsync(gate, CancellationToken.None));
+        Assert.Equal(0, gate.CurrentCount);
+
+        gate.Release();
+        Assert.Equal(1, gate.CurrentCount);
+    }
 }

@@ -80,6 +80,36 @@ public sealed class SettingsStoreTests
     }
 
     [Fact]
+    public async Task CancelledPinnedAppSaveLeavesExistingOrderUnchanged()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.PinnedApps =
+            [
+                new PinnedApp { Name = "Editor", Path = @"C:\Apps\editor.exe" },
+                new PinnedApp { Name = "Browser", Path = @"C:\Apps\browser.exe" }
+            ];
+            await store.SaveAsync(settings);
+            settings.PinnedApps = Assert.IsType<List<PinnedApp>>(
+                DockWindow.ReorderPinnedApps(settings.PinnedApps, settings.PinnedApps[1], -1));
+            using var lifetime = new CancellationTokenSource();
+            lifetime.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.SaveAsync(settings, lifetime.Token));
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal(["Editor", "Browser"], loaded.PinnedApps.Select(app => app.Name));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task SettingsRoundTripPreservesWidgetOrder()
     {
         var directory = CreateTemporaryDirectory();

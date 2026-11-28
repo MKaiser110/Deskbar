@@ -65,6 +65,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Cancel queued pinned-app operations when the Dock closes and ignore picker or confirmation results received after shutdown.
 - Schedule visible countdowns and Stats refreshes against the remaining countdown deadline, including after delayed ticks.
 - Reject media operations after disposal and discard a pending media-manager result when shutdown has already completed.
 - Preserve maximized and arranged window layouts when activating running applications from the Dock; only minimized windows are restored.

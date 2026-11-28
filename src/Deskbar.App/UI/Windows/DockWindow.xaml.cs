@@ -29,6 +29,8 @@ public sealed partial class DockWindow : Window
     private readonly MenuFlyoutItem _removePinnedItem = new() { Text = "App aus Dock entfernen" };
     private readonly MenuFlyoutSeparator _pinnedSeparator = new();
     private readonly SemaphoreSlim _pinnedOperations = new(1, 1);
+    private readonly CancellationTokenSource _pinnedLifetime = new();
+    private readonly CancellationToken _pinnedToken;
     private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
@@ -41,6 +43,7 @@ public sealed partial class DockWindow : Window
 
     public DockWindow(AppSettings settings, SettingsStore settingsStore, MediaSessionService media)
     {
+        _pinnedToken = _pinnedLifetime.Token;
         InitializeComponent();
         DockRoot.AddHandler(
             UIElement.PointerPressedEvent,
@@ -391,6 +394,8 @@ public sealed partial class DockWindow : Window
 
     private void DockWindow_Closed(object sender, WindowEventArgs args)
     {
+        _pinnedLifetime.Cancel();
+        _pinnedLifetime.Dispose();
         _widgetTimer.Stop();
         _media.SnapshotChanged -= Media_SnapshotChanged;
         _dialogWindow?.Dismiss();
@@ -424,7 +429,11 @@ public sealed partial class DockWindow : Window
 
     private async void AddApp_Click(object sender, RoutedEventArgs args)
     {
-        await _pinnedOperations.WaitAsync();
+        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _pinnedToken))
+        {
+            return;
+        }
+
         try
         {
             var picker = new Windows.Storage.Pickers.FileOpenPicker();
@@ -434,7 +443,7 @@ public sealed partial class DockWindow : Window
             InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
 
             var file = await picker.PickSingleFileAsync();
-            if (file is null)
+            if (file is null || _pinnedToken.IsCancellationRequested)
             {
                 return;
             }
@@ -449,7 +458,7 @@ public sealed partial class DockWindow : Window
             _settings.PinnedApps = [.. previousApps, new PinnedApp { Name = name, Path = file.Path }];
             try
             {
-                await _settingsStore.SaveAsync(_settings);
+                await _settingsStore.SaveAsync(_settings, _pinnedToken);
             }
             catch
             {
@@ -457,13 +466,22 @@ public sealed partial class DockWindow : Window
                 throw;
             }
 
-            LoadPinnedApps();
-            WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+            if (!_pinnedToken.IsCancellationRequested)
+            {
+                LoadPinnedApps();
+                WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+            }
+        }
+        catch (OperationCanceledException) when (_pinnedToken.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not add pinned app.", exception);
-            await ShowErrorAsync($"Deskbar konnte die App nicht hinzufügen.\n{exception.Message}");
+            if (!_pinnedToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"Deskbar konnte die App nicht hinzufügen.\n{exception.Message}");
+            }
         }
         finally
         {
@@ -537,7 +555,10 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        await _pinnedOperations.WaitAsync();
+        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _pinnedToken))
+        {
+            return;
+        }
         try
         {
             await RemovePinnedAppAsync(app);
@@ -562,7 +583,7 @@ public sealed partial class DockWindow : Window
             PrimaryButtonText = "Entfernen",
             CloseButtonText = "Abbrechen"
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || _pinnedToken.IsCancellationRequested)
         {
             return;
         }
@@ -571,18 +592,29 @@ public sealed partial class DockWindow : Window
         _settings.PinnedApps = previousApps.Where(item => item != app).ToList();
         try
         {
-            await _settingsStore.SaveAsync(_settings);
+            await _settingsStore.SaveAsync(_settings, _pinnedToken);
+        }
+        catch (OperationCanceledException) when (_pinnedToken.IsCancellationRequested)
+        {
+            _settings.PinnedApps = previousApps;
+            return;
         }
         catch (Exception exception)
         {
             _settings.PinnedApps = previousApps;
             FileLog.Write("ERROR", "Could not remove pinned app.", exception);
-            await ShowErrorAsync($"Deskbar konnte die App nicht aus dem Dock entfernen.\n{exception.Message}");
+            if (!_pinnedToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"Deskbar konnte die App nicht aus dem Dock entfernen.\n{exception.Message}");
+            }
             return;
         }
 
-        LoadPinnedApps();
-        WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+        if (!_pinnedToken.IsCancellationRequested)
+        {
+            LoadPinnedApps();
+            WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+        }
     }
 
     private async void MovePinnedLeft_Click(object sender, RoutedEventArgs args) => await MovePinnedAppAsync(-1);
@@ -597,7 +629,11 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        await _pinnedOperations.WaitAsync();
+        if (!await WaitForPinnedOperationsAsync(_pinnedOperations, _pinnedToken))
+        {
+            return;
+        }
+
         var saved = false;
         try
         {
@@ -611,7 +647,7 @@ public sealed partial class DockWindow : Window
             _settings.PinnedApps = reordered;
             try
             {
-                await _settingsStore.SaveAsync(_settings);
+                await _settingsStore.SaveAsync(_settings, _pinnedToken);
                 saved = true;
             }
             catch
@@ -620,8 +656,14 @@ public sealed partial class DockWindow : Window
                 throw;
             }
 
-            LoadPinnedApps();
-            WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+            if (!_pinnedToken.IsCancellationRequested)
+            {
+                LoadPinnedApps();
+                WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+            }
+        }
+        catch (OperationCanceledException) when (_pinnedToken.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {
@@ -629,12 +671,35 @@ public sealed partial class DockWindow : Window
                 ? "Die Reihenfolge wurde gespeichert, aber das Dock konnte nicht aktualisiert werden."
                 : "Deskbar konnte die Reihenfolge nicht speichern.";
             FileLog.Write("ERROR", saved ? "Could not update the Dock after reordering pinned apps." : "Could not save pinned app order.", exception);
-            await ShowErrorAsync($"{message}\n{exception.Message}");
+            if (!_pinnedToken.IsCancellationRequested)
+            {
+                await ShowErrorAsync($"{message}\n{exception.Message}");
+            }
         }
         finally
         {
             _pinnedOperations.Release();
         }
+    }
+
+    internal static async Task<bool> WaitForPinnedOperationsAsync(SemaphoreSlim gate, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await gate.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            gate.Release();
+            return false;
+        }
+
+        return true;
     }
 
     internal static List<PinnedApp>? ReorderPinnedApps(List<PinnedApp> apps, PinnedApp app, int direction)
