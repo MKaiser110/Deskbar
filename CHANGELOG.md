@@ -55,6 +55,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Dispatch foreground/location fullscreen checks through the WinUI UI queue instead of touching the timer from WinEvent callbacks.
 - Keep Deskbar shutdown successful when Windows reports that a previously registered global hotkey is already absent.
 - Recheck and reschedule a running countdown after Windows resume notifications.
 - Keep Dock controls accessible through horizontal scrolling when content exceeds the available width.

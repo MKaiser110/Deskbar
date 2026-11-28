@@ -28,7 +28,6 @@ try
         monitor.FullscreenChanged += (_, _) => refreshed.TrySetResult();
         Send(foreground);
         Send(foreground);
-        if (!timer.IsRunning) throw new InvalidOperationException("Foreground event did not schedule a timer.");
     });
     await Task.WhenAll(tick.Task, refreshed.Task).WaitAsync(TimeSpan.FromSeconds(5));
     await Task.Delay(200);

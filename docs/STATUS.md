@@ -66,6 +66,7 @@
 - No broad widget catalog or trusted/signed MSIX release package.
 - Fullscreen classification still needs testing with games, video players and multiple monitors.
 - A new fullscreen resize regression could not run because its test window could not obtain foreground on the shared desktop; filtering and coalescing were verified by unit tests and a nonintrusive dispatcher probe, but actual resize behavior still needs interactive validation.
+- Foreground location checks now dispatch to the WinUI UI queue, preventing WinEvent callbacks from starting a DispatcherTimer on an arbitrary thread. A repeated interactive fullscreen run could not keep its test window foreground, so fullscreen hide/restore remains unverified in this shared desktop session.
 - The timer does not wake a sleeping computer; its expiry after resume has not been validated.
 - A later countdown regression run passed the collapsed completion and peek checks but was interrupted during the fullscreen phase when another app took foreground; the earlier fullscreen countdown smoke test passed.
 - Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.

@@ -19,6 +19,7 @@ public sealed class FullscreenMonitor : IDisposable
     private readonly nint _foregroundHook;
     private readonly nint _locationHook;
     private readonly DispatcherQueueTimer _locationTimer;
+    private readonly DispatcherQueue _dispatcherQueue;
     private nint _lastMonitor;
     private bool? _lastFullscreen;
     private int _disposed;
@@ -27,6 +28,7 @@ public sealed class FullscreenMonitor : IDisposable
 
     public FullscreenMonitor(DispatcherQueue dispatcher)
     {
+        _dispatcherQueue = dispatcher;
         _locationTimer = dispatcher.CreateTimer();
         _locationTimer.Interval = TimeSpan.FromMilliseconds(60);
         _locationTimer.IsRepeating = false;
@@ -83,16 +85,27 @@ public sealed class FullscreenMonitor : IDisposable
                 return;
             }
 
-            try
+            if (!_dispatcherQueue.TryEnqueue(() =>
             {
-                if (!_locationTimer.IsRunning)
+                if (Volatile.Read(ref _disposed) != 0)
                 {
-                    _locationTimer.Start();
+                    return;
                 }
-            }
-            catch (Exception exception)
+
+                try
+                {
+                    if (!_locationTimer.IsRunning)
+                    {
+                        _locationTimer.Start();
+                    }
+                }
+                catch (Exception exception)
+                {
+                    FileLog.Write("ERROR", "Could not schedule fullscreen detection.", exception);
+                }
+            }))
             {
-                FileLog.Write("ERROR", "Could not schedule fullscreen detection.", exception);
+                FileLog.Write("ERROR", "Could not dispatch foreground location fullscreen detection.");
             }
 
             return;

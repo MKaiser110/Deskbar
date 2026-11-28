@@ -19,7 +19,7 @@
 | Global hotkey | `RegisterHotKey`, `WM_HOTKEY`, `UnregisterHotKey` through the Dock window subclass | Default `Win+Shift+I`; conflicts are logged and do not block app startup |
 | System tray | `Shell_NotifyIconW`, popup menu APIs, hidden Win32 message window | Double-click/right-click actions call the app lifecycle; no Explorer or taskbar manipulation |
 | Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power and network-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |
-| Fullscreen | WinEvent hooks, one-shot dispatcher timer for foreground location-event coalescing, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Filter and coalescing verified by unit tests and dispatcher probe; resize regression, games and multi-monitor still require testing |
+| Fullscreen | WinEvent hooks, UI-dispatcher queue and one-shot dispatcher timer for foreground location-event coalescing, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Filter and coalescing verified by unit tests and dispatcher probe; WinEvent timer access was moved onto the UI thread. Resize regression, games and multi-monitor still require testing |
 | Running windows | `EnumWindows`, `GetWindowText`, process metadata, `ShowWindow`, `SetForegroundWindow` | Foreground activation remains subject to Windows foreground-lock policy |
 | Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |
 | Calendar launcher | `Windows.System.Launcher.LaunchUriAsync` with `ms-calendar:` | Opens the Windows Calendar app; Deskbar reads no account appointments and shows no synthetic agenda |
