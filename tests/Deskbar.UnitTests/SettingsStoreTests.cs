@@ -147,6 +147,108 @@ public sealed class SettingsStoreTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task QueuedDockEditRejectsOnlyAnEarlierSuccessfulEdit(bool firstSucceeds)
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            await store.SaveAsync(settings);
+            var original = settings.Dock;
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var saves = 0;
+            var editor = new SettingsEditor(settings, async (candidate, token) =>
+            {
+                if (Interlocked.Increment(ref saves) == 1)
+                {
+                    await release.Task;
+                    if (!firstSucceeds)
+                    {
+                        throw new IOException("Simulated save failure.");
+                    }
+                }
+                await store.SaveAsync(candidate, token);
+            });
+
+            var first = editor.UpdateAsync(
+                static (state, value) => state.Dock = value,
+                new DockSettings { Edge = "top" },
+                CancellationToken.None);
+            var stale = editor.TryUpdateAsync(
+                static state => state.Dock,
+                original,
+                static (state, value) => state.Dock = value,
+                new DockSettings { Size = "large" },
+                CancellationToken.None);
+            Assert.False(stale.IsCompleted);
+            release.SetResult();
+
+            if (firstSucceeds)
+            {
+                await first;
+            }
+            else
+            {
+                await Assert.ThrowsAsync<IOException>(() => first);
+            }
+
+            Assert.Equal(!firstSucceeds, await stale);
+            var loaded = await store.LoadAsync();
+            Assert.Equal(firstSucceeds ? "top" : "bottom", loaded.Dock.Edge);
+            Assert.Equal(firstSucceeds ? "medium" : "large", loaded.Dock.Size);
+            Assert.Equal(firstSucceeds ? 1 : 2, saves);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task WidgetConflictDoesNotBlockAnUnchangedDockSection()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            var editor = new SettingsEditor(settings, store.SaveAsync);
+            var originalWidgets = settings.EnabledWidgets;
+            var originalDock = settings.Dock;
+
+            await editor.UpdateAsync(
+                static (state, value) => state.EnabledWidgets = value,
+                new List<string> { "clock" },
+                CancellationToken.None);
+            var stale = await editor.TryUpdateAsync(
+                static state => state.EnabledWidgets,
+                originalWidgets,
+                static (state, value) => state.EnabledWidgets = value,
+                new List<string> { "media" },
+                CancellationToken.None);
+            var unrelated = await editor.TryUpdateAsync(
+                static state => state.Dock,
+                originalDock,
+                static (state, value) => state.Dock = value,
+                new DockSettings { Edge = "top" },
+                CancellationToken.None);
+
+            var loaded = await store.LoadAsync();
+            Assert.False(stale);
+            Assert.True(unrelated);
+            Assert.Equal(["clock"], loaded.EnabledWidgets);
+            Assert.Equal("top", loaded.Dock.Edge);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task CancelledQueuedEditDoesNotChangeOrSaveSettings()
     {

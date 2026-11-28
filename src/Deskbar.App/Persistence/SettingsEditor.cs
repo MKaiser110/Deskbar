@@ -6,15 +6,36 @@ internal sealed class SettingsEditor(AppSettings settings, Func<AppSettings, Can
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
-    public async Task UpdateAsync<T>(
+    public Task UpdateAsync<T>(
         Action<AppSettings, T> set,
         T value,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) where T : class =>
+        UpdateCoreAsync(set, value, cancellationToken, null, null);
+
+    public Task<bool> TryUpdateAsync<T>(
+        Func<AppSettings, T> get,
+        T expected,
+        Action<AppSettings, T> set,
+        T value,
+        CancellationToken cancellationToken) where T : class =>
+        UpdateCoreAsync(set, value, cancellationToken, get, expected);
+
+    private async Task<bool> UpdateCoreAsync<T>(
+        Action<AppSettings, T> set,
+        T value,
+        CancellationToken cancellationToken,
+        Func<AppSettings, T>? get,
+        T? expected) where T : class
     {
         await _gate.WaitAsync(cancellationToken);
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (get is not null && !ReferenceEquals(get(settings), expected))
+            {
+                return false;
+            }
+
             var candidate = new AppSettings
             {
                 SchemaVersion = settings.SchemaVersion,
@@ -26,6 +47,7 @@ internal sealed class SettingsEditor(AppSettings settings, Func<AppSettings, Can
             set(candidate, value);
             await save(candidate, cancellationToken);
             set(settings, value);
+            return true;
         }
         finally
         {

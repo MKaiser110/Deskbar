@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 167 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 170 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -35,7 +35,7 @@
 - Battery peeks are triggered by charging changes, low/critical status or downward crossings of 20%, 10% and 5%. The first valid reading establishes a baseline; timer peeks take priority, fullscreen defers display, and absent/unknown battery states clear stale notices. Detection and queue ordering are unit-tested; actual hardware changes and visual battery peeks remain unverified.
 - Timer, battery, volume, brightness and local notifications use priority ordering; interrupted brightness and notification peeks retain their latest pending value. Queue transitions are unit-tested, while real brightness/volume event behavior remains unverified.
 - Single-instance mutex/pipe implementation and persistence tests. Fragmented activation messages, invalid messages and cancellation are covered by isolated stream and pipe tests; a stalled message has a five-second read deadline.
-- Settings operations are serialized across store instances in one process, using unique temporary files; each save captures a validated copy before waiting. Dock, widget and pinned-app changes are serialized and become visible in shared settings only after a successful save. Simulated overlapping saves, failure and cancellation are unit-tested; actual concurrent UI interactions remain unverified. Separate stale dialogs may still replace earlier edits to the same section. Forced termination can leave an orphaned temporary file, and separate processes are not serialized.
+- Settings operations are serialized across store instances in one process, using unique temporary files; each save captures a validated copy before waiting. Dock, widget and pinned-app changes are serialized and become visible in shared settings only after a successful save. Outdated Dock or widget dialog edits are rejected, and error dialogs wait behind an open dialog. Simulated overlapping saves, conflicts, failure and cancellation are unit-tested; actual concurrent UI interactions and queued error presentation remain unverified. Forced termination can leave an orphaned temporary file, and separate processes are not serialized.
 - Double-launch smoke passed: the second process forwards activation and exits, without duplicate Dock/Island overlays.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
 - The Dock listener registers Win+Shift+I and releases it on shutdown or native window destruction. A Windows API test registered, unregistered and re-registered a different shortcut; real Win+Shift+I activation, conflicts and app shutdown remain to be verified interactively.

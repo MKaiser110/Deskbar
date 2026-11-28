@@ -65,6 +65,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Reject outdated Dock and widget dialogs instead of overwriting newer edits, and defer error dialogs while another dialog is open.
 - Serialize Dock, widget and pinned-app edits, publishing each only after its settings save succeeds.
 - Save a validated settings snapshot so later edits cannot alter an already queued write.
 - Keep the working CPU or RAM reading visible if the other system metric fails, and log each failure separately.

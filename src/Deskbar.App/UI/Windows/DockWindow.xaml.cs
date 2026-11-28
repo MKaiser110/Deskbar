@@ -35,6 +35,7 @@ public sealed partial class DockWindow : Window
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
     private DialogWindow? _dialogWindow;
+    private TaskCompletionSource<bool>? _dialogClosed;
     private PinnedApp? _contextPinnedApp;
     private bool _fullscreenSuppressed;
     private string _resolvedTheme = "midnight";
@@ -770,10 +771,11 @@ public sealed partial class DockWindow : Window
 
     private async void Settings_Click(object sender, RoutedEventArgs args)
     {
+        var originalDock = _settings.Dock;
         var edgePicker = new ComboBox
         {
             Width = 220,
-            SelectedIndex = _settings.Dock.Edge == "top" ? 0 : 1,
+            SelectedIndex = originalDock.Edge == "top" ? 0 : 1,
             Items =
             {
                 new ComboBoxItem { Content = "Oben", Tag = "top" },
@@ -792,12 +794,12 @@ public sealed partial class DockWindow : Window
             });
         }
 
-        var selectedMonitorIndex = _settings.Dock.MonitorDeviceName is null
+        var selectedMonitorIndex = originalDock.MonitorDeviceName is null
             ? 0
             : monitors.ToList().FindIndex(
                 monitor => string.Equals(
                     monitor.DeviceName,
-                    _settings.Dock.MonitorDeviceName,
+                    originalDock.MonitorDeviceName,
                     StringComparison.OrdinalIgnoreCase)) + 1;
         monitorPicker.SelectedIndex = selectedMonitorIndex >= 0 && selectedMonitorIndex < monitorPicker.Items.Count
             ? selectedMonitorIndex
@@ -806,7 +808,7 @@ public sealed partial class DockWindow : Window
         var sizePicker = new ComboBox
         {
             Width = 220,
-            SelectedIndex = _settings.Dock.Size switch { "small" => 0, "large" => 2, _ => 1 },
+            SelectedIndex = originalDock.Size switch { "small" => 0, "large" => 2, _ => 1 },
             Items =
             {
                 new ComboBoxItem { Content = "Klein", Tag = "small" },
@@ -817,7 +819,7 @@ public sealed partial class DockWindow : Window
         var themePicker = new ComboBox
         {
             Width = 220,
-            SelectedIndex = _settings.Dock.Theme switch
+            SelectedIndex = originalDock.Theme switch
             {
                 "system" => 0,
                 "black" => 1,
@@ -864,12 +866,12 @@ public sealed partial class DockWindow : Window
         var trayPicker = new CheckBox
         {
             Content = "Benachrichtigungsbereich-Symbol anzeigen",
-            IsChecked = _settings.Dock.TrayEnabled
+            IsChecked = originalDock.TrayEnabled
         };
         var hotkeyPicker = new CheckBox
         {
             Content = "Globalen Shortcut Win+Shift+I verwenden",
-            IsChecked = _settings.Dock.HotkeyEnabled
+            IsChecked = originalDock.HotkeyEnabled
         };
 
         var panel = new StackPanel { Spacing = 8 };
@@ -928,10 +930,21 @@ public sealed partial class DockWindow : Window
         };
         try
         {
-            await _settingsEditor.UpdateAsync(
+            var updated = await _settingsEditor.TryUpdateAsync(
+                static settings => settings.Dock,
+                originalDock,
                 static (settings, value) => settings.Dock = value,
                 dock,
                 _lifetimeToken);
+            if (!updated)
+            {
+                FileLog.Write("INFO", "Rejected stale Dock settings edit.");
+                if (!_lifetimeToken.IsCancellationRequested)
+                {
+                    await ShowErrorAsync("Die Dock-Einstellungen wurden zwischenzeitlich geändert. Bitte öffne die Einstellungen erneut und überprüfe deine Änderungen.");
+                }
+                return;
+            }
         }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
         {
@@ -996,7 +1009,8 @@ public sealed partial class DockWindow : Window
 
     private async void Widgets_Click(object sender, RoutedEventArgs args)
     {
-        var content = new WidgetPicker(_settings.EnabledWidgets);
+        var originalWidgets = _settings.EnabledWidgets;
+        var content = new WidgetPicker(originalWidgets);
 
         var dialog = new ContentDialog
         {
@@ -1013,10 +1027,21 @@ public sealed partial class DockWindow : Window
         var widgets = content.GetEnabledIds();
         try
         {
-            await _settingsEditor.UpdateAsync(
+            var updated = await _settingsEditor.TryUpdateAsync(
+                static settings => settings.EnabledWidgets,
+                originalWidgets,
                 static (settings, value) => settings.EnabledWidgets = value,
                 widgets,
                 _lifetimeToken);
+            if (!updated)
+            {
+                FileLog.Write("INFO", "Rejected stale widget settings edit.");
+                if (!_lifetimeToken.IsCancellationRequested)
+                {
+                    await ShowErrorAsync("Die Widget-Einstellungen wurden zwischenzeitlich geändert. Bitte öffne die Widget-Auswahl erneut und überprüfe deine Änderungen.");
+                }
+                return;
+            }
         }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
         {
@@ -1084,6 +1109,16 @@ public sealed partial class DockWindow : Window
 
     private async Task ShowErrorAsync(string message)
     {
+        while (_dialogClosed is { } closed && !_lifetimeToken.IsCancellationRequested)
+        {
+            await closed.Task;
+        }
+
+        if (_lifetimeToken.IsCancellationRequested)
+        {
+            return;
+        }
+
         var dialog = new ContentDialog
         {
             Title = "Deskbar-Fehler",
@@ -1102,6 +1137,8 @@ public sealed partial class DockWindow : Window
         }
 
         _dialogWindow = new DialogWindow(dialog);
+        var closed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dialogClosed = closed;
         try
         {
             return await _dialogWindow.ShowAsync(this);
@@ -1109,6 +1146,8 @@ public sealed partial class DockWindow : Window
         finally
         {
             _dialogWindow = null;
+            _dialogClosed = null;
+            closed.TrySetResult(true);
         }
     }
 

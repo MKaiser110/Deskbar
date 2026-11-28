@@ -15,7 +15,7 @@
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |
 | Pinned apps | Add executable/shortcut, launch, reorder or remove it via context menu; order persists | In progress; reorder logic and persistence tested, interactive menu validation pending | 0.1.0 |
 | Running windows | Enumerate visible top-level windows and request activation; restore only minimized windows, preserving other layouts | In progress; activation decisions unit-tested, interactive validation pending | 0.1.0 |
-| Settings persistence | Versioned local JSON, serialized Dock/widget/pinned-app edits published after saving, per-process file serialization and temporary-file replacement | In progress; concurrent UI interaction unverified, cross-process writes not serialized | 0.1.0 |
+| Settings persistence | Versioned local JSON, serialized edits published after saving, stale Dock/widget dialog conflicts rejected, and temporary-file replacement | In progress; concurrent UI interaction unverified, cross-process writes not serialized | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
 | Global hotkey | Win+Shift+I activates/forwards focus to Deskbar; registration conflicts are logged and leave the app usable | In progress | 0.1.0 |
 | System tray | Native Shell tray icon; double-click activates, right-click offers Activate/Exit, and taskbar-restart notifications request icon restoration; startup enablement editable in Settings | In progress; command dispatch and native structure tested, interactive menu and actual Explorer restart pending | 0.1.0 |
