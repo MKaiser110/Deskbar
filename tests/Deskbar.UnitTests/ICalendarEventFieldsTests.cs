@@ -20,9 +20,11 @@ public sealed class ICalendarEventFieldsTests
 
         Assert.Equal(2, fields.Count);
         Assert.Equal("series\\,one", fields[0].Uid.Value);
+        Assert.Equal("series,one", fields[0].UidText);
         Assert.Equal(new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc), fields[0].TimestampUtc);
         Assert.Equal(DateTimeKind.Utc, fields[0].TimestampUtc.Kind);
         Assert.Equal(new ICalendarSourceProperty("SUMMARY", ";LANGUAGE=de", "Termin\\, eins"), fields[0].Summary);
+        Assert.Equal("Termin, eins", fields[0].SummaryText);
         Assert.Equal(ICalendarDateTimeKind.Zoned, fields[0].Start!.Value.Kind);
         Assert.Equal("Example/Zone", fields[0].Start!.Value.TimeZoneId);
         Assert.Equal(new DateTime(2026, 3, 3, 10, 0, 0), fields[0].End!.Value.Value);
@@ -30,6 +32,7 @@ public sealed class ICalendarEventFieldsTests
         Assert.Contains(fields[0].Source.Properties, p => p.Name == "RRULE" && p.Value == "FREQ=WEEKLY;COUNT=4");
         Assert.Null(fields[1].Start);
         Assert.Null(fields[1].End);
+        Assert.Null(fields[1].SummaryText);
         Assert.Equal(new DateTime(2026, 3, 10, 9, 0, 0), fields[1].RecurrenceId!.Value.Value);
         Assert.Contains(fields[1].Source.Properties, p => p.Name == "STATUS" && p.Value == "CANCELLED");
     }
@@ -54,6 +57,8 @@ public sealed class ICalendarEventFieldsTests
     [InlineData("DTEND:20260303T090000Z\nDTEND:20260303T100000Z\n")]
     [InlineData("RECURRENCE-ID:20260303T090000Z\nRECURRENCE-ID:20260303T100000Z\n")]
     [InlineData("DTSTART;VALUE=DATE:20260230\n")]
+    [InlineData("SUMMARY:bad\\x\n")]
+    [InlineData("SUMMARY;VALUE=URI:https://example.test\n")]
     public void RejectsInvalidOrDuplicateProjectedFields(string properties)
     {
         var resource = new CalDavResource("/calendar/event.ics",

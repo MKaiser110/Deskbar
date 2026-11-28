@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Deskbar.Services;
 
@@ -28,63 +27,26 @@ internal readonly record struct ICalendarDateTimeValue(
 
         string? valueType = null;
         string? timeZoneId = null;
-        if (property.Parameters is { } parameters)
+        foreach (var (name, value, multipleValues) in ICalendarParameters.Read(property.Parameters))
         {
-            ICalendarEventPreflight.ValidateParameters(parameters);
-            var index = 0;
-            while (index < parameters.Length)
+            if (name.Equals("VALUE", StringComparison.OrdinalIgnoreCase))
             {
-                var nameStart = ++index;
-                var equals = parameters.IndexOf('=', nameStart);
-                var name = parameters[nameStart..equals];
-                index = equals + 1;
-                var valueStart = index;
-                var quoted = index < parameters.Length && parameters[index] == '"';
-                if (quoted)
+                if (valueType is not null || multipleValues)
                 {
-                    index = parameters.IndexOf('"', index + 1) + 1;
+                    throw new InvalidDataException("Invalid or duplicate iCalendar VALUE parameter.");
                 }
-                else
+                valueType = value;
+            }
+            else if (name.Equals("TZID", StringComparison.OrdinalIgnoreCase))
+            {
+                if (timeZoneId is not null || multipleValues)
                 {
-                    while (index < parameters.Length && parameters[index] is not ';' and not ',')
-                    {
-                        index++;
-                    }
+                    throw new InvalidDataException("Invalid or duplicate iCalendar TZID parameter.");
                 }
-
-                var value = parameters[valueStart..index];
-                var multipleValues = index < parameters.Length && parameters[index] == ',';
-                while (index < parameters.Length && parameters[index] != ';')
+                timeZoneId = value;
+                if (timeZoneId.Length == 0)
                 {
-                    if (parameters[index] == '"')
-                    {
-                        index = parameters.IndexOf('"', index + 1) + 1;
-                    }
-                    else
-                    {
-                        index++;
-                    }
-                }
-
-                if (name.Equals("VALUE", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (valueType is not null || multipleValues)
-                    {
-                        throw new InvalidDataException("Invalid or duplicate iCalendar VALUE parameter.");
-                    }
-                    valueType = DecodeParameter(value, quoted);
-                }
-                else if (name.Equals("TZID", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (timeZoneId is not null || multipleValues)
-                    {
-                        throw new InvalidDataException("Invalid or duplicate iCalendar TZID parameter.");
-                    }
-                    timeZoneId = DecodeParameter(value, quoted);
-                    if (timeZoneId.Length == 0)
-                    {
-                        throw new InvalidDataException("An iCalendar TZID cannot be empty.");
-                    }
+                    throw new InvalidDataException("An iCalendar TZID cannot be empty.");
                 }
             }
         }
@@ -110,32 +72,5 @@ internal readonly record struct ICalendarDateTimeValue(
             timeZoneId is null ? ICalendarDateTimeKind.Floating : ICalendarDateTimeKind.Zoned;
         return new ICalendarDateTimeValue(kind,
             DateTime.SpecifyKind(valueDateTime, isUtc ? DateTimeKind.Utc : DateTimeKind.Unspecified), timeZoneId);
-    }
-
-    private static string DecodeParameter(string value, bool quoted)
-    {
-        var text = quoted ? value[1..^1] : value;
-        var result = new StringBuilder(text.Length);
-        for (var index = 0; index < text.Length; index++)
-        {
-            if (text[index] == '^' && index + 1 < text.Length)
-            {
-                var decoded = text[index + 1] switch
-                {
-                    '^' => '^',
-                    '\'' => '"',
-                    'n' or 'N' => '\n',
-                    _ => '\0'
-                };
-                if (decoded != '\0')
-                {
-                    result.Append(decoded);
-                    index++;
-                    continue;
-                }
-            }
-            result.Append(text[index]);
-        }
-        return result.ToString();
     }
 }

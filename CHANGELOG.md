@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Internal decoding of iCalendar UID and SUMMARY text escapes while retaining their original source properties.
 - Internal projection of CalDAV event identity, original summary and individual date/time fields; recurrence and event display remain unimplemented.
 - Internal iCalendar single date/time parsing distinguishes all-day, UTC, floating and unresolved TZID values without guessing time zones.
 - Bounded extraction of original iCalendar event properties and parameters from CalDAV resources; recurrence and complete event interpretation remain unimplemented.
