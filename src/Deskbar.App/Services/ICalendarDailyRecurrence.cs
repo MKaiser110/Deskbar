@@ -4,6 +4,8 @@ namespace Deskbar.Services;
 
 internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Count, DateOnly? Until)
 {
+    private const int MaxExceptionDates = 10_000;
+
     public static ICalendarDailyRecurrence Parse(ICalendarSourceProperty property)
     {
         if (property.Value.Length > 256)
@@ -94,8 +96,53 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         return new ICalendarDailyRecurrence(interval ?? 1, count, until);
     }
 
+    public static IReadOnlySet<DateOnly> ReadExceptionDates(
+        ICalendarEventFields fields, CancellationToken cancellationToken)
+    {
+        var dates = new HashSet<DateOnly>();
+        var valuesSeen = 0;
+        foreach (var property in fields.Source.Properties)
+        {
+            if (!property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            string? valueType = null;
+            foreach (var (name, value, multiple) in ICalendarParameters.Read(property.Parameters))
+            {
+                if (!name.Equals("VALUE", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new NotSupportedException("This EXDATE has unsupported parameters.");
+                }
+                if (valueType is not null || multiple || !value.Equals("DATE", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException("Invalid all-day EXDATE VALUE parameter.");
+                }
+                valueType = value;
+            }
+            if (valueType is null || property.Value.Length > MaxExceptionDates * 9 - 1)
+            {
+                throw new InvalidDataException("The all-day EXDATE value is missing its DATE type or exceeds its size limit.");
+            }
+            foreach (var value in property.Value.Split(','))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (++valuesSeen > MaxExceptionDates ||
+                    !DateOnly.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out var date))
+                {
+                    throw new InvalidDataException("An all-day EXDATE is invalid or exceeds the supported count.");
+                }
+                dates.Add(date);
+            }
+        }
+        return dates;
+    }
+
     public IReadOnlyList<ICalendarEventBaseInterval> OnDay(
-        ICalendarEventBaseInterval baseInterval, DateOnly day, int limit, CancellationToken cancellationToken)
+        ICalendarEventBaseInterval baseInterval, DateOnly day, int limit, CancellationToken cancellationToken,
+        IReadOnlySet<DateOnly>? exceptionDates = null)
     {
         if (baseInterval.Kind != ICalendarDateTimeKind.Date)
         {
@@ -127,16 +174,25 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
             return [];
         }
         var number = last - first + 1;
-        if (number > limit)
+        if (number > limit + (exceptionDates?.Count ?? 0))
         {
             throw new InvalidDataException("The selected day contains too many events.");
         }
 
-        var result = new List<ICalendarEventBaseInterval>(number);
+        var result = new List<ICalendarEventBaseInterval>(Math.Min(number, limit));
         for (var index = first; index <= last; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var offsetDays = index * Interval;
+            var occurrenceDay = DateOnly.FromDayNumber(startDay.DayNumber + offsetDays);
+            if (exceptionDates?.Contains(occurrenceDay) == true)
+            {
+                continue;
+            }
+            if (result.Count == limit)
+            {
+                throw new InvalidDataException("The selected day contains too many events.");
+            }
             try
             {
                 result.Add(baseInterval with

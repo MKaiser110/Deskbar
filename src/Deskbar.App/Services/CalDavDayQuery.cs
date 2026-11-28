@@ -42,6 +42,7 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     var rule = ReadRecurrence(fields);
                     ICalendarEventBaseInterval? interval = null;
                     ICalendarDailyRecurrence? recurrence = null;
+                    IReadOnlySet<DateOnly>? exceptionDates = null;
                     if (rule is not null)
                     {
                         if (fields.Start is { Kind: not ICalendarDateTimeKind.Date })
@@ -50,15 +51,16 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                         }
                         recurrence = ICalendarDailyRecurrence.Parse(rule);
                         interval = ICalendarEventBaseInterval.Create(fields, timeZone);
+                        exceptionDates = ICalendarDailyRecurrence.ReadExceptionDates(fields, cancellationToken);
                     }
-                    if (IsCancelledOrRejectUnsupported(fields))
+                    if (IsCancelledOrRejectUnsupported(fields, recurrence is not null))
                     {
                         continue;
                     }
                     interval ??= ICalendarEventBaseInterval.Create(fields, timeZone);
                     if (recurrence is { } daily)
                     {
-                        foreach (var occurrence in daily.OnDay(interval, day, MaxEvents - results.Count, cancellationToken))
+                        foreach (var occurrence in daily.OnDay(interval, day, MaxEvents - results.Count, cancellationToken, exceptionDates))
                         {
                             results.Add(new CalDavDayEvent(resource.Href, occurrence, IsRecurring: true));
                         }
@@ -131,13 +133,13 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
         }
     }
 
-    private static bool IsCancelledOrRejectUnsupported(ICalendarEventFields fields)
+    private static bool IsCancelledOrRejectUnsupported(ICalendarEventFields fields, bool allowExceptionDates)
     {
         string? status = null;
         foreach (var property in fields.Source.Properties)
         {
             if (property.Name.Equals("RDATE", StringComparison.OrdinalIgnoreCase) ||
-                property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase) ||
+                (!allowExceptionDates && property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase)) ||
                 property.Name.Equals("EXRULE", StringComparison.OrdinalIgnoreCase) ||
                 property.Name.Equals("RECURRENCE-ID", StringComparison.OrdinalIgnoreCase))
             {
