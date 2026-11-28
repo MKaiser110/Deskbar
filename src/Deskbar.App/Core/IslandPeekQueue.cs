@@ -27,6 +27,10 @@ public sealed class IslandPeekQueue
         {
             _pendingNotification = Current;
         }
+        else if (Current is { Kind: IslandPeekKind.Brightness })
+        {
+            _pendingBrightness = Current;
+        }
 
         Current = new IslandPeek("Timer beendet", "Countdown", IslandPeekKind.Timer);
     }
@@ -48,6 +52,10 @@ public sealed class IslandPeekQueue
         {
             _pendingNotification = Current;
         }
+        else if (Current is { Kind: IslandPeekKind.Brightness })
+        {
+            _pendingBrightness = Current;
+        }
 
         Current = peek;
         return true;
@@ -60,6 +68,15 @@ public sealed class IslandPeekQueue
         {
             _pendingVolume = peek;
             return false;
+        }
+
+        if (Current is { Kind: IslandPeekKind.Brightness })
+        {
+            _pendingBrightness = Current;
+        }
+        else if (Current is { Kind: IslandPeekKind.Notification })
+        {
+            _pendingNotification = Current;
         }
 
         Current = peek;

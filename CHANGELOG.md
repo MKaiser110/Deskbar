@@ -63,6 +63,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Preserve pending brightness and local notification peeks when higher-priority peeks interrupt them, and clear stale brightness peeks when brightness becomes unavailable.
 - Serialize settings operations across store instances, use unique temporary files, and preserve the original save error if cleanup also fails.
 - Clamp Dock and Island edge offsets to the available work area on very small displays.
 - Listen for the Island window's own DPI changes without duplicating Dock-wide system notifications.

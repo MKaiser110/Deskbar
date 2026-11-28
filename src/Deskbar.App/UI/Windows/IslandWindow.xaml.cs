@@ -205,6 +205,10 @@ public sealed partial class IslandWindow : Window
         if (status is not { } known)
         {
             BrightnessText.Text = "Helligkeit: nicht verfügbar";
+            if (_peeks.DismissBrightness())
+            {
+                RefreshPeek();
+            }
             return;
         }
 
