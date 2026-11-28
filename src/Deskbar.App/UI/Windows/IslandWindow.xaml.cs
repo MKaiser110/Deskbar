@@ -117,6 +117,22 @@ public sealed partial class IslandWindow : Window
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
 
+    public void RefreshBrightness()
+    {
+        try
+        {
+            BrightnessText.Text = BrightnessStatus.Read() is { } brightness
+                ? $"Helligkeit: {brightness.Describe()}"
+                : "Helligkeit: nicht verfügbar";
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Brightness query failed: {exception}");
+            FileLog.Write("ERROR", "Island brightness query failed.", exception);
+            BrightnessText.Text = "Helligkeit: nicht verfügbar";
+        }
+    }
+
     public void RefreshAfterResume()
     {
         if (_timerStartedAt is not null)
@@ -418,6 +434,7 @@ public sealed partial class IslandWindow : Window
         StatsControls.Visibility = Visibility.Visible;
         ShelfControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = "Systemstatus";
+        RefreshBrightness();
         UpdateTimerLoop();
     }
 

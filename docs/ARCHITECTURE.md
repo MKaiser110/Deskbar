@@ -29,6 +29,7 @@ flowchart TD
     SystemEventListener --> WindowPlacement
     SystemEventListener --> BatteryStatus
     AudioVolumeService --> IslandWindow
+    IslandWindow --> BrightnessStatus
     FullscreenMonitor --> DockWindow
     FullscreenMonitor --> IslandWindow
 ```

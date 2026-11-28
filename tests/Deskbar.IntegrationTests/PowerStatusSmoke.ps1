@@ -129,6 +129,17 @@ try {
     $volumeText = Find-Control ("Lautst" + [char]0x00e4 + "rke: $volumeExpected") ([System.Windows.Automation.ControlType]::Text)
     if ($volumeText.Current.BoundingRectangle.Height -lt 12) { throw 'Island audio status is clipped.' }
     Write-Output 'PASS Windows endpoint volume shown in Island'
+    $brightness = Get-CimInstance -Namespace root\WMI -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty CurrentBrightness
+    if ($null -ne $brightness) {
+        $brightnessText = Find-Control ("Helligkeit: $([Math]::Clamp([int]$brightness,0,100))%") ([System.Windows.Automation.ControlType]::Text)
+        if ($brightnessText.Current.BoundingRectangle.Height -lt 12) { throw 'Island brightness status is clipped.' }
+        Write-Output 'PASS Windows WMI brightness shown in Island'
+    }
+    else {
+        [void](Find-Control ('Helligkeit: nicht verf' + [char]0x00fc + 'gbar') ([System.Windows.Automation.ControlType]::Text))
+        Write-Output 'PASS unavailable brightness shown explicitly'
+    }
     Start-Sleep -Seconds 3
     $cpu = Find-Control 'CPU: *%' ([System.Windows.Automation.ControlType]::Text)
     if ($cpu.Current.Name -notmatch '^CPU: ([0-9]+)%$' -or

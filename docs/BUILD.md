@@ -65,7 +65,7 @@ The power-status smoke test checks actual Windows battery, network and default m
 .\tests\Deskbar.IntegrationTests\PowerStatusSmoke.ps1
 ```
 
-The test does not change volume or switch audio devices, so live audio-change callbacks still require separate validation.
+The test does not change volume or switch audio devices. It also reports brightness as available or unavailable without changing display settings; live brightness changes and external-monitor DDC/CI still require separate validation.
 
 The interactive media test requires Firefox, an unlocked desktop and a Release x64 build. It starts its own temporary Firefox profile and a local test page with a quiet tone; competing media sessions can interfere:
 

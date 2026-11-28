@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Island Stats WMI display-brightness status for internal monitors, with explicit unavailable state.
 - Island Stats endpoint-volume status and event-driven volume/mute peeks for the default multimedia output device.
 - Event-driven Windows connectivity status in Island Stats and an optional Dock network widget.
 - Battery peeks for charging changes and low-battery thresholds, queued behind timer notices and deferred during fullscreen.

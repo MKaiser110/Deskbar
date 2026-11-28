@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 70 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 76 unit tests pass. One ten-minute Release idle sample at commit `ee72fa8` measured 1.01% CPU and 149.0 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -24,6 +24,7 @@
 - Configurable clock, CPU, RAM, media and optional battery/network Dock tiles with a picker.
 - Island Stats and the optional network widget use Windows connectivity status and change notifications. Current status and picker availability were smoke-tested; real network changes and packaged behavior remain unverified.
 - Island Stats reads the default multimedia output volume/mute state and uses Core Audio notifications for peeks; timer and battery notices take priority. Initial status and native callback ABI were tested without changing system volume; real volume and device changes remain unverified.
+- Island Stats reads internal-display brightness from WMI on demand. External/internal unavailable states are explicit; this Desktop returned no internal monitor and showed the unavailable state correctly.
 - The clock renders immediately and refreshes on time/settings notifications; when CPU/RAM widgets are disabled, its timer is aligned to the next minute. Notification and schedule tests pass; actual system time and time-zone changes were not applied during testing.
 - Island Stats and the optional battery widget read Windows power status on startup and power-status events. Current hardware status and a synthetic notification were smoke-tested; real charge/power changes remain unverified.
 - Battery peeks are triggered by charging changes, low/critical status or downward crossings of 20%, 10% and 5%. The first valid reading establishes a baseline; timer peeks take priority, fullscreen defers display, and absent/unknown battery states clear stale notices. Detection and queue ordering are unit-tested; actual hardware changes and visual battery peeks remain unverified.
@@ -65,5 +66,6 @@
 - Battery refresh follows Windows power-status notifications, which need not occur for each one-percent change; actual battery and charger changes remain unverified.
 - Network status is Windows' connectivity assessment, not a connectivity guarantee; physical network transitions and packaged behavior remain unverified.
 - Volume and output-device change notifications and packaged audio behavior need real-world validation; Deskbar does not suppress the Windows volume OSD.
+- Brightness availability depends on WMI support for an internal display; external-monitor control is unavailable and brightness changes are not polled continuously.
 - An audio/status smoke run timed out during shutdown and another lost the Stats control; a subsequent full run and five isolated startup/shutdown cycles passed. The intermittent interactive-test failures need further investigation.
 - Shelf entries are temporary and do not survive app exit; folder drag-and-drop and touch have not been tested.

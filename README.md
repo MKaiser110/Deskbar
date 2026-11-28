@@ -11,6 +11,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Enumerate and activate open top-level windows
 - 🚧 Compact island with media playback and track controls, timer, basic CPU/RAM/battery/network/volume display and an expansion fade that respects Windows animation settings
 - 🚧 Default multimedia output volume/mute peeks; live changes and device switching still need validation
+- 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
@@ -19,7 +20,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Display, work-area and DPI change handling (synthetic notification smoke-tested; real multi-monitor and DPI changes pending)
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 
-This is an early development build. The app builds and 70 unit tests pass; process startup smoke tests succeeded. One ten-minute idle sample exceeded the CPU and 100 MB private-memory targets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 76 unit tests pass; process startup smoke tests succeeded. One ten-minute idle sample exceeded the CPU and 100 MB private-memory targets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 

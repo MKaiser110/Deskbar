@@ -22,6 +22,7 @@
 | Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |
 | Notifications | `AppNotificationManager` | Receiving other apps' notifications requires user consent and platform support |
 | Audio HUD | `IMMDeviceEnumerator.GetDefaultAudioEndpoint`, `IMMNotificationClient.OnDefaultDeviceChanged`, `IAudioEndpointVolume` and `IAudioEndpointVolumeCallback.OnNotify` | Default multimedia output only; initial volume and callback ABI tested, real changes and packaged behavior unverified. Deskbar never changes volume or suppresses the Windows OSD |
+| Brightness | WMI `root\WMI` `WmiMonitorBrightness.CurrentBrightness` | Reads internal-monitor brightness on demand in Island Stats; no brightness mutation and no external-DDC/CI control |
 | Lock-screen widgets | Windows notifications | No general third-party lock-screen widget surface |
 
 Atoll-specific macOS APIs such as EventKit, IOKit, AppKit panels, MediaRemote, SkyLightWindow and global event taps do not have one-to-one Windows counterparts. The product uses only documented Windows APIs and degrades explicitly when hardware or capabilities are unavailable.
