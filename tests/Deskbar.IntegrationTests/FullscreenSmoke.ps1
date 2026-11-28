@@ -76,6 +76,30 @@ try {
         throw 'A fullscreen window did not hide both overlays.'
     }
     Write-Output 'PASS fullscreen window hides overlays'
+    if (-not [DeskbarFullscreenTest]::PostMessage($dock, 0x0312, [UIntPtr]::new([uint32]1), [IntPtr]::Zero)) {
+        throw 'Could not send synthetic hotkey activation.'
+    }
+    Start-Sleep -Seconds 2
+    if ([DeskbarFullscreenTest]::GetForegroundWindow() -ne $windowProcess.MainWindowHandle -or
+        [DeskbarFullscreenTest]::IsWindowVisible($dock) -or [DeskbarFullscreenTest]::IsWindowVisible($island)) {
+        throw 'Synthetic hotkey activation disrupted fullscreen suppression.'
+    }
+    Write-Output 'PASS overlays remain hidden after synthetic hotkey message (handling not confirmed)'
+    $second = Start-Process -FilePath $exe -PassThru
+    try {
+        if (-not $second.WaitForExit(5000) -or $second.ExitCode -ne 0) {
+            throw 'Second instance did not forward activation and exit normally.'
+        }
+        Start-Sleep -Seconds 2
+        if ([DeskbarFullscreenTest]::GetForegroundWindow() -ne $windowProcess.MainWindowHandle -or
+            [DeskbarFullscreenTest]::IsWindowVisible($dock) -or [DeskbarFullscreenTest]::IsWindowVisible($island)) {
+            throw 'Second-instance activation disrupted fullscreen suppression.'
+        }
+        Write-Output 'PASS overlays remain hidden after second launch (activation handling not confirmed)'
+    }
+    finally {
+        if (-not $second.HasExited) { Stop-Process -Id $second.Id }
+    }
     if (-not [DeskbarFullscreenTest]::SetWindowPos($windowProcess.MainWindowHandle, [IntPtr]::Zero,
             $bounds.X, $bounds.Y, $bounds.Width, $bounds.Height, 0x14) -or
         -not [DeskbarFullscreenTest]::SetWindowPos($windowProcess.MainWindowHandle, [IntPtr]::Zero,

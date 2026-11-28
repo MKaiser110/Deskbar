@@ -102,18 +102,42 @@ public partial class App : Application
     {
         _dockWindow?.DispatcherQueue.TryEnqueue(() =>
         {
-            _islandWindow?.ShowNotification("Deskbar", "Aktiviert");
-            _dockWindow.Activate();
-            _islandWindow?.Activate();
-            if (_dockWindow is not null)
+            if (_isShuttingDown || _dockWindow is null || _islandWindow is null)
             {
-                WindowInterop.BringToFront(_dockWindow);
+                return;
             }
-            if (_islandWindow is not null)
+
+            try
             {
-                WindowInterop.BringToFront(_islandWindow);
+                var (hideDock, hideIsland) = ApplyCurrentFullscreenState();
+                _islandWindow.ShowNotification("Deskbar", "Aktiviert");
+                ActivateUnsuppressedOverlays(hideDock, hideIsland, () =>
+                {
+                    _dockWindow.Activate();
+                    WindowInterop.BringToFront(_dockWindow);
+                }, () =>
+                {
+                    _islandWindow.Activate();
+                    WindowInterop.BringToFront(_islandWindow);
+                });
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not activate Deskbar overlays.", exception);
             }
         });
+    }
+
+    internal static void ActivateUnsuppressedOverlays(bool hideDock, bool hideIsland, Action activateDock, Action activateIsland)
+    {
+        if (!hideDock)
+        {
+            activateDock();
+        }
+        if (!hideIsland)
+        {
+            activateIsland();
+        }
     }
 
     private void OnDockClosed(object sender, WindowEventArgs args)
@@ -407,13 +431,29 @@ public partial class App : Application
                 return;
             }
 
-            var hideDock = fullscreen && WindowPlacement.GetMonitorHandle(_dockWindow) == monitor;
-            var hideIsland = fullscreen && WindowPlacement.GetMonitorHandle(_islandWindow) == monitor;
-            _dockWindow.SetFullscreenSuppressed(hideDock);
-            _islandWindow.SetFullscreenSuppressed(hideIsland);
-            WindowPlacement.SetVisible(_dockWindow, !hideDock);
-            WindowPlacement.SetVisible(_islandWindow, !hideIsland);
+            try
+            {
+                ApplyCurrentFullscreenState();
+            }
+            catch (Exception exception)
+            {
+                FileLog.Write("ERROR", "Could not update fullscreen overlay visibility.", exception);
+            }
         });
+    }
+
+    private (bool HideDock, bool HideIsland) ApplyCurrentFullscreenState()
+    {
+        var dock = _dockWindow ?? throw new InvalidOperationException("The Dock window is unavailable.");
+        var island = _islandWindow ?? throw new InvalidOperationException("The Island window is unavailable.");
+        var (monitor, fullscreen) = FullscreenMonitor.GetCurrentState();
+        var hideDock = FullscreenMonitor.ShouldSuppress(WindowPlacement.GetMonitorHandle(dock), monitor, fullscreen);
+        var hideIsland = FullscreenMonitor.ShouldSuppress(WindowPlacement.GetMonitorHandle(island), monitor, fullscreen);
+        dock.SetFullscreenSuppressed(hideDock);
+        island.SetFullscreenSuppressed(hideIsland);
+        WindowPlacement.SetVisible(dock, !hideDock);
+        WindowPlacement.SetVisible(island, !hideIsland);
+        return (hideDock, hideIsland);
     }
 
     private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)

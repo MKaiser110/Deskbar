@@ -63,6 +63,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Recheck foreground fullscreen state during activation and avoid showing or raising overlays on the covered monitor; queued fullscreen updates also use the current foreground state.
 - Dispatch the selected tray-menu command, use the complete Windows tray-icon structure, and attempt to restore the icon after a taskbar restart without ending the UI message loop.
 - Use the correct Windows hotkey ID and native parameter types when unregistering the global shortcut, including during window destruction.
 - Clean temporary settings files after failed/ canceled writes and report invalid JSON without replacing the original.

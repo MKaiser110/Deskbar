@@ -33,7 +33,7 @@ The fullscreen smoke test temporarily opens its own maximized and borderless ful
 .\tests\Deskbar.IntegrationTests\FullscreenSmoke.ps1
 ```
 
-It checks maximized/fullscreen visibility and restoration, including resizing a foreground window without changing focus. The resize extension has not yet been validated because its window could not obtain foreground on the shared desktop; games, video players and multi-monitor cases also still need testing.
+It checks maximized/fullscreen visibility and restoration, including resizing a foreground window without changing focus. It also checks that overlays remain hidden after a synthetic hotkey message and a second launch; these checks do not confirm that activation was handled. The resize and activation extensions have not yet been validated on an isolated desktop; games, video players and multi-monitor cases also still need testing.
 
 For a nonintrusive dispatcher-level test of location-event filtering and coalescing, with a foreground window available:
 

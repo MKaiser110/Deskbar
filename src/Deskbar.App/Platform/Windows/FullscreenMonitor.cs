@@ -139,24 +139,37 @@ public sealed class FullscreenMonitor : IDisposable
 
     public void RefreshState(bool force = false)
     {
+        var (monitor, fullscreen) = GetCurrentState();
+        PublishIfChanged(monitor, fullscreen, force);
+    }
+
+    internal static (nint Monitor, bool Fullscreen) GetCurrentState()
+    {
         var foreground = GetForegroundWindow();
         if (foreground == nint.Zero)
         {
-            PublishIfChanged(nint.Zero, false, force);
-            return;
+            return (nint.Zero, false);
         }
 
-        GetWindowThreadProcessId(foreground, out var processId);
+        if (GetWindowThreadProcessId(foreground, out var processId) == 0)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not identify the foreground window.");
+        }
         if (processId == Environment.ProcessId)
         {
-            PublishIfChanged(nint.Zero, false, force);
-            return;
+            return (nint.Zero, false);
         }
 
         var monitor = MonitorFromWindow(foreground, MonitorDefaultToNearest);
-        var fullscreen = IsFullscreen(foreground, monitor);
-        PublishIfChanged(monitor, fullscreen, force);
+        if (monitor == nint.Zero)
+        {
+            throw new InvalidOperationException("Could not identify the foreground window's monitor.");
+        }
+        return (monitor, IsFullscreen(foreground, monitor));
     }
+
+    internal static bool ShouldSuppress(nint windowMonitor, nint fullscreenMonitor, bool fullscreen) =>
+        fullscreen && fullscreenMonitor != nint.Zero && windowMonitor == fullscreenMonitor;
 
     private void PublishIfChanged(nint monitor, bool fullscreen, bool force)
     {

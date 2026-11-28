@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 106 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 114 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -45,14 +45,14 @@
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
 - An earlier regression run passed Island sizing, battery/network/volume/brightness status, display/work-area changes, Dock overflow, clock notifications, taskbar settings, a synthetic hotkey message and synthetic resume handling. It did not establish real hotkey activation.
 - Dock and Island now share one system listener instead of duplicate window subclasses; unit tests pass, while the latest shared-desktop display smoke could not find the Dock window.
-- Activation calls BringToFront for both overlays after hotkey, tray or pipe activation; the latest interactive test could not find the Dock. Interaction with fullscreen suppression requires investigation.
+- Activation rechecks the foreground fullscreen state and does not activate or raise suppressed overlays. Per-monitor decisions and activation routing are unit-tested; the extended interactive fullscreen activation test has not yet been run on an isolated desktop.
 - The Island includes a Calendar tab with the local date and a launcher for `ms-calendar:`. The tab text was checked with UI Automation; launching the calendar app was not verified. There is no month view, appointment data or account integration.
 - Offline Diagnostics and About dialogs expose local version/log/license data without telemetry or update checks.
 
 ## Open
 
 - Implement a full calendar with month-to-month navigation and real events from one or more CalDAV calendars. Plan for recurring events, time zones, synchronization, offline/error states and safe credential storage in Windows Credential Manager or DPAPI rather than settings JSON. The editing scope and provider compatibility still need definition and validation.
-- Validate tray menu interaction and icon restoration after an actual Explorer restart; investigate whether activation can reveal an overlay during fullscreen suppression, plus per-window DPI handling and system-theme contrast.
+- Validate tray menu interaction and icon restoration after an actual Explorer restart; validate fullscreen activation interactively and investigate per-window DPI handling and system-theme contrast.
 - Validate the actual global hotkey, registration conflicts and shutdown with a real interactive Windows session; synthetic `WM_HOTKEY` does not prove registration or activation.
 - Visually validate fullscreen classification with games, video players and maximized windows.
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.
