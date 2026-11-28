@@ -50,6 +50,13 @@ internal sealed class CalDavCalendarClient : IDisposable
         Credentials = credentials
     };
 
+    public Task<IReadOnlyList<CalDavResource>> QueryMonthCandidatesAsync(
+        DateOnly dateInMonth, TimeZoneInfo displayTimeZone, CancellationToken cancellationToken = default)
+    {
+        var range = CalendarMonthRange.Create(dateInMonth, displayTimeZone);
+        return QueryAsync(range.QueryStartUtc, range.QueryEndUtc, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<CalDavResource>> QueryAsync(
         DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken = default)
     {

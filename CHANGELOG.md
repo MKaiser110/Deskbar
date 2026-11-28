@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Time-zone-aware month boundaries and a padded CalDAV candidate query, including DST and leap-year tests; not yet connected to the UI.
 - Internal, read-only CalDAV calendar-query client with bounded responses and strict multistatus validation; not yet connected to the UI.
 - Select a date in the Island month view; the selection remains when switching tabs.
 - Local, navigable Island month view with an explicit notice that appointments and CalDAV are not yet available.

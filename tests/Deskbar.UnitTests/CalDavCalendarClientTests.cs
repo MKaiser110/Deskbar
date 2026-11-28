@@ -62,6 +62,22 @@ public sealed class CalDavCalendarClientTests
         Assert.Empty(await client.QueryAsync(Start, End));
     }
 
+    [Fact]
+    public async Task MonthCandidateQueryUsesPaddedUtcBounds()
+    {
+        using var client = CreateClient(async (request, token) =>
+        {
+            var query = XDocument.Parse(await request.Content!.ReadAsStringAsync(token));
+            XNamespace cal = "urn:ietf:params:xml:ns:caldav";
+            var range = Assert.Single(query.Descendants(cal + "time-range"));
+            Assert.Equal("20260227T000000Z", (string?)range.Attribute("start"));
+            Assert.Equal("20260403T000000Z", (string?)range.Attribute("end"));
+            return XmlResponse(HttpStatusCode.MultiStatus, EmptyMultistatus);
+        });
+
+        Assert.Empty(await client.QueryMonthCandidatesAsync(new DateOnly(2026, 3, 15), TimeZoneInfo.Utc));
+    }
+
     [Theory]
     [InlineData("http://calendar.example.test/calendar/")]
     [InlineData("https://user:password@calendar.example.test/calendar/")]
