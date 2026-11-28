@@ -2,10 +2,12 @@ using Deskbar.Core;
 
 namespace Deskbar.Services;
 
-internal sealed record CalDavDayEvent(string ResourceHref, ICalendarEventBaseInterval BaseInterval);
+internal sealed record CalDavDayEvent(string ResourceHref, ICalendarEventBaseInterval BaseInterval, bool IsRecurring = false);
 
 internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> createClient)
 {
+    private const int MaxEvents = 2_000;
+
     public async Task<IReadOnlyList<CalDavDayEvent>> QueryAsync(
         CalDavAccount account, DateOnly day, TimeZoneInfo timeZone, CancellationToken cancellationToken)
     {
@@ -37,11 +39,31 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                 foreach (var fields in resource.ReadEventFields())
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    var rule = ReadRecurrence(fields);
+                    ICalendarEventBaseInterval? interval = null;
+                    ICalendarDailyRecurrence? recurrence = null;
+                    if (rule is not null)
+                    {
+                        recurrence = ICalendarDailyRecurrence.Parse(rule);
+                        interval = ICalendarEventBaseInterval.Create(fields, timeZone);
+                        if (interval.Kind != ICalendarDateTimeKind.Date)
+                        {
+                            throw new NotSupportedException("Only daily all-day recurrence is supported.");
+                        }
+                    }
                     if (IsCancelledOrRejectUnsupported(fields))
                     {
                         continue;
                     }
-                    var interval = ICalendarEventBaseInterval.Create(fields, timeZone);
+                    interval ??= ICalendarEventBaseInterval.Create(fields, timeZone);
+                    if (recurrence is { } daily)
+                    {
+                        foreach (var occurrence in daily.OnDay(interval, day, MaxEvents - results.Count, cancellationToken))
+                        {
+                            results.Add(new CalDavDayEvent(resource.Href, occurrence, IsRecurring: true));
+                        }
+                        continue;
+                    }
                     var included = interval.Kind == ICalendarDateTimeKind.Date
                         ? interval.Start < localEnd && interval.EndExclusive > localStart
                         : interval.IsInstant
@@ -49,6 +71,10 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                             : interval.Start < utcEnd && interval.EndExclusive > utcStart;
                     if (included)
                     {
+                        if (results.Count == MaxEvents)
+                        {
+                            throw new InvalidDataException("The selected day contains too many events.");
+                        }
                         results.Add(new CalDavDayEvent(resource.Href, interval));
                     }
                 }
@@ -56,6 +82,23 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
             cancellationToken.ThrowIfCancellationRequested();
             return (IReadOnlyList<CalDavDayEvent>)results;
         }).ConfigureAwait(false);
+    }
+
+    private static ICalendarSourceProperty? ReadRecurrence(ICalendarEventFields fields)
+    {
+        ICalendarSourceProperty? rule = null;
+        foreach (var property in fields.Source.Properties)
+        {
+            if (property.Name.Equals("RRULE", StringComparison.OrdinalIgnoreCase))
+            {
+                if (rule is not null)
+                {
+                    throw new InvalidDataException("An iCalendar event has duplicate RRULE properties.");
+                }
+                rule = property;
+            }
+        }
+        return rule;
     }
 
     private static DateTime DayBoundary(DateTime local, TimeZoneInfo zone)
@@ -93,8 +136,7 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
         string? status = null;
         foreach (var property in fields.Source.Properties)
         {
-            if (property.Name.Equals("RRULE", StringComparison.OrdinalIgnoreCase) ||
-                property.Name.Equals("RDATE", StringComparison.OrdinalIgnoreCase) ||
+            if (property.Name.Equals("RDATE", StringComparison.OrdinalIgnoreCase) ||
                 property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase) ||
                 property.Name.Equals("EXRULE", StringComparison.OrdinalIgnoreCase) ||
                 property.Name.Equals("RECURRENCE-ID", StringComparison.OrdinalIgnoreCase))

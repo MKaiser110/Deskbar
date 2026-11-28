@@ -55,6 +55,8 @@ internal sealed class CalDavDayLoader(
                     ? "(Ohne Titel)" : interval.Fields.SummaryText;
                 var time = interval.Kind switch
                 {
+                    ICalendarDateTimeKind.Date when item.IsRecurring =>
+                        $"Ganztägig (Beginn: {interval.Start.ToString("d", CultureInfo.CurrentCulture)})",
                     ICalendarDateTimeKind.Date => "Ganztägig",
                     ICalendarDateTimeKind.Utc => FormatTime(interval, timeZone),
                     _ => throw new InvalidDataException("The selected day contains an unresolved event time.")
