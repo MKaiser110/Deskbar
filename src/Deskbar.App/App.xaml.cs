@@ -65,7 +65,7 @@ public partial class App : Application
 
         _mediaSession = new MediaSessionService();
         _dockWindow = new DockWindow(settings, settingsStore, _mediaSession);
-        _islandWindow = new IslandWindow(_mediaSession, settings.Dock.MonitorDeviceName, settings.Dock.Theme);
+        _islandWindow = new IslandWindow(_mediaSession, settings, settings.Dock.MonitorDeviceName, settings.Dock.Theme);
         _dockWindow.SetIsland(_islandWindow);
         _singleInstance.ActivateRequested += ActivateWindows;
         _singleInstance.StartActivationListener(_lifetime.Token);
@@ -245,9 +245,11 @@ public partial class App : Application
     {
         if (!_isShuttingDown)
         {
+            TimeZoneInfo.ClearCachedData();
             _dockWindow?.RefreshClock();
             _dockWindow?.RefreshTheme();
             _islandWindow?.RefreshTheme();
+            _islandWindow?.InvalidateCalendarResults();
         }
     }
 
@@ -264,6 +266,8 @@ public partial class App : Application
             _resumeRefreshPending = false;
             if (!_isShuttingDown)
             {
+                TimeZoneInfo.ClearCachedData();
+                _islandWindow?.InvalidateCalendarResults();
                 _islandWindow?.RefreshAfterResume();
                 RefreshPowerStatus();
                 RefreshNetworkStatus();

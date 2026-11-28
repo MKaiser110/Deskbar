@@ -1,0 +1,145 @@
+using System.Globalization;
+using Deskbar.Core;
+using Deskbar.Services;
+using Xunit;
+
+namespace Deskbar.UnitTests;
+
+public sealed class CalDavDayLoaderTests
+{
+    [Fact]
+    public async Task LoadsAllAccountsAndFormatsLocalTimesWithoutLosingSameTimeEvents()
+    {
+        var first = Account("First");
+        var second = Account("Second");
+        var allDay = Event("a", "DTSTART;VALUE=DATE:20260301\nSUMMARY:Holiday\n");
+        var timed = Event("b", "DTSTART:20260301T120000Z\nDTEND:20260301T130000Z\nSUMMARY:Meeting\n");
+        var instant = Event("c", "DTSTART:20260301T120000Z\n");
+        var called = new List<Guid>();
+        var loader = new CalDavDayLoader((account, _, _, _) =>
+        {
+            called.Add(account.Id);
+            IReadOnlyList<CalDavDayEvent> events = account.Id == first.Id ? [allDay, timed] : [instant];
+            return Task.FromResult(events);
+        });
+        var zone = TimeZoneInfo.CreateCustomTimeZone("plus-two", TimeSpan.FromHours(2), "plus-two", "plus-two");
+
+        var items = await loader.LoadAsync([first, second], new DateOnly(2026, 3, 1), zone, CancellationToken.None);
+
+        Assert.Equal([first.Id, second.Id], called);
+        Assert.Equal(3, items.Count);
+        Assert.Equal("Ganztägig · Holiday (First)", items[0]);
+        var start = new DateTimeOffset(2026, 3, 1, 14, 0, 0, TimeSpan.FromHours(2)).ToString("g", CultureInfo.CurrentCulture);
+        var end = new DateTimeOffset(2026, 3, 1, 15, 0, 0, TimeSpan.FromHours(2)).ToString("g", CultureInfo.CurrentCulture);
+        Assert.Equal($"{start} – {end} · Meeting (First)", items[1]);
+        Assert.Equal($"{start} · (Ohne Titel) (Second)", items[2]);
+    }
+
+    [Fact]
+    public async Task AccountFailureDoesNotReturnPartialEvents()
+    {
+        var first = Account("First");
+        var second = Account("Second");
+        var item = Event("a", "DTSTART:20260301T120000Z\n");
+        var loader = new CalDavDayLoader((account, _, _, _) => account.Id == first.Id
+            ? Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item])
+            : Task.FromException<IReadOnlyList<CalDavDayEvent>>(new HttpRequestException("failure")));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            loader.LoadAsync([first, second], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DisplaysBothEndpointsUsingTheirOwnDaylightSavingOffsets()
+    {
+        var item = Event("a", "DTSTART:20260329T003000Z\nDTEND:20260329T013000Z\nSUMMARY:Meeting\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
+        var startRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday);
+        var endRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2000, 1, 1), new DateTime(2099, 12, 31), TimeSpan.FromHours(1), startRule, endRule);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("test-zone", TimeSpan.FromHours(1), "test", "standard", "daylight", [rule]);
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 29), zone, CancellationToken.None);
+
+        var start = new DateTimeOffset(2026, 3, 29, 1, 30, 0, TimeSpan.FromHours(1)).ToString("g", CultureInfo.CurrentCulture);
+        var end = new DateTimeOffset(2026, 3, 29, 3, 30, 0, TimeSpan.FromHours(2)).ToString("g", CultureInfo.CurrentCulture);
+        Assert.Equal($"{start} – {end} · Meeting (First)", Assert.Single(items));
+    }
+
+    [Fact]
+    public async Task CancellationPreventsLoadingLaterAccounts()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var calls = 0;
+        var loader = new CalDavDayLoader((_, _, _, _) =>
+        {
+            calls++;
+            cancellation.Cancel();
+            return Task.FromResult<IReadOnlyList<CalDavDayEvent>>([]);
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            loader.LoadAsync([Account("First"), Account("Second")], new DateOnly(2026, 3, 1),
+                TimeZoneInfo.Utc, cancellation.Token));
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task RejectsTooManyEventsWithoutReturningPartialResults()
+    {
+        var item = Event("a", "DTSTART:20260301T120000Z\n");
+        var loader = new CalDavDayLoader((_, _, _, _) =>
+            Task.FromResult<IReadOnlyList<CalDavDayEvent>>(Enumerable.Repeat(item, 2001).ToArray()));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AcceptsExactlyTheEventCountLimit()
+    {
+        var item = Event("a", "DTSTART:20260301T120000Z\n");
+        var loader = new CalDavDayLoader((_, _, _, _) =>
+            Task.FromResult<IReadOnlyList<CalDavDayEvent>>(Enumerable.Repeat(item, 2000).ToArray()));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1),
+            TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(2000, items.Count);
+    }
+
+    [Fact]
+    public async Task RejectsExcessiveDisplayTextWithoutReturningPartialResults()
+    {
+        var item = Event("a", "DTSTART;VALUE=DATE:20260301\nSUMMARY:" + new string('a', 1_000_000) + "\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AcceptsExactlyTheDisplayTextLimit()
+    {
+        var title = new string('a', 1_000_000 - "Ganztägig ·  (First)".Length);
+        var item = Event("a", "DTSTART;VALUE=DATE:20260301\nSUMMARY:" + title + "\n");
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([item]));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 3, 1),
+            TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(1_000_000, Assert.Single(items).Length);
+    }
+
+    private static CalDavAccount Account(string name) =>
+        new() { Id = Guid.NewGuid(), Name = name, CollectionUrl = "https://calendar.example.test/" };
+
+    private static CalDavDayEvent Event(string uid, string properties)
+    {
+        var data = $"BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:{uid}\nDTSTAMP:20260301T120000Z\n" +
+            properties + "END:VEVENT\nEND:VCALENDAR\n";
+        var fields = Assert.Single(new CalDavResource("/calendar/a.ics", data).ReadEventFields());
+        return new CalDavDayEvent("/calendar/a.ics", ICalendarEventBaseInterval.Create(fields));
+    }
+}

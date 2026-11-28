@@ -14,8 +14,8 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Default multimedia output volume/mute peeks; live changes and device switching still need validation
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
-- 🚧 Local, navigable month view with date selection in the Island and a Windows Calendar app launcher (interactive validation pending; no appointments yet)
-- 🚧 CalDAV account setup: add/remove local accounts and explicitly test a connection through the Dock; an internal day query supports non-recurring all-day and UTC events, but display and complete sync remain pending
+- 🚧 Local month view with date selection and on-demand display of supported CalDAV events; interactive validation pending
+- 🚧 CalDAV account setup and connection test; day loading supports only non-recurring all-day and UTC events and reports unsupported data explicitly
 - ⏳ Full monthly calendar with visible appointments and CalDAV synchronization
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
@@ -29,7 +29,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 - 🚧 Offline Diagnostics and About dialogs
 
-This is an early development build. The app builds and 304 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 453 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -78,7 +78,7 @@ For a certificate in the current-user store, add `-CertificateStoreLocation Curr
 
 ## Use
 
-Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it to move it left or right, or select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer, basic CPU/RAM metrics and **Shelf**. The Media tab provides previous/next track controls; unavailable player commands are disabled. Drop files or folders onto Shelf, use **Hinzufügen** for files or **Ordner** for a folder; select an item to open or remove it, or drag it to another app. Shelf retains references only until Deskbar exits and stays open while selected so files can be dragged to it. Removing an entry does not delete the original. The Timer tab accepts minutes and seconds from one second to 24 hours (seconds must be 0–59) and supports **Pausieren**, **Fortsetzen** and **Timer stoppen**; the paused remaining time is retained until resumed or stopped. A completed timer briefly appears in the Island and plays the Windows information sound when enabled in system settings; it does not wake a sleeping PC. The next update is scheduled against the remaining countdown time, though Windows scheduling can delay it. When fullscreen suppresses the Island, the visual notice appears after fullscreen ends. The **Kalender** tab shows a local month view with navigation and date selection; it does not yet show events or synchronize with CalDAV. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, drag the grip to reorder widgets, or select a row and use **Nach oben** or **Nach unten**; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme, optional tray icon, optional Win+Shift+I activation and sign-in startup can be changed in Settings; tray/hotkey choices apply after the next start. The selected monitor also applies to the Island. Use **×** to exit.
+Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launch it; right-click it to move it left or right, or select **App aus Dock entfernen** to unpin it without uninstalling the app. **Fenster** lists activatable top-level windows. The Island button exposes media-session controls, a local countdown timer, basic CPU/RAM metrics and **Shelf**. The Media tab provides previous/next track controls; unavailable player commands are disabled. Drop files or folders onto Shelf, use **Hinzufügen** for files or **Ordner** for a folder; select an item to open or remove it, or drag it to another app. Shelf retains references only until Deskbar exits and stays open while selected so files can be dragged to it. Removing an entry does not delete the original. The Timer tab accepts minutes and seconds from one second to 24 hours (seconds must be 0–59) and supports **Pausieren**, **Fortsetzen** and **Timer stoppen**; the paused remaining time is retained until resumed or stopped. A completed timer briefly appears in the Island and plays the Windows information sound when enabled in system settings; it does not wake a sleeping PC. The next update is scheduled against the remaining countdown time, though Windows scheduling can delay it. When fullscreen suppresses the Island, the visual notice appears after fullscreen ends. In **Kalender**, select a day and choose **Termine laden** to query all configured CalDAV accounts; choose **Abbrechen** to cancel. Only non-recurring all-day and UTC events are supported. If any account returns unsupported data or fails, no partial list is shown. Results are not cached, and navigation, display and provider compatibility have not been verified interactively. Right-click the Dock for quick access to widget customization and Settings. In the widget picker, drag the grip to reorder widgets, or select a row and use **Nach oben** or **Nach unten**; save to apply the changes. Dock dialogs open in a separate window so their controls fit on screen. Dock edge, monitor, size, theme, optional tray icon, optional Win+Shift+I activation and sign-in startup can be changed in Settings; tray/hotkey choices apply after the next start. The selected monitor also applies to the Island. Use **×** to exit.
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, open **Windows-Taskleisteneinstellungen...** from the Dock context menu and enable taskbar auto-hide in Windows Settings.
 
@@ -88,7 +88,7 @@ Island Stats displays the volume and mute state of the default multimedia output
 
 ## Data and privacy
 
-Dock preferences and CalDAV account metadata are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned app paths are kept locally. CalDAV passwords use Windows Credential Manager. The connection test sends an on-demand request to the selected server; no telemetry or automatic synchronization is implemented.
+Dock preferences and CalDAV account metadata are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned app paths are kept locally. CalDAV passwords use Windows Credential Manager. The connection test and explicit day loading send on-demand read-only requests to configured servers; no event cache, telemetry or automatic synchronization is implemented.
 
 ## Known limitations
 
@@ -96,8 +96,8 @@ Dock preferences and CalDAV account metadata are stored in `%LOCALAPPDATA%\Deskb
 - Fullscreen classification was tested with maximized and borderless test windows, but not yet with games, video players or multiple monitors.
 - Island behavior with Windows animations disabled has not yet been tested interactively.
 - Battery peeks have not yet been validated using real charge or power-source changes.
-- The local month view has not been validated interactively and does not show appointments; its Windows Calendar launcher has not been verified. The CalDAV connection test does not interpret or display events; real providers, account UI and credential writes are untested.
-- The widget picker currently exposes only clock, CPU, RAM, media, battery and network; external notification and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- The calendar view, day loading, Windows Calendar launcher, real providers, account UI and credential writes have not been validated interactively. Recurrences, floating/TZID events and scheduling messages are not supported; one unsupported result fails the entire day load.
+- The widget picker currently exposes only clock, CPU, RAM, media, battery and network; external notification integration is not implemented. Drag ordering has been tested with a mouse, not touch.
 - Tray menu actions, real global-hotkey activation and activation during fullscreen suppression still need interactive validation. System-theme switching and rendered contrast also need visual validation.
 - Network status is Windows' connectivity assessment, not an actual connectivity test; live network transitions and packaged behavior remain unverified.
 - Real volume/mute changes, output-device switching and packaged audio behavior remain unverified.

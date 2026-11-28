@@ -9,7 +9,9 @@ using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Net;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Windows.ApplicationModel.DataTransfer;
@@ -24,6 +26,8 @@ namespace Deskbar;
 public sealed partial class IslandWindow : Window
 {
     private readonly MediaSessionService _media;
+    private readonly AppSettings _settings;
+    private readonly CalDavDayLoader _calendarLoader;
     private string? _monitorDeviceName;
     private string _themePreference = "midnight";
     private readonly SystemMetricsService _metrics = new();
@@ -40,13 +44,19 @@ public sealed partial class IslandWindow : Window
     private bool _fullscreenSuppressed;
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Empty;
     private int _panelTransitionVersion;
+    private CancellationTokenSource? _calendarLoadCancellation;
 
-    public IslandWindow(MediaSessionService media, string? monitorDeviceName, string themePreference)
+    public IslandWindow(MediaSessionService media, AppSettings settings, string? monitorDeviceName, string themePreference)
     {
         InitializeComponent();
         ShelfList.ItemsSource = _shelfItems;
         SystemBackdrop = new MicaBackdrop();
         _media = media;
+        _settings = settings;
+        var credentials = new CalDavCredentialStore();
+        var query = new CalDavDayQuery((id, collection) =>
+            CalDavCalendarClient.CreateForAccount(id, collection, credentials));
+        _calendarLoader = new CalDavDayLoader(query.QueryAsync);
         _monitorDeviceName = monitorDeviceName;
         _themePreference = themePreference;
         ApplyTheme();
@@ -88,6 +98,7 @@ public sealed partial class IslandWindow : Window
     private void IslandWindow_Closed(object sender, WindowEventArgs args)
     {
         _closed = true;
+        CancelCalendarLoad();
         _timer.Stop();
         _hoverTimer.Stop();
         _peekTimer.Stop();
@@ -351,6 +362,10 @@ public sealed partial class IslandWindow : Window
         }
 
         _expanded = expanded;
+        if (!expanded)
+        {
+            InvalidateCalendarResults();
+        }
         var transitionVersion = ++_panelTransitionVersion;
         var visual = ElementCompositionPreview.GetElementVisual(ExpandedPanel);
         if (!_uiSettings.AnimationsEnabled)
@@ -584,8 +599,11 @@ public sealed partial class IslandWindow : Window
         UpdateTimerLoop();
     }
 
-    private void Calendar_SelectedDatesChanged(CalendarView sender, CalendarViewSelectedDatesChangedEventArgs args) =>
+    private void Calendar_SelectedDatesChanged(CalendarView sender, CalendarViewSelectedDatesChangedEventArgs args)
+    {
+        InvalidateCalendarResults();
         UpdateSelectedCalendarDate(sender);
+    }
 
     private void UpdateSelectedCalendarDate(CalendarView calendar)
     {
@@ -597,8 +615,111 @@ public sealed partial class IslandWindow : Window
     {
         if (CalendarControls.Visibility == Visibility.Visible)
         {
+            InvalidateCalendarResults();
             CalendarControls.Visibility = Visibility.Collapsed;
             RefreshPlacement();
+        }
+    }
+
+    public void InvalidateCalendarResults()
+    {
+        CancelCalendarLoad();
+        if (!_closed)
+        {
+            CalendarEvents.ItemsSource = null;
+            CalendarLoadStatus.Text = "Termine noch nicht geladen.";
+            CalendarLoadButton.Content = "Termine laden";
+        }
+    }
+
+    private void CancelCalendarLoad()
+    {
+        var cancellation = _calendarLoadCancellation;
+        _calendarLoadCancellation = null;
+        cancellation?.Cancel();
+    }
+
+    private async void CalendarLoad_Click(object sender, RoutedEventArgs args)
+    {
+        if (_calendarLoadCancellation is not null)
+        {
+            InvalidateCalendarResults();
+            CalendarLoadStatus.Text = "Laden abgebrochen.";
+            return;
+        }
+        if (MonthCalendarHost.Content is not CalendarView calendar || calendar.SelectedDates.Count == 0)
+        {
+            CalendarEvents.ItemsSource = null;
+            CalendarLoadStatus.Text = "Bitte zuerst einen Tag auswählen.";
+            return;
+        }
+        var accounts = _settings.CalDavAccounts.Select(account => new CalDavAccount
+        {
+            Id = account.Id,
+            Name = account.Name,
+            CollectionUrl = account.CollectionUrl
+        }).ToArray();
+        if (accounts.Length == 0)
+        {
+            CalendarEvents.ItemsSource = null;
+            CalendarLoadStatus.Text = "Kein CalDAV-Konto eingerichtet. Konten können im Dock-Menü hinzugefügt werden.";
+            return;
+        }
+
+        var day = DateOnly.FromDateTime(calendar.SelectedDates[0].Date);
+        var timeZone = TimeZoneInfo.Local;
+        var cancellation = new CancellationTokenSource();
+        _calendarLoadCancellation = cancellation;
+        CalendarEvents.ItemsSource = null;
+        CalendarLoadStatus.Text = "Termine werden geladen...";
+        CalendarLoadButton.Content = "Abbrechen";
+        try
+        {
+            var items = await _calendarLoader.LoadAsync(accounts, day, timeZone, cancellation.Token);
+            if (!_closed && ReferenceEquals(_calendarLoadCancellation, cancellation))
+            {
+                CalendarEvents.ItemsSource = items;
+                CalendarLoadStatus.Text = items.Count switch
+                {
+                    0 => "Keine Termine an diesem Tag.",
+                    1 => "1 Termin geladen.",
+                    _ => $"{items.Count} Termine geladen."
+                };
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", $"CalDAV day query failed: {exception.GetType().Name}.");
+            if (!_closed && ReferenceEquals(_calendarLoadCancellation, cancellation))
+            {
+                CalendarLoadStatus.Text = exception switch
+                {
+                    NotSupportedException => "Der Kalender enthält noch nicht unterstützte Serien, Zeitzonen oder Kalenderdaten.",
+                    HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "Der Server hat die Anmeldung abgelehnt.",
+                    HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => "Der Server verweigert den Kalenderzugriff.",
+                    HttpRequestException => "Die Verbindung zum Kalender konnte nicht hergestellt werden.",
+                    OperationCanceledException => "Die Kalenderabfrage hat das Zeitlimit überschritten.",
+                    CalDavCredentialMissingException => "Kalender-Zugangsdaten fehlen. Bitte das Konto erneut einrichten.",
+                    Win32Exception => "Die Windows-Zugangsdaten konnten nicht gelesen werden.",
+                    InvalidDataException => "Kalenderdaten sind ungültig oder überschreiten die unterstützten Grenzen.",
+                    _ => $"Termine konnten nicht geladen werden ({exception.GetType().Name})."
+                };
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_calendarLoadCancellation, cancellation))
+            {
+                _calendarLoadCancellation = null;
+                if (!_closed)
+                {
+                    CalendarLoadButton.Content = "Termine laden";
+                }
+            }
+            cancellation.Dispose();
         }
     }
 

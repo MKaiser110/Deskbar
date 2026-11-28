@@ -1188,6 +1188,7 @@ public sealed partial class DockWindow : Window
             }
             var credential = new NetworkCredential(user.Text, password.Password);
             password.Password = string.Empty;
+            _island?.InvalidateCalendarResults();
             await _calDavAccounts.AddAsync(name.Text.Trim(), url.Text.Trim(), credential, _lifetimeToken);
         }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
@@ -1203,6 +1204,7 @@ public sealed partial class DockWindow : Window
         }
         finally
         {
+            _island?.InvalidateCalendarResults();
             password.Password = string.Empty;
         }
     }
@@ -1222,6 +1224,7 @@ public sealed partial class DockWindow : Window
         }
         try
         {
+            _island?.InvalidateCalendarResults();
             await _calDavAccounts.RemoveAsync(id, _lifetimeToken);
         }
         catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
@@ -1234,6 +1237,10 @@ public sealed partial class DockWindow : Window
             {
                 await ShowErrorAsync($"Das CalDAV-Konto konnte nicht entfernt werden.\n{exception.Message}");
             }
+        }
+        finally
+        {
+            _island?.InvalidateCalendarResults();
         }
     }
 
