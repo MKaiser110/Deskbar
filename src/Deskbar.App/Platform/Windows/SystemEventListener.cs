@@ -19,10 +19,10 @@ public sealed class SystemEventListener : IDisposable
     private const nuint PbtResumeAutomatic = 0x0012;
     private const nuint SpiSetWorkArea = 0x002F;
     private const uint WmHotkey = 0x0312;
-    private const nuint HotkeyId = 1;
-    private const nuint ModWin = 0x0008;
-    private const nuint ModShift = 0x0004;
-    private const nuint VkI = 0x0049;
+    private const int HotkeyId = 1;
+    private const uint ModWin = 0x0008;
+    private const uint ModShift = 0x0004;
+    private const uint VkI = 0x0049;
     private readonly SubclassProc _callback;
     private nint _window;
     private nint _hotkeyWindow;
@@ -60,6 +60,11 @@ public sealed class SystemEventListener : IDisposable
 
     private nint OnWindowMessage(nint hwnd, uint message, nuint wParam, nint lParam, nuint subclassId, nuint referenceData)
     {
+        if (message == WmNcDestroy)
+        {
+            ReleaseHotkey();
+        }
+
         var result = DefSubclassProc(hwnd, message, wParam, lParam);
         if (message == WmNcDestroy)
         {
@@ -128,16 +133,7 @@ public sealed class SystemEventListener : IDisposable
 
     public void Dispose()
     {
-        if (_hotkeyRegistered)
-        {
-            if (!UnregisterHotKey(_hotkeyWindow))
-            {
-                var error = Marshal.GetLastWin32Error();
-                FileLog.Write("ERROR", "Could not unregister the global hotkey during shutdown.", new Win32Exception(error));
-            }
-            _hotkeyRegistered = false;
-            _hotkeyWindow = nint.Zero;
-        }
+        ReleaseHotkey();
 
         if (_window != nint.Zero)
         {
@@ -147,6 +143,20 @@ public sealed class SystemEventListener : IDisposable
             }
 
             _window = nint.Zero;
+        }
+    }
+
+    private void ReleaseHotkey()
+    {
+        if (_hotkeyRegistered)
+        {
+            if (!UnregisterHotKey(_hotkeyWindow, HotkeyId))
+            {
+                var error = Marshal.GetLastWin32Error();
+                FileLog.Write("ERROR", "Could not unregister the global hotkey during shutdown.", new Win32Exception(error));
+            }
+            _hotkeyRegistered = false;
+            _hotkeyWindow = nint.Zero;
         }
     }
 
@@ -165,9 +175,9 @@ public sealed class SystemEventListener : IDisposable
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool RegisterHotKey(nint hwnd, nuint id, nuint modifiers, nuint virtualKey);
+    private static extern bool RegisterHotKey(nint hwnd, int id, uint modifiers, uint virtualKey);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool UnregisterHotKey(nint hwnd);
+    private static extern bool UnregisterHotKey(nint hwnd, int id);
 }

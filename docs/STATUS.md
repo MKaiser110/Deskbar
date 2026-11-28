@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 100 unit tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 101 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -32,7 +32,7 @@
 - Single-instance mutex/pipe implementation and persistence tests.
 - Double-launch smoke passed: the second process forwards activation and exits, without duplicate Dock/Island overlays.
 - Optional Windows sign-in startup. The unpackaged Settings flow and isolated registry tests pass; the MSIX startup task is present but has not been tested with a signed installation.
-- Default global Win+Shift+I activation is registered by the Dock listener and unregistered on shutdown. Synthetic activation and normal shutdown passed; missing/unowned shortcut behavior is logged and real conflict behavior still needs validation.
+- The Dock listener registers Win+Shift+I and releases it on shutdown or native window destruction. A Windows API test registered, unregistered and re-registered a different shortcut; real Win+Shift+I activation, conflicts and app shutdown remain to be verified interactively.
 - A native notification-area tray icon was added with activate/quit actions; startup and normal shutdown were smoke-tested, while tray-menu interaction and hidden-overflow behavior need UI validation.
 - Event-driven fullscreen detector using WinEvent hooks and DWM bounds; hides overlays only on the covered monitor.
 - A maximized test window left the overlays visible, while a borderless fullscreen test window hid them and closing it restored them on one monitor.
@@ -43,14 +43,17 @@
 - The widget picker supports ordering via drag handles and up/down controls. Mouse dragging, checkbox state and dialog cancellation were smoke-tested; touch and saving a dragged order end-to-end remain unverified.
 - The Island uses the updated monitor selection without collapsing when settings are saved. Expanded state and timer were smoke-tested on one display; switching between displays still needs validation.
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
-- A stable regression run passed Island sizing, battery/network/volume/brightness status, display/work-area changes, Dock overflow, clock notifications, taskbar settings, the Win+Shift+I route and synthetic resume handling.
-- Dock and Island now share one system listener instead of duplicate window subclasses; unit tests pass, while the latest shared-desktop display smoke could not find the Dock window in the foreign foreground state.
-- Activation now calls BringToFront for both overlays after hotkey, tray or pipe activation; real UI smoke remains blocked while a foreign foreground fullscreen state hides Deskbar.
-- The Island includes a Calendar tab with the local date and a UI-Automation-tested launcher for `ms-calendar:`; it does not claim or fabricate account appointments.
+- An earlier regression run passed Island sizing, battery/network/volume/brightness status, display/work-area changes, Dock overflow, clock notifications, taskbar settings, a synthetic hotkey message and synthetic resume handling. It did not establish real hotkey activation.
+- Dock and Island now share one system listener instead of duplicate window subclasses; unit tests pass, while the latest shared-desktop display smoke could not find the Dock window.
+- Activation calls BringToFront for both overlays after hotkey, tray or pipe activation; the latest interactive test could not find the Dock. Interaction with fullscreen suppression requires investigation.
+- The Island includes a Calendar tab with the local date and a launcher for `ms-calendar:`. The tab text was checked with UI Automation; launching the calendar app was not verified. There is no month view, appointment data or account integration.
 - Offline Diagnostics and About dialogs expose local version/log/license data without telemetry or update checks.
 
 ## Open
 
+- Implement a full calendar with month-to-month navigation and real events from one or more CalDAV calendars. Plan for recurring events, time zones, synchronization, offline/error states and safe credential storage in Windows Credential Manager or DPAPI rather than settings JSON. The editing scope and provider compatibility still need definition and validation.
+- Verify and repair tray menu interaction and Explorer restart handling; investigate whether activation can reveal an overlay during fullscreen suppression, plus per-window DPI handling and system-theme contrast.
+- Validate the actual global hotkey, registration conflicts and shutdown with a real interactive Windows session; synthetic `WM_HOTKEY` does not prove registration or activation.
 - Visually validate fullscreen classification with games, video players and maximized windows.
 - Restore/build/test on a clean Windows SDK and Windows App SDK toolchain in CI.
 - GitHub Actions runs for recent feature-branch pushes were still queued when checked on 2026-11-27; no successful clean-runner result has been confirmed.

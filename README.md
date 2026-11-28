@@ -15,6 +15,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Calendar Island tab with the local date and a Windows Calendar app launcher
+- ⏳ Full monthly calendar with visible appointments and CalDAV integration
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
 - 🚧 Unsigned x64 MSIX build and CI artifact (0.1.0 package built and unpacked; signing/installation/release automation still planned)
@@ -27,7 +28,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 - 🚧 Offline Diagnostics and About dialogs
 
-This is an early development build. The app builds and 100 unit tests pass; process startup smoke tests succeeded. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 101 automated tests pass, including a Windows hotkey registration/unregistration test; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -92,7 +93,9 @@ Dock preferences are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned ap
 - Fullscreen classification was tested with maximized and borderless test windows, but not yet with games, video players or multiple monitors.
 - Island behavior with Windows animations disabled has not yet been tested interactively.
 - Battery peeks have not yet been validated using real charge or power-source changes.
-- The widget picker currently exposes only clock, CPU, RAM, media, battery and network; notifications and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- The current calendar tab has no month view or appointments; its Windows Calendar launcher has not been verified. A full monthly calendar with CalDAV event synchronization is planned, not implemented.
+- The widget picker currently exposes only clock, CPU, RAM, media, battery and network; external notification and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
+- Tray menu actions and real global-hotkey activation still need interactive validation. Activation during fullscreen suppression and system-theme contrast require investigation.
 - Network status is Windows' connectivity assessment, not an actual connectivity test; live network transitions and packaged behavior remain unverified.
 - Real volume/mute changes, output-device switching and packaged audio behavior remain unverified.
 - Timer resume handling was tested with synthetic Windows messages; actual sleep/resume remains unverified.

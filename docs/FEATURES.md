@@ -27,7 +27,8 @@
 | Timer | Monotonic local countdown with completion sound and five-second Island peek; fullscreen defers the peek until the overlay returns. Resume rechecks the countdown; synthetic messages and elapsed-time edge cases tested, physical sleep/resume pending | In progress | 0.1.0 |
 | Resume refresh | Windows resume notifications recheck timer, battery, network, audio, brightness and GSMTC status; synthetic resume smoke passed | In progress; physical sleep/resume and hardware changes pending | 0.1.0 |
 | Shelf | Temporary file/folder references with picker, open, remove and drag in/out; references are discarded on exit and originals are not deleted by Deskbar | In progress | 0.1.0 |
-| Calendar | Island tab shows the local date and opens the Windows Calendar app; no fabricated appointments or account integration | In progress; UI Automation smoke-tested | 0.1.0 |
+| Calendar launcher | Island tab shows the local date and offers a Windows Calendar app launcher; no appointments or account integration | In progress; tab text checked, launch unverified | 0.1.0 |
+| Full calendar and CalDAV | Navigable monthly views showing real events from one or more CalDAV calendars; recurring events, time zones, sync, offline/errors and secure Windows credential storage | Planned; no month view or CalDAV implemented | Planned |
 | Local app notifications | Hotkey/activation status appears as a brief low-priority Island peek behind timer, battery and volume notices; foreign notification-center posts are not collected | In progress; unit-tested, global activation smoke-tested | 0.1.0 |
 | CPU/RAM | Basic metrics while Stats view is open; CPU displays a pending state until a valid interval is sampled | In progress | 0.1.0 |
 | Battery | Optional Dock widget and Island Stats status; event-driven charging/low-battery peeks, explicit no-battery/unknown states | In progress; physical power changes and visual peeks unverified | 0.1.0 |
