@@ -291,7 +291,9 @@ public sealed partial class IslandWindow : Window
     private void Root_PointerExited(object sender, PointerRoutedEventArgs args)
     {
         _hoverTimer.Stop();
-        if (_timerStartedAt is null && ShelfControls.Visibility != Visibility.Visible)
+        if (_timerStartedAt is null &&
+            ShelfControls.Visibility != Visibility.Visible &&
+            CalendarControls.Visibility != Visibility.Visible)
         {
             SetExpanded(false);
         }
@@ -435,6 +437,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
+        CalendarControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = "Mediensteuerung";
         UpdateTimerLoop();
     }
@@ -445,6 +448,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Visible;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
+        CalendarControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = _timerStartedAt is { } startedAt
             ? $"Timer: {CountdownTiming.FormatRemaining(CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp()))}"
             : "Timer bereit";
@@ -457,6 +461,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Visible;
         ShelfControls.Visibility = Visibility.Collapsed;
+        CalendarControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = "Systemstatus";
         RefreshBrightness();
         UpdateTimerLoop();
@@ -468,8 +473,37 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Visible;
+        CalendarControls.Visibility = Visibility.Collapsed;
         IslandStatus.Text = "Temporäre Dateiablage";
         UpdateTimerLoop();
+    }
+
+    private void CalendarTab_Click(object sender, RoutedEventArgs args)
+    {
+        MediaControls.Visibility = Visibility.Collapsed;
+        TimerControls.Visibility = Visibility.Collapsed;
+        StatsControls.Visibility = Visibility.Collapsed;
+        ShelfControls.Visibility = Visibility.Collapsed;
+        CalendarControls.Visibility = Visibility.Visible;
+        CalendarDateText.Text = CalendarService.FormatDate(DateTime.Now);
+        IslandStatus.Text = "Lokaler Kalender";
+        UpdateTimerLoop();
+    }
+
+    private async void OpenCalendar_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            if (!await CalendarService.OpenCalendarAsync())
+            {
+                throw new InvalidOperationException("Windows hat das Öffnen des Kalenders abgelehnt.");
+            }
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not open the Windows Calendar app.", exception);
+            IslandStatus.Text = "Der Windows-Kalender ist nicht verfügbar.";
+        }
     }
 
     private void Shelf_DragOver(object sender, DragEventArgs args)

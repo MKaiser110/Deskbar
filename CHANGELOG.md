@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Calendar Island tab that shows the local date and opens the Windows Calendar app; no fabricated appointments or account data.
 - System theme preference for the Dock and Island, reapplied on Windows theme-setting changes.
 - Settings switches for enabling the system tray and Win+Shift+I global activation at startup.
 - Native notification-area tray icon with activate and quit actions.

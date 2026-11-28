@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 83 unit tests pass. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 84 unit tests pass. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -42,6 +42,7 @@
 - The Island uses the updated monitor selection without collapsing when settings are saved. Expanded state and timer were smoke-tested on one display; switching between displays still needs validation.
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
 - A stable regression run passed Island sizing, battery/network/volume/brightness status, display/work-area changes, Dock overflow, clock notifications, taskbar settings, the Win+Shift+I route and synthetic resume handling.
+- The Island includes a Calendar tab with the local date and a UI-Automation-tested launcher for `ms-calendar:`; it does not claim or fabricate account appointments.
 
 ## Open
 
