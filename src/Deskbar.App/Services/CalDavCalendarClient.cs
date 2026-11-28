@@ -4,6 +4,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Deskbar.Core;
+using Deskbar.Platform.Windows;
 
 namespace Deskbar.Services;
 
@@ -30,6 +31,21 @@ internal sealed class CalDavCalendarClient : IDisposable
         ArgumentNullException.ThrowIfNull(handler);
         _collection = CalDavCollectionUri.Validate(collection);
         _client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+    }
+
+    public static CalDavCalendarClient CreateForAccount(Guid accountId, Uri collection, CalDavCredentialStore credentialStore) =>
+        CreateForAccount(accountId, collection, credentialStore, CreateHandler);
+
+    internal static CalDavCalendarClient CreateForAccount(
+        Guid accountId, Uri collection, CalDavCredentialStore credentialStore,
+        Func<NetworkCredential, HttpMessageHandler> handlerFactory)
+    {
+        ArgumentNullException.ThrowIfNull(credentialStore);
+        ArgumentNullException.ThrowIfNull(handlerFactory);
+        var validatedCollection = CalDavCollectionUri.Validate(collection);
+        var credentials = credentialStore.Read(accountId, validatedCollection)
+            ?? throw new InvalidOperationException("No CalDAV credential is available for this account and server.");
+        return new CalDavCalendarClient(validatedCollection, handlerFactory(credentials));
     }
 
     internal static HttpClientHandler CreateHandler(NetworkCredential? credentials) => new()

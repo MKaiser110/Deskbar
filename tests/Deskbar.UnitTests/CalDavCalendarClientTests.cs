@@ -118,10 +118,12 @@ public sealed class CalDavCalendarClientTests
     [Fact]
     public void ProductionHandlerDisallowsRedirectsAndCookiesAndKeepsDefaultTlsValidation()
     {
-        using var handler = CalDavCalendarClient.CreateHandler(null);
+        var credentials = new NetworkCredential("alice", "test");
+        using var handler = CalDavCalendarClient.CreateHandler(credentials);
         Assert.False(handler.AllowAutoRedirect);
         Assert.False(handler.UseCookies);
         Assert.Null(handler.ServerCertificateCustomValidationCallback);
+        Assert.Same(credentials, handler.Credentials);
     }
 
     [Fact]

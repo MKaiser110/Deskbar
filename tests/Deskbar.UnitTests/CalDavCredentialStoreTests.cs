@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Text;
 using Deskbar.Platform.Windows;
+using Deskbar.Services;
 using Xunit;
 
 namespace Deskbar.UnitTests;
@@ -86,6 +88,53 @@ public sealed class CalDavCredentialStoreTests
         Assert.Null(store.Read(id, new Uri("https://[fe80::a%25Eth1]/calendar/")));
     }
 
+    [Fact]
+    public async Task AccountClientUsesCredentialsAndCollectionFromTheSameOrigin()
+    {
+        var store = new CalDavCredentialStore(new FakeNative());
+        var id = Guid.NewGuid();
+        store.Save(id, Collection, new NetworkCredential("alice", "test"));
+        store.Save(id, new Uri("https://other.example.test/"), new NetworkCredential("bob", "other"));
+        var handler = new RecordingHandler();
+        using (var client = CalDavCalendarClient.CreateForAccount(id, Collection, store, credentials =>
+        {
+            Assert.Equal("alice", credentials.UserName);
+            Assert.Equal("test", credentials.Password);
+            return handler;
+        }))
+        {
+            var start = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+            Assert.Empty(await client.QueryAsync(start, start.AddDays(1)));
+            Assert.Equal(Collection, handler.RequestUri);
+        }
+        Assert.True(handler.Disposed);
+    }
+
+    [Fact]
+    public void AccountClientRejectsMissingCredentialsInsteadOfCreatingAnAnonymousClient()
+    {
+        var store = new CalDavCredentialStore(new FakeNative());
+        var id = Guid.NewGuid();
+        store.Save(id, Collection, new NetworkCredential("alice", "test"));
+        var factoryCalled = false;
+        var other = new Uri("https://other.example.test/");
+
+        Assert.Throws<InvalidOperationException>(() => CalDavCalendarClient.CreateForAccount(id, other, store, _ =>
+        {
+            factoryCalled = true;
+            return new RecordingHandler();
+        }));
+        Assert.False(factoryCalled);
+    }
+
+    [Fact]
+    public void AccountClientPropagatesCredentialStoreErrors()
+    {
+        var store = new CalDavCredentialStore(new FakeNative { Error = 5 });
+        var error = Assert.Throws<Win32Exception>(() => CalDavCalendarClient.CreateForAccount(Guid.NewGuid(), Collection, store));
+        Assert.Equal(5, error.NativeErrorCode);
+    }
+
     [Theory]
     [InlineData("http://calendar.example.test/calendar/")]
     [InlineData("https://user:password@calendar.example.test/calendar/")]
@@ -156,6 +205,27 @@ public sealed class CalDavCredentialStoreTests
     {
         var store = new CalDavCredentialStore();
         Assert.Null(store.Read(Guid.NewGuid(), Collection));
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        public Uri? RequestUri { get; private set; }
+        public bool Disposed { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestUri = request.RequestUri;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.MultiStatus)
+            {
+                Content = new StringContent("<multistatus xmlns=\"DAV:\" />", Encoding.UTF8, "application/xml")
+            });
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) Disposed = true;
+            base.Dispose(disposing);
+        }
     }
 
     private sealed class FakeNative : ICredentialNative

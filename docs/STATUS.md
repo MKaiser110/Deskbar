@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 272 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 275 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -54,7 +54,7 @@
 - Activation rechecks the foreground fullscreen state and does not activate or raise suppressed overlays. Per-monitor decisions and activation routing are unit-tested; the extended interactive fullscreen activation test has not yet been run on an isolated desktop.
 - The Island includes a Calendar tab with a local WinUI month view, single-date selection and a launcher for `ms-calendar:`. It initially selects today's local date and keeps the selected day across tab switches; clearing the selection is shown explicitly. The month control is created when first opened, and the Island grows for it; it can scroll if the work area is small. Calendar sizing and date formatting are unit-tested, but navigation, selection, rendering and launching the external calendar have not been verified interactively. There is no appointment data or account integration.
 - An internal read-only CalDAV query component fetches raw iCalendar resources for a known HTTPS collection and bounded time range. It checks component structure and original UID/UTC DTSTAMP on each event, but does not fully validate or interpret iCalendar. Month bounds account for local time-zone offsets, DST and leap years; a padded query requests candidates beyond the visible month to account for server time-zone differences. Mocked HTTP and synthetic time-zone tests cover query shape, bounds, errors, resource limits and cancellation; it is not invoked by the app and has not been tested with a real provider. Candidate results still require correct event parsing and local-date filtering. Account discovery, credential-store integration, iCalendar parsing, recurrence expansion, caching and UI integration remain open.
-- An internal Windows Credential Manager adapter can store and retrieve generic credentials scoped to an account and HTTPS origin without putting passwords in settings JSON. Synthetic backend tests and a read-only native missing-entry probe pass; real writes, packaged behavior and integration into the app remain unverified or unimplemented.
+- An internal Windows Credential Manager adapter can store and retrieve generic credentials scoped to an account and HTTPS origin without putting passwords in settings JSON. An authenticated-client factory uses the same collection for credential lookup and requests and fails on missing credentials. Synthetic backend and HTTP tests and a read-only native missing-entry probe pass; real writes, real providers, packaged behavior and account/UI integration remain unverified or unimplemented.
 - Offline Diagnostics and About dialogs expose local version/log/license data without telemetry or update checks.
 
 ## Open

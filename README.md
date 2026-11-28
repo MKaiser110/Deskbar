@@ -15,7 +15,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Local, navigable month view with date selection in the Island and a Windows Calendar app launcher (interactive validation pending; no appointments yet)
-- 🚧 CalDAV event integration: a read-only query component, time-zone-aware month bounds, event-identity preflight and a credential-store adapter are not connected to the UI
+- 🚧 CalDAV event integration: a read-only query component, time-zone-aware month bounds, event-identity preflight and an authenticated-client factory are not connected to the UI
 - ⏳ Full monthly calendar with visible appointments and CalDAV synchronization
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
@@ -29,7 +29,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 - 🚧 Offline Diagnostics and About dialogs
 
-This is an early development build. The app builds and 272 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 275 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 

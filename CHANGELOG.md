@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Internal authenticated CalDAV-client factory that retrieves origin-scoped account credentials and fails explicitly when they are missing.
 - Internal Windows Credential Manager adapter for per-account CalDAV credentials; account setup and UI integration are not yet implemented.
 - Preflight CalDAV iCalendar component structure and event UID/UTC DTSTAMP before returning raw resources; event interpretation remains unimplemented.
 - Time-zone-aware month boundaries and a padded CalDAV candidate query, including DST and leap-year tests; not yet connected to the UI.
