@@ -51,13 +51,13 @@ dotnet run --project .\tests\Deskbar.IntegrationTests\TrayIconProbe\TrayIconProb
 
 The probe briefly creates and removes its own tray icon, sends a synthetic double-click and simulates `TaskbarCreated` after removing the icon. It checks recreation and that disposal does not post `WM_QUIT`. It does not restart Explorer or interact with the real menu; those still require interactive validation.
 
-An interactive timer smoke test takes about 150 seconds and plays the Windows information sound twice:
+An interactive timer smoke test takes about 155 seconds and plays the Windows information sound three times:
 
 ```powershell
 .\tests\Deskbar.IntegrationTests\CountdownSmoke.ps1
 ```
 
-It starts and closes its own Deskbar process and verifies long-duration display, the five-second completion peek while collapsed, and its deferral while a borderless fullscreen test window suppresses the Island. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
+It starts and closes its own Deskbar process and verifies a seconds-only countdown, long-duration display, the five-second completion peek while collapsed, and its deferral while a borderless fullscreen test window suppresses the Island. Keep the desktop unlocked and do not switch foreground windows during the fullscreen phase. Games, multi-monitor behavior and sleep/resume still require separate validation.
 
 A short resume-message smoke test starts a countdown and sends synthetic resume notifications to its own Deskbar window without putting the computer to sleep:
 

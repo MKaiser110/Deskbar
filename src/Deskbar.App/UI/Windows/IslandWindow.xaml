@@ -101,6 +101,7 @@
           </StackPanel>
           <StackPanel x:Name="TimerControls" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
             <TextBox x:Name="TimerMinutes" Text="5" Width="64" Header="Minuten" />
+            <TextBox x:Name="TimerSeconds" Text="0" Width="80" Header="Sekunden" />
             <Button x:Name="TimerButton" Content="Timer starten" VerticalAlignment="Bottom" Click="Timer_Click" />
             <Button x:Name="TimerPauseButton" Content="Pausieren" VerticalAlignment="Bottom" IsEnabled="False" Click="TimerPause_Click" />
           </StackPanel>

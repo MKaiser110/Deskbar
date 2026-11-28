@@ -7,6 +7,33 @@ namespace Deskbar.UnitTests;
 public sealed class CountdownTimingTests
 {
     [Theory]
+    [InlineData("0", "1", 1)]
+    [InlineData("0", "59", 59)]
+    [InlineData("1", "15", 75)]
+    [InlineData("1440", "0", 86400)]
+    [InlineData(" 5 ", "0", 300)]
+    public void ParsesValidMinuteAndSecondDurations(string minutes, string seconds, int totalSeconds)
+    {
+        Assert.True(CountdownTiming.TryParseDuration(minutes, seconds, out var duration));
+        Assert.Equal(TimeSpan.FromSeconds(totalSeconds), duration);
+    }
+
+    [Theory]
+    [InlineData("0", "0")]
+    [InlineData("1440", "1")]
+    [InlineData("1441", "0")]
+    [InlineData("1", "60")]
+    [InlineData("-1", "30")]
+    [InlineData("1", "-1")]
+    [InlineData("", "5")]
+    [InlineData("1", "")]
+    [InlineData("999999999999999", "0")]
+    public void RejectsInvalidOrOutOfRangeDurations(string minutes, string seconds)
+    {
+        Assert.False(CountdownTiming.TryParseDuration(minutes, seconds, out _));
+    }
+
+    [Theory]
     [InlineData(3660, "61:00")]
     [InlineData(86400, "1440:00")]
     [InlineData(0.1, "00:01")]

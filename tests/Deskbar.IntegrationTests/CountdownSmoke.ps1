@@ -55,6 +55,14 @@ try {
     Start-Sleep -Seconds 1
     Invoke-Button 'Timer'
     $minutes = Find-Control 'Minuten' ([System.Windows.Automation.ControlType]::Edit)
+    $seconds = Find-Control 'Sekunden' ([System.Windows.Automation.ControlType]::Edit)
+    $minutes.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('0')
+    $seconds.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('3')
+    Invoke-Button 'Timer starten'
+    Start-Sleep -Seconds 5
+    [void](Find-Control 'Timer beendet.' ([System.Windows.Automation.ControlType]::Text))
+    Write-Output 'PASS seconds-only countdown'
+    $seconds.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('0')
     $minutes.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('61')
     Invoke-Button 'Timer starten'
     Start-Sleep -Seconds 2

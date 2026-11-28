@@ -409,9 +409,9 @@ public sealed partial class IslandWindow : Window
             return;
         }
 
-        if (!int.TryParse(TimerMinutes.Text, out var minutes) || minutes is < 1 or > 1440)
+        if (!CountdownTiming.TryParseDuration(TimerMinutes.Text, TimerSeconds.Text, out var duration))
         {
-            IslandStatus.Text = "Bitte eine Dauer von 1 bis 1440 Minuten eingeben.";
+            IslandStatus.Text = "Dauer: 1 Sek. bis 24 Std.; Sekunden: 0–59.";
             return;
         }
 
@@ -419,7 +419,6 @@ public sealed partial class IslandWindow : Window
         {
             RefreshPeek();
         }
-        var duration = TimeSpan.FromMinutes(minutes);
         _countdown.Start(duration, Stopwatch.GetTimestamp());
         TimerButton.Content = "Timer stoppen";
         TimerPauseButton.Content = "Pausieren";

@@ -4,6 +4,20 @@ namespace Deskbar.Core;
 
 public static class CountdownTiming
 {
+    public static bool TryParseDuration(string? minutesText, string? secondsText, out TimeSpan duration)
+    {
+        duration = TimeSpan.Zero;
+        if (!int.TryParse(minutesText, out var minutes) || minutes is < 0 or > 1440 ||
+            !int.TryParse(secondsText, out var seconds) || seconds is < 0 or > 59 ||
+            (minutes == 0 && seconds == 0) || (minutes == 1440 && seconds != 0))
+        {
+            return false;
+        }
+
+        duration = TimeSpan.FromSeconds(minutes * 60 + seconds);
+        return true;
+    }
+
     public static TimeSpan Remaining(TimeSpan duration, long startedAt, long timestamp) =>
         duration - Stopwatch.GetElapsedTime(startedAt, timestamp);
 
