@@ -6,6 +6,7 @@
 - `UI/Windows/DialogWindow`: temporary, work-area-bounded host for Dock dialogs, closed when the dialog finishes or the Dock exits.
 - `Core`: settings and application data models.
 - `Services`: GSMTC media session and bounded system metrics.
+- `Services/CalDavCalendarClient`: an internal, not-yet-wired read-only client for a known CalDAV collection. It returns unparsed iCalendar resources; it does not discover accounts, interpret events or persist data.
 - The Island Shelf keeps user-selected `IStorageItem` references in memory; it never deletes source files and discards the collection when the app exits.
 - `Platform/Windows`: window placement, fullscreen monitoring, running-window enumeration and Win32 overlay integration.
 - `Persistence`: versioned JSON settings in the user's local app data.
@@ -43,3 +44,5 @@ One process creates the dock and Island windows. A second process sends an activ
 ## Planned boundaries
 
 The fullscreen detector is a disposable WinEvent-hook service; it checks DWM frame bounds and suppresses overlays only on the affected monitor. Maximized and borderless test windows were validated on one display; games, video players and multiple monitors still require testing. The current widget catalog is a small built-in registry, not a broad extension system. Notification adapters and package activation remain planned. UI-bound mutations must be dispatched to the WinUI dispatcher; long operations must be cancellable.
+
+The CalDAV client implements the time-bounded `calendar-query` REPORT in [RFC 4791](https://www.rfc-editor.org/rfc/rfc4791#section-7.8), with an inclusive start and exclusive end in whole UTC seconds. The configured collection must be HTTPS without user info, query or fragment; credentials can be supplied in memory, and redirects and cookies are disabled. The client does not follow resource `href` values. It limits a request and response read to 30 seconds, rejects responses over 8 MiB and bounds XML depth and element count; DTDs are prohibited. Non-207 responses, invalid XML and individual resource/property failures are errors rather than empty or partial results. The returned calendar text is not parsed or saved and may have XML-normalized line endings. The query does not supply a CalDAV timezone, so floating and date-only values are filtered using the server's collection timezone or its choice; future integration must handle this boundary explicitly. Server compatibility, secure credential storage, recurrence expansion and synchronization are still future work; no network request occurs until a future caller uses this component.
