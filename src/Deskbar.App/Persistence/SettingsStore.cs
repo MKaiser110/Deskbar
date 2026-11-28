@@ -11,8 +11,8 @@ public sealed class SettingsStore
         PropertyNameCaseInsensitive = true
     };
 
+    private static readonly SemaphoreSlim Gate = new(1, 1);
     private readonly string _settingsPath;
-    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public SettingsStore(string? directory = null)
     {
@@ -25,21 +25,23 @@ public sealed class SettingsStore
 
     public async Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await _gate.WaitAsync(cancellationToken);
+        await Gate.WaitAsync(cancellationToken);
         try
         {
             if (!File.Exists(_settingsPath))
             {
                 var defaults = AppSettings.CreateDefault();
-                await SaveCoreAsync(defaults, cancellationToken);
-                return defaults;
+                if (await SaveCoreAsync(defaults, cancellationToken, overwrite: false))
+                {
+                    return defaults;
+                }
             }
 
             await using var stream = new FileStream(
                 _settingsPath,
                 FileMode.Open,
                 FileAccess.Read,
-                FileShare.Read,
+                FileShare.Read | FileShare.Delete,
                 4096,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
             AppSettings? settings;
@@ -67,7 +69,7 @@ public sealed class SettingsStore
         }
         finally
         {
-            _gate.Release();
+            Gate.Release();
         }
     }
 
@@ -75,52 +77,77 @@ public sealed class SettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
         Validate(settings);
-        await _gate.WaitAsync(cancellationToken);
+        await Gate.WaitAsync(cancellationToken);
         try
         {
             await SaveCoreAsync(settings, cancellationToken);
         }
         finally
         {
-            _gate.Release();
+            Gate.Release();
         }
     }
 
-    private async Task SaveCoreAsync(AppSettings settings, CancellationToken cancellationToken)
+    private async Task<bool> SaveCoreAsync(AppSettings settings, CancellationToken cancellationToken, bool overwrite = true)
     {
-        var temporaryPath = _settingsPath + ".tmp";
+        var temporaryPath = $"{_settingsPath}.{Guid.NewGuid():N}.tmp";
+        var temporaryCreated = false;
+        var moved = false;
+        Exception? saveError = null;
         try
         {
             await using (var stream = new FileStream(
                 temporaryPath,
-                FileMode.Create,
+                FileMode.CreateNew,
                 FileAccess.Write,
                 FileShare.None,
                 4096,
                 FileOptions.Asynchronous | FileOptions.WriteThrough))
             {
+                temporaryCreated = true;
                 await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken);
                 await stream.FlushAsync(cancellationToken);
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, _settingsPath, overwrite: true);
-        }
-        catch
-        {
             try
             {
-                if (File.Exists(temporaryPath))
-                {
-                    File.Delete(temporaryPath);
-                }
+                File.Move(temporaryPath, _settingsPath, overwrite);
             }
-            catch (Exception cleanupException)
+            catch (IOException) when (!overwrite && File.Exists(_settingsPath))
             {
-                throw new AggregateException("Settings save failed and the temporary file could not be removed.", cleanupException);
+                return false;
             }
-
+            moved = true;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            saveError = exception;
             throw;
+        }
+        finally
+        {
+            if (temporaryCreated && !moved)
+            {
+                DeleteTemporaryFile(temporaryPath, saveError);
+            }
+        }
+    }
+
+    internal static void DeleteTemporaryFile(string path, Exception? saveError)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception cleanupException)
+        {
+            if (saveError is not null)
+            {
+                throw new AggregateException("Settings save failed and the temporary file could not be removed.", saveError, cleanupException);
+            }
+            throw new IOException("The temporary settings file could not be removed.", cleanupException);
         }
     }
 

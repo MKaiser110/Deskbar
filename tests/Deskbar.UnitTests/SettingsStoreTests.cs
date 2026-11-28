@@ -228,7 +228,91 @@ public sealed class SettingsStoreTests
             var loaded = await store.LoadAsync();
 
             Assert.Contains(loaded.Dock.Edge, new[] { "top", "bottom" });
-            Assert.False(File.Exists(Path.Combine(directory, "settings.json.tmp")));
+            Assert.Empty(Directory.GetFiles(directory, "settings.json.*.tmp"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ConcurrentStoresWriteCompleteSettingsWithoutSharingTemporaryFiles()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var stores = Enumerable.Range(0, 20).Select(_ => new SettingsStore(directory)).ToArray();
+            var writes = stores.Select((store, index) =>
+            {
+                var settings = AppSettings.CreateDefault();
+                settings.Dock.Edge = index % 2 == 0 ? "top" : "bottom";
+                return store.SaveAsync(settings);
+            });
+
+            await Task.WhenAll(writes);
+            var loaded = await stores[0].LoadAsync();
+
+            Assert.Contains(loaded.Dock.Edge, new[] { "top", "bottom" });
+            Assert.Empty(Directory.GetFiles(directory, "settings.json.*.tmp"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ExistingLegacyTemporaryFileDoesNotPreventSaving()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var orphan = Path.Combine(directory, "settings.json.tmp");
+            await File.WriteAllTextAsync(orphan, "orphan");
+            var store = new SettingsStore(directory);
+
+            await store.SaveAsync(AppSettings.CreateDefault());
+
+            Assert.Equal("orphan", await File.ReadAllTextAsync(orphan));
+            Assert.Equal("bottom", (await store.LoadAsync()).Dock.Edge);
+            Assert.Empty(Directory.GetFiles(directory, "settings.json.*.tmp"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task FailedReplacementRemovesItsTemporaryFile()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "settings.json"));
+            var store = new SettingsStore(directory);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => store.SaveAsync(AppSettings.CreateDefault()));
+            Assert.Empty(Directory.GetFiles(directory, "settings.json.*.tmp"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CleanupFailurePreservesTheOriginalSaveError()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var saveError = new IOException("Original save error");
+            var result = Assert.Throws<AggregateException>(() => SettingsStore.DeleteTemporaryFile(directory, saveError));
+
+            Assert.Same(saveError, result.InnerExceptions[0]);
+            Assert.IsType<UnauthorizedAccessException>(result.InnerExceptions[1]);
         }
         finally
         {

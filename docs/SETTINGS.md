@@ -2,7 +2,7 @@
 
 Settings live in `%LOCALAPPDATA%\Deskbar\settings.json`, UTF-8 encoded and versioned with `schemaVersion`. Writes use a temporary file followed by replacement. Unsupported versions and invalid values are reported rather than silently reset.
 
-Concurrent writes in a single process are serialized. Failed, canceled or interrupted writes remove the temporary `.tmp` file instead of leaving partial settings behind. Empty or malformed JSON is reported as an invalid settings file and is not replaced automatically.
+Reads and writes by all `SettingsStore` instances in the same process are serialized. Each write creates a uniquely named temporary file in the settings directory and replaces the target after flushing; errors are reported. Failed or canceled writes attempt to remove their own temporary file, and report cleanup failures together with the original error. A forced termination or crash may leave an orphaned `settings.json.<id>.tmp` file; it is not automatically removed. Separate processes are not serialized, and competing writes can fail or overwrite each other. Empty or malformed JSON is reported as an invalid settings file and is not replaced automatically.
 
 Current keys:
 
