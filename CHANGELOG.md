@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Internal projection of CalDAV event identity, original summary and individual date/time fields; recurrence and event display remain unimplemented.
 - Internal iCalendar single date/time parsing distinguishes all-day, UTC, floating and unresolved TZID values without guessing time zones.
 - Bounded extraction of original iCalendar event properties and parameters from CalDAV resources; recurrence and complete event interpretation remain unimplemented.
 - On-demand CalDAV account connection test with cancellable, bounded month query and explicit error states; appointments are not displayed or cached.

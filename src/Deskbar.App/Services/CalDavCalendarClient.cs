@@ -11,6 +11,9 @@ namespace Deskbar.Services;
 internal sealed record CalDavResource(string Href, string CalendarData)
 {
     public IReadOnlyList<ICalendarEventSource> ReadEventSources() => ICalendarEventSourceReader.Read(CalendarData);
+
+    public IReadOnlyList<ICalendarEventFields> ReadEventFields() =>
+        ReadEventSources().Select(ICalendarEventFields.Read).ToArray();
 }
 
 internal sealed class CalDavCredentialMissingException()

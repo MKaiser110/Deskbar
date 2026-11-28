@@ -84,6 +84,9 @@ public sealed class CalDavCalendarClientTests
             Assert.Equal(calendar, resource.CalendarData);
             var source = Assert.Single(resource.ReadEventSources());
             Assert.Equal(["UID", "DTSTAMP"], source.Properties.Select(property => property.Name));
+            var fields = Assert.Single(resource.ReadEventFields());
+            Assert.Equal("a", fields.Uid.Value);
+            Assert.Equal(new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc), fields.TimestampUtc);
         }
         else
         {
