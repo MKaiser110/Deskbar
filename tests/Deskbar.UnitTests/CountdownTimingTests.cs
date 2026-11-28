@@ -58,4 +58,53 @@ public sealed class CountdownTimingTests
         Assert.Equal(TimeSpan.FromMilliseconds(1),
             CountdownTiming.NextInterval(CountdownTiming.Remaining(duration, start, start + 90 * Stopwatch.Frequency), false, false));
     }
+
+    [Fact]
+    public void PausesPreserveRemainingTimeAcrossMultipleResumes()
+    {
+        var countdown = new CountdownTimer();
+        var second = Stopwatch.Frequency;
+        countdown.Start(TimeSpan.FromMinutes(1), 0);
+
+        Assert.True(countdown.TryPause(15 * second));
+        Assert.Equal(TimeSpan.FromSeconds(45), countdown.Remaining(100 * second));
+        Assert.Null(countdown.NextInterval(100 * second, showCountdown: true, showStats: false));
+        Assert.Equal(TimeSpan.FromSeconds(1),
+            countdown.NextInterval(100 * second, showCountdown: false, showStats: true));
+        Assert.True(countdown.TryResume(100 * second));
+        Assert.Equal(TimeSpan.FromSeconds(45),
+            countdown.NextInterval(100 * second, showCountdown: false, showStats: false));
+        Assert.Equal(TimeSpan.FromSeconds(25), countdown.Remaining(120 * second));
+        Assert.True(countdown.TryPause(120 * second));
+        Assert.Equal(TimeSpan.FromSeconds(25), countdown.Remaining(500 * second));
+        Assert.True(countdown.TryResume(500 * second));
+        Assert.Equal(TimeSpan.FromSeconds(1), countdown.Remaining(524 * second));
+        Assert.Equal(TimeSpan.Zero, countdown.Remaining(525 * second));
+    }
+
+    [Fact]
+    public void ExpiredCountdownCannotBePausedBeforeCompletionIsHandled()
+    {
+        var countdown = new CountdownTimer();
+        countdown.Start(TimeSpan.FromSeconds(1), 0);
+
+        Assert.False(countdown.TryPause(Stopwatch.Frequency));
+        Assert.Equal(CountdownState.Running, countdown.State);
+        Assert.Equal(TimeSpan.Zero, countdown.Remaining(Stopwatch.Frequency));
+    }
+
+    [Fact]
+    public void StoppingPausedCountdownPreventsResume()
+    {
+        var countdown = new CountdownTimer();
+        countdown.Start(TimeSpan.FromMinutes(1), 0);
+        Assert.True(countdown.TryPause(Stopwatch.Frequency));
+
+        countdown.Stop();
+
+        Assert.False(countdown.TryResume(2 * Stopwatch.Frequency));
+        Assert.Throws<InvalidOperationException>(() => countdown.Remaining(2 * Stopwatch.Frequency));
+        countdown.Start(TimeSpan.FromMinutes(2), 3 * Stopwatch.Frequency);
+        Assert.Equal(TimeSpan.FromMinutes(2), countdown.Remaining(3 * Stopwatch.Frequency));
+    }
 }

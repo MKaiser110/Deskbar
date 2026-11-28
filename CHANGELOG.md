@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Pause and resume the Island countdown while preserving the remaining time.
 - Move pinned Dock apps left or right from their context menu and persist their order.
 - Offline "Über Deskbar" dialog with SemVer, MIT license and source acknowledgments.
 - Local diagnostics dialog with app version, runtime, Windows build, process architecture and log path; no telemetry or uploads.

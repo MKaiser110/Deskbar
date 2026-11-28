@@ -34,8 +34,7 @@ public sealed partial class IslandWindow : Window
     private readonly BatteryChangeDetector _batteryChanges = new();
     private readonly IslandPeekQueue _peeks = new();
     private readonly ObservableCollection<IStorageItem> _shelfItems = [];
-    private long? _timerStartedAt;
-    private TimeSpan _timerDuration;
+    private readonly CountdownTimer _countdown = new();
     private bool _expanded;
     private bool _fullscreenSuppressed;
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Empty;
@@ -174,10 +173,10 @@ public sealed partial class IslandWindow : Window
 
     public void RefreshAfterResume()
     {
-        if (_timerStartedAt is not null)
+        if (_countdown.State == CountdownState.Running)
         {
             RefreshTimerAndStats();
-            if (_timerStartedAt is not null)
+            if (_countdown.State == CountdownState.Running)
             {
                 UpdateTimerLoop();
             }
@@ -326,7 +325,7 @@ public sealed partial class IslandWindow : Window
     private void Root_PointerExited(object sender, PointerRoutedEventArgs args)
     {
         _hoverTimer.Stop();
-        if (_timerStartedAt is null &&
+        if (_countdown.State == CountdownState.Idle &&
             ShelfControls.Visibility != Visibility.Visible &&
             CalendarControls.Visibility != Visibility.Visible)
         {
@@ -397,10 +396,12 @@ public sealed partial class IslandWindow : Window
 
     private void Timer_Click(object sender, RoutedEventArgs args)
     {
-        if (_timerStartedAt is not null)
+        if (_countdown.State != CountdownState.Idle)
         {
-            _timerStartedAt = null;
+            _countdown.Stop();
             TimerButton.Content = "Timer starten";
+            TimerPauseButton.Content = "Pausieren";
+            TimerPauseButton.IsEnabled = false;
             IslandStatus.Text = "Timer gestoppt.";
             UpdateTimerLoop();
             return;
@@ -416,10 +417,36 @@ public sealed partial class IslandWindow : Window
         {
             RefreshPeek();
         }
-        _timerDuration = TimeSpan.FromMinutes(minutes);
-        _timerStartedAt = Stopwatch.GetTimestamp();
+        var duration = TimeSpan.FromMinutes(minutes);
+        _countdown.Start(duration, Stopwatch.GetTimestamp());
         TimerButton.Content = "Timer stoppen";
-        IslandStatus.Text = $"Timer: {CountdownTiming.FormatRemaining(_timerDuration)}";
+        TimerPauseButton.Content = "Pausieren";
+        TimerPauseButton.IsEnabled = true;
+        IslandStatus.Text = $"Timer: {CountdownTiming.FormatRemaining(duration)}";
+        UpdateTimerLoop();
+    }
+
+    private void TimerPause_Click(object sender, RoutedEventArgs args)
+    {
+        var timestamp = Stopwatch.GetTimestamp();
+        if (_countdown.State == CountdownState.Running)
+        {
+            if (!_countdown.TryPause(timestamp))
+            {
+                RefreshTimerAndStats();
+                UpdateTimerLoop();
+                return;
+            }
+
+            TimerPauseButton.Content = "Fortsetzen";
+            IslandStatus.Text = $"Timer pausiert: {CountdownTiming.FormatRemaining(_countdown.Remaining(timestamp))}";
+        }
+        else if (_countdown.TryResume(timestamp))
+        {
+            TimerPauseButton.Content = "Pausieren";
+            IslandStatus.Text = $"Timer: {CountdownTiming.FormatRemaining(_countdown.Remaining(timestamp))}";
+        }
+
         UpdateTimerLoop();
     }
 
@@ -431,13 +458,15 @@ public sealed partial class IslandWindow : Window
 
     private void RefreshTimerAndStats()
     {
-        if (_timerStartedAt is { } startedAt)
+        if (_countdown.State == CountdownState.Running)
         {
-            var remaining = CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp());
+            var remaining = _countdown.Remaining(Stopwatch.GetTimestamp());
             if (remaining <= TimeSpan.Zero)
             {
-                _timerStartedAt = null;
+                _countdown.Stop();
                 TimerButton.Content = "Timer starten";
+                TimerPauseButton.Content = "Pausieren";
+                TimerPauseButton.IsEnabled = false;
                 IslandStatus.Text = "Timer beendet.";
                 ShowTimerPeek();
                 if (!MessageBeep(0x00000040))
@@ -496,9 +525,12 @@ public sealed partial class IslandWindow : Window
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
         CalendarControls.Visibility = Visibility.Collapsed;
-        IslandStatus.Text = _timerStartedAt is { } startedAt
-            ? $"Timer: {CountdownTiming.FormatRemaining(CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp()))}"
-            : "Timer bereit";
+        IslandStatus.Text = _countdown.State switch
+        {
+            CountdownState.Running => $"Timer: {CountdownTiming.FormatRemaining(_countdown.Remaining(Stopwatch.GetTimestamp()))}",
+            CountdownState.Paused => $"Timer pausiert: {CountdownTiming.FormatRemaining(_countdown.Remaining(Stopwatch.GetTimestamp()))}",
+            _ => "Timer bereit"
+        };
         UpdateTimerLoop();
     }
 
@@ -685,11 +717,8 @@ public sealed partial class IslandWindow : Window
     private void UpdateTimerLoop()
     {
         var visible = _expanded && !_fullscreenSuppressed;
-        var remaining = _timerStartedAt is { } startedAt
-            ? CountdownTiming.Remaining(_timerDuration, startedAt, Stopwatch.GetTimestamp())
-            : (TimeSpan?)null;
-        var interval = CountdownTiming.NextInterval(
-            remaining,
+        var interval = _countdown.NextInterval(
+            Stopwatch.GetTimestamp(),
             visible && TimerControls.Visibility == Visibility.Visible,
             visible && StatsControls.Visibility == Visibility.Visible);
         _timer.Stop();

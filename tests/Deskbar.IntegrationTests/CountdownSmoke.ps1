@@ -60,6 +60,13 @@ try {
     Start-Sleep -Seconds 2
     $longTimer = Find-Control 'Timer: 60:*' ([System.Windows.Automation.ControlType]::Text)
     Write-Output "PASS long countdown: $($longTimer.Current.Name)"
+    Invoke-Button 'Pausieren'
+    $paused = (Find-Control 'Timer pausiert: 60:*' ([System.Windows.Automation.ControlType]::Text)).Current.Name
+    Start-Sleep -Seconds 2
+    [void](Find-Control $paused ([System.Windows.Automation.ControlType]::Text))
+    Invoke-Button 'Fortsetzen'
+    [void](Find-Control 'Timer: 60:*' ([System.Windows.Automation.ControlType]::Text))
+    Write-Output 'PASS pause preserves remaining time and resumes'
     Invoke-Button 'Shelf'
     Start-Sleep -Seconds 2
     [void](Find-Control 'Tempor* Dateiablage' ([System.Windows.Automation.ControlType]::Text))
