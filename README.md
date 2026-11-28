@@ -73,7 +73,7 @@ Alternatively, install the trusted certificate in the Windows local-machine cert
 .\scripts\sign-msix.ps1 -CertificateThumbprint '<thumbprint>'
 ```
 
-The signing script never writes a certificate or password to the repository, but PFX signing passes the password to SignTool as a process argument that local process-inspection tools may expose. Use a trusted machine. Its default package path is fixed to 0.1.0; pass `-PackagePath` for other versions. SignTool and a trusted certificate remain external release prerequisites.
+For a certificate in the current-user store, add `-CertificateStoreLocation CurrentUser`. The signing script never writes a certificate or password to the repository, but PFX signing passes the password to SignTool as a process argument that local process-inspection tools may expose. Use a trusted machine. SignTool and a trusted certificate remain external release prerequisites.
 
 ## Use
 

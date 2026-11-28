@@ -2,14 +2,21 @@ param(
     [string]$PackagePath,
     [string]$PfxPath,
     [string]$CertificateThumbprint,
-    [string]$TimestampUrl = 'http://timestamp.digicert.com'
+    [string]$TimestampUrl = 'http://timestamp.digicert.com',
+    [ValidateSet('CurrentUser', 'LocalMachine')]
+    [string]$CertificateStoreLocation = 'LocalMachine'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $package = if ([string]::IsNullOrWhiteSpace($PackagePath)) {
-    Join-Path $repositoryRoot 'artifacts\msix\Deskbar-0.1.0-x64.msix'
+    [xml]$buildProperties = Get-Content -LiteralPath (Join-Path $repositoryRoot 'Directory.Build.props')
+    $versionNodes = $buildProperties.SelectNodes('/Project/PropertyGroup/Version')
+    if ($versionNodes.Count -ne 1 -or $versionNodes[0].InnerText -notmatch '^\d+\.\d+\.\d+$') {
+        throw 'Directory.Build.props must define exactly one three-part semantic Version.'
+    }
+    Join-Path $repositoryRoot "artifacts\msix\Deskbar-$($versionNodes[0].InnerText)-x64.msix"
 } else {
     (Resolve-Path -LiteralPath $PackagePath).Path
 }
@@ -47,7 +54,10 @@ if (-not [string]::IsNullOrWhiteSpace($PfxPath)) {
 
     $arguments += @('/f', $resolvedPfx, '/p', $password)
 } else {
-    $arguments += @('/sha1', $CertificateThumbprint, '/sm')
+    $arguments += @('/sha1', $CertificateThumbprint)
+    if ($CertificateStoreLocation -eq 'LocalMachine') {
+        $arguments += '/sm'
+    }
 }
 $arguments += $package
 
