@@ -36,6 +36,48 @@ public sealed class CalDavDayLoaderTests
     }
 
     [Fact]
+    public async Task SortsAllDayFirstThenChronologicallyAcrossAccountsWithStableTies()
+    {
+        var first = Account("First");
+        var second = Account("Second");
+        var loader = new CalDavDayLoader((account, _, _, _) =>
+        {
+            IReadOnlyList<CalDavDayEvent> events = account.Id == first.Id
+                ? [Event("late", "DTSTART:20260301T150000Z\nSUMMARY:Late\n"),
+                    Event("tie-a", "DTSTART:20260301T120000Z\nSUMMARY:Tie A\n"),
+                    Event("all-a", "DTSTART;VALUE=DATE:20260228\nDURATION:P2D\nSUMMARY:All A\n")]
+                : [Event("early", "DTSTART:20260301T090000Z\nSUMMARY:Early\n"),
+                    Event("all-b", "DTSTART;VALUE=DATE:20260301\nSUMMARY:All B\n"),
+                    Event("tie-b", "DTSTART:20260301T120000Z\nSUMMARY:Tie B\n")];
+            return Task.FromResult(events);
+        });
+
+        var items = await loader.LoadAsync([first, second], new DateOnly(2026, 3, 1),
+            TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(["All A", "All B", "Early", "Tie A", "Tie B", "Late"],
+            items.Select(item => item.Split(" · ")[1].Split(" (")[0]));
+    }
+
+    [Fact]
+    public async Task SortsAmbiguousAutumnTimesByInstantNotDisplayedClock()
+    {
+        var first = Event("later", "DTSTART:20261025T011000Z\nSUMMARY:Later\n");
+        var second = Event("earlier", "DTSTART:20261025T005000Z\nSUMMARY:Earlier\n");
+        var startRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday);
+        var endRule = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(
+            new DateTime(2000, 1, 1), new DateTime(2099, 12, 31), TimeSpan.FromHours(1), startRule, endRule);
+        var zone = TimeZoneInfo.CreateCustomTimeZone("test-zone", TimeSpan.FromHours(1), "test", "standard", "daylight", [rule]);
+        var loader = new CalDavDayLoader((_, _, _, _) => Task.FromResult<IReadOnlyList<CalDavDayEvent>>([first, second]));
+
+        var items = await loader.LoadAsync([Account("First")], new DateOnly(2026, 10, 25), zone, CancellationToken.None);
+
+        Assert.Contains(" · Earlier ", items[0]);
+        Assert.Contains(" · Later ", items[1]);
+    }
+
+    [Fact]
     public async Task AccountFailureDoesNotReturnPartialEvents()
     {
         var first = Account("First");

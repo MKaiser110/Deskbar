@@ -4,6 +4,9 @@ All notable changes to Deskbar are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
+
 ### Added
 - On-demand calendar loading supports non-recurring floating local event times using the display time zone, with explicit handling of daylight-saving transitions.
 - Explicit, cancellable Island day loading from configured CalDAV accounts for supported all-day and UTC events; unsupported data and account errors prevent partial results.

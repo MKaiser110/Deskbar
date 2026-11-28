@@ -15,7 +15,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Local month view with date selection and on-demand display of supported CalDAV events; interactive validation pending
-- 🚧 CalDAV account setup and connection test; day loading supports non-recurring all-day, UTC and floating local events and reports unsupported data explicitly
+- 🚧 CalDAV account setup and connection test; day loading orders supported non-recurring all-day, UTC and floating local events across accounts and reports unsupported data explicitly
 - ⏳ Full monthly calendar with visible appointments and CalDAV synchronization
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
@@ -29,7 +29,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 - 🚧 Offline Diagnostics and About dialogs
 
-This is an early development build. The app builds and 466 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 468 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 

@@ -14,7 +14,7 @@ internal sealed class CalDavDayLoader(
     {
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(timeZone);
-        var items = new List<string>();
+        var items = new List<(bool IsTimed, DateTime Start, string Text)>();
         var characters = 0;
         foreach (var account in accounts)
         {
@@ -43,11 +43,15 @@ internal sealed class CalDavDayLoader(
                     throw new InvalidDataException("The selected day's event text exceeds the display limit.");
                 }
                 characters += text.Length;
-                items.Add(text);
+                items.Add((interval.Kind != ICalendarDateTimeKind.Date,
+                    interval.Kind == ICalendarDateTimeKind.Date ? DateTime.MinValue : interval.Start, text));
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return items;
+        var sorted = items.OrderBy(item => item.IsTimed).ThenBy(item => item.Start)
+            .Select(item => item.Text).ToArray();
+        cancellationToken.ThrowIfCancellationRequested();
+        return sorted;
     }
 
     private static string FormatTime(ICalendarEventBaseInterval interval, TimeZoneInfo timeZone)
