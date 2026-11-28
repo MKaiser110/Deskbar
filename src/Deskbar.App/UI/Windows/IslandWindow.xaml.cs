@@ -104,6 +104,10 @@ public sealed partial class IslandWindow : Window
             {
                 UpdateMediaText();
             }
+            if (_peeks.DismissNotification())
+            {
+                UpdateMediaText();
+            }
         }
         else if (wasSuppressed && _peeks.Current is not null)
         {
@@ -120,6 +124,18 @@ public sealed partial class IslandWindow : Window
     }
 
     public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
+
+    public void ShowNotification(string title, string detail)
+    {
+        if (_peeks.ShowNotification(title, detail))
+        {
+            RefreshPeek();
+        }
+        else
+        {
+            UpdateMediaText();
+        }
+    }
 
     public void SetThemePreference(string preference)
     {

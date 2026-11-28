@@ -101,6 +101,7 @@ public partial class App : Application
     {
         _dockWindow?.DispatcherQueue.TryEnqueue(() =>
         {
+            _islandWindow?.ShowNotification("Deskbar", "Aktiviert");
             _dockWindow.Activate();
             _islandWindow?.Activate();
         });

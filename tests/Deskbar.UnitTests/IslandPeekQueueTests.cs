@@ -97,4 +97,27 @@ public sealed class IslandPeekQueueTests
         queue.Advance();
         Assert.Null(queue.Current);
     }
+
+    [Fact]
+    public void LocalNotificationWaitsBehindHigherPriorityPeek()
+    {
+        var queue = new IslandPeekQueue();
+        queue.ShowTimer();
+        Assert.False(queue.ShowNotification("Deskbar", "Aktiviert"));
+
+        queue.Advance();
+        Assert.Equal(new IslandPeek("Deskbar", "Aktiviert", IslandPeekKind.Notification), queue.Current);
+        queue.Advance();
+        Assert.Null(queue.Current);
+    }
+
+    [Fact]
+    public void NotificationReplacesAnotherNotificationAndCanBeDismissed()
+    {
+        var queue = new IslandPeekQueue();
+        Assert.True(queue.ShowNotification("Deskbar", "Aktiviert"));
+        Assert.True(queue.ShowNotification("Deskbar", "Einstellungen gespeichert"));
+        Assert.True(queue.DismissNotification());
+        Assert.Null(queue.Current);
+    }
 }

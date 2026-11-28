@@ -1,6 +1,6 @@
 namespace Deskbar.Core;
 
-public enum IslandPeekKind { Timer, Battery, Volume }
+public enum IslandPeekKind { Timer, Battery, Volume, Notification }
 
 public sealed record IslandPeek(string Title, string Detail, IslandPeekKind Kind);
 
@@ -8,6 +8,7 @@ public sealed class IslandPeekQueue
 {
     private IslandPeek? _pendingBattery;
     private IslandPeek? _pendingVolume;
+    private IslandPeek? _pendingNotification;
 
     public IslandPeek? Current { get; private set; }
 
@@ -20,6 +21,10 @@ public sealed class IslandPeekQueue
         else if (Current is { Kind: IslandPeekKind.Volume })
         {
             _pendingVolume = Current;
+        }
+        else if (Current is { Kind: IslandPeekKind.Notification })
+        {
+            _pendingNotification = Current;
         }
 
         Current = new IslandPeek("Timer beendet", "Countdown", IslandPeekKind.Timer);
@@ -38,6 +43,10 @@ public sealed class IslandPeekQueue
         {
             _pendingVolume = Current;
         }
+        else if (Current is { Kind: IslandPeekKind.Notification })
+        {
+            _pendingNotification = Current;
+        }
 
         Current = peek;
         return true;
@@ -49,6 +58,19 @@ public sealed class IslandPeekQueue
         if (Current is { Kind: IslandPeekKind.Timer or IslandPeekKind.Battery })
         {
             _pendingVolume = peek;
+            return false;
+        }
+
+        Current = peek;
+        return true;
+    }
+
+    public bool ShowNotification(string title, string detail)
+    {
+        var peek = new IslandPeek(title, detail, IslandPeekKind.Notification);
+        if (Current is not null and not { Kind: IslandPeekKind.Notification })
+        {
+            _pendingNotification = peek;
             return false;
         }
 
@@ -88,8 +110,16 @@ public sealed class IslandPeekQueue
         }
         else
         {
-            Current = _pendingVolume;
-            _pendingVolume = null;
+            if (_pendingVolume is not null)
+            {
+                Current = _pendingVolume;
+                _pendingVolume = null;
+            }
+            else
+            {
+                Current = _pendingNotification;
+                _pendingNotification = null;
+            }
         }
     }
 
@@ -108,6 +138,18 @@ public sealed class IslandPeekQueue
     {
         _pendingVolume = null;
         if (Current is not { Kind: IslandPeekKind.Volume })
+        {
+            return false;
+        }
+
+        Advance();
+        return true;
+    }
+
+    public bool DismissNotification()
+    {
+        _pendingNotification = null;
+        if (Current is not { Kind: IslandPeekKind.Notification })
         {
             return false;
         }
