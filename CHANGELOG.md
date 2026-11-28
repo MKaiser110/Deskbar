@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Preflight CalDAV iCalendar component structure and event UID/UTC DTSTAMP before returning raw resources; event interpretation remains unimplemented.
 - Time-zone-aware month boundaries and a padded CalDAV candidate query, including DST and leap-year tests; not yet connected to the UI.
 - Internal, read-only CalDAV calendar-query client with bounded responses and strict multistatus validation; not yet connected to the UI.
 - Select a date in the Island month view; the selection remains when switching tabs.

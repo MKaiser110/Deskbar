@@ -194,6 +194,7 @@ internal sealed class CalDavCalendarClient : IDisposable
             {
                 throw new InvalidDataException("The CalDAV resource has an unsupported calendar data format.");
             }
+            ICalendarEventPreflight.Validate(data[0].Value);
             resources.Add(new CalDavResource(hrefs[0].Value, data[0].Value));
         }
 

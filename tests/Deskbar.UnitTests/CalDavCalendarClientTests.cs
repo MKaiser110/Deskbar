@@ -62,6 +62,32 @@ public sealed class CalDavCalendarClientTests
         Assert.Empty(await client.QueryAsync(Start, End));
     }
 
+    [Theory]
+    [InlineData("UID:a\nDTSTAMP:20260301T120000Z", true)]
+    [InlineData("DTSTAMP:20260301T120000Z", false)]
+    [InlineData("UID:a", false)]
+    public async Task PreflightsSourceEventIdentityBeforeReturningResources(string properties, bool valid)
+    {
+        XNamespace dav = "DAV:";
+        XNamespace cal = "urn:ietf:params:xml:ns:caldav";
+        var calendar = $"BEGIN:VCALENDAR\nBEGIN:VEVENT\n{properties}\nEND:VEVENT\nEND:VCALENDAR\n";
+        var xml = new XDocument(new XElement(dav + "multistatus",
+            new XElement(dav + "response", new XElement(dav + "href", "/a.ics"),
+                new XElement(dav + "propstat",
+                    new XElement(dav + "prop", new XElement(cal + "calendar-data", calendar)),
+                    new XElement(dav + "status", "HTTP/1.1 200 OK"))))).ToString();
+        using var client = CreateClient((_, _) => Task.FromResult(XmlResponse(HttpStatusCode.MultiStatus, xml)));
+
+        if (valid)
+        {
+            Assert.Equal(calendar, Assert.Single(await client.QueryAsync(Start, End)).CalendarData);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<InvalidDataException>(() => client.QueryAsync(Start, End));
+        }
+    }
+
     [Fact]
     public async Task MonthCandidateQueryUsesPaddedUtcBounds()
     {
