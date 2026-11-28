@@ -4,7 +4,7 @@ namespace Deskbar.Services;
 
 internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Count, DateOnly? Until)
 {
-    private const int MaxExceptionDates = 10_000;
+    private const int MaxDatesPerType = 10_000;
 
     public static ICalendarDailyRecurrence Parse(ICalendarSourceProperty property)
     {
@@ -96,14 +96,14 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         return new ICalendarDailyRecurrence(interval ?? 1, count, until);
     }
 
-    public static IReadOnlySet<DateOnly> ReadExceptionDates(
-        ICalendarEventFields fields, CancellationToken cancellationToken)
+    public static IReadOnlySet<DateOnly> ReadDates(
+        ICalendarEventFields fields, string propertyName, CancellationToken cancellationToken)
     {
         var dates = new HashSet<DateOnly>();
         var valuesSeen = 0;
         foreach (var property in fields.Source.Properties)
         {
-            if (!property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase))
+            if (!property.Name.Equals(propertyName, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -113,26 +113,26 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
             {
                 if (!name.Equals("VALUE", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new NotSupportedException("This EXDATE has unsupported parameters.");
+                    throw new NotSupportedException($"This {propertyName} has unsupported parameters.");
                 }
                 if (valueType is not null || multiple || !value.Equals("DATE", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidDataException("Invalid all-day EXDATE VALUE parameter.");
+                    throw new InvalidDataException($"Invalid all-day {propertyName} VALUE parameter.");
                 }
                 valueType = value;
             }
-            if (valueType is null || property.Value.Length > MaxExceptionDates * 9 - 1)
+            if (valueType is null || property.Value.Length > MaxDatesPerType * 9 - 1)
             {
-                throw new InvalidDataException("The all-day EXDATE value is missing its DATE type or exceeds its size limit.");
+                throw new InvalidDataException($"The all-day {propertyName} value is missing its DATE type or exceeds its size limit.");
             }
             foreach (var value in property.Value.Split(','))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (++valuesSeen > MaxExceptionDates ||
+                if (++valuesSeen > MaxDatesPerType ||
                     !DateOnly.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture,
                         DateTimeStyles.None, out var date))
                 {
-                    throw new InvalidDataException("An all-day EXDATE is invalid or exceeds the supported count.");
+                    throw new InvalidDataException($"An all-day {propertyName} is invalid or exceeds the supported count.");
                 }
                 dates.Add(date);
             }
@@ -142,7 +142,7 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
 
     public IReadOnlyList<ICalendarEventBaseInterval> OnDay(
         ICalendarEventBaseInterval baseInterval, DateOnly day, int limit, CancellationToken cancellationToken,
-        IReadOnlySet<DateOnly>? exceptionDates = null)
+        IReadOnlySet<DateOnly>? exceptionDates = null, IReadOnlySet<DateOnly>? additionalDates = null)
     {
         if (baseInterval.Kind != ICalendarDateTimeKind.Date)
         {
@@ -153,41 +153,56 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         {
             throw new InvalidDataException("An iCalendar recurrence UNTIL precedes DTSTART.");
         }
-        var daysSinceStart = day.DayNumber - startDay.DayNumber;
-        if (daysSinceStart < 0)
-        {
-            return [];
-        }
         var duration = (int)(baseInterval.EndExclusive - baseInterval.Start).TotalDays;
-        var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / Interval + 1;
-        var last = daysSinceStart / Interval;
-        if (Count is { } count)
+        var result = new List<ICalendarEventBaseInterval>();
+        var includedStarts = new HashSet<DateOnly>();
+        var daysSinceStart = day.DayNumber - startDay.DayNumber;
+        if (daysSinceStart >= 0)
         {
-            last = Math.Min(last, count - 1);
+            var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / Interval + 1;
+            var last = daysSinceStart / Interval;
+            if (Count is { } count)
+            {
+                last = Math.Min(last, count - 1);
+            }
+            if (Until is { } endDate)
+            {
+                last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / Interval);
+            }
+            if (last >= first)
+            {
+                if (last - first + 1 > limit + (exceptionDates?.Count ?? 0))
+                {
+                    throw new InvalidDataException("The selected day contains too many events.");
+                }
+                for (var index = first; index <= last; index++)
+                {
+                    AddOccurrence(DateOnly.FromDayNumber(startDay.DayNumber + index * Interval));
+                }
+            }
         }
-        if (Until is { } endDate)
+        if (additionalDates is not null)
         {
-            last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / Interval);
+            foreach (var additional in additionalDates)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var age = day.DayNumber - additional.DayNumber;
+                if (age >= 0 && age < duration)
+                {
+                    AddOccurrence(additional);
+                }
+            }
         }
-        if (last < first)
-        {
-            return [];
-        }
-        var number = last - first + 1;
-        if (number > limit + (exceptionDates?.Count ?? 0))
-        {
-            throw new InvalidDataException("The selected day contains too many events.");
-        }
+        result.Sort(static (left, right) => left.Start.CompareTo(right.Start));
+        cancellationToken.ThrowIfCancellationRequested();
+        return result;
 
-        var result = new List<ICalendarEventBaseInterval>(Math.Min(number, limit));
-        for (var index = first; index <= last; index++)
+        void AddOccurrence(DateOnly occurrenceDay)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var offsetDays = index * Interval;
-            var occurrenceDay = DateOnly.FromDayNumber(startDay.DayNumber + offsetDays);
-            if (exceptionDates?.Contains(occurrenceDay) == true)
+            if (exceptionDates?.Contains(occurrenceDay) == true || !includedStarts.Add(occurrenceDay))
             {
-                continue;
+                return;
             }
             if (result.Count == limit)
             {
@@ -195,18 +210,14 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
             }
             try
             {
-                result.Add(baseInterval with
-                {
-                    Start = baseInterval.Start.AddDays(offsetDays),
-                    EndExclusive = baseInterval.EndExclusive.AddDays(offsetDays)
-                });
+                var start = occurrenceDay.ToDateTime(TimeOnly.MinValue);
+                result.Add(baseInterval with { Start = start, EndExclusive = start.AddDays(duration) });
             }
             catch (ArgumentOutOfRangeException exception)
             {
                 throw new InvalidDataException("An iCalendar recurrence exceeds the supported date range.", exception);
             }
         }
-        return result;
     }
 
     private static int PositiveInteger(string value)

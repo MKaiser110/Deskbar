@@ -43,6 +43,7 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     ICalendarEventBaseInterval? interval = null;
                     ICalendarDailyRecurrence? recurrence = null;
                     IReadOnlySet<DateOnly>? exceptionDates = null;
+                    IReadOnlySet<DateOnly>? additionalDates = null;
                     if (rule is not null)
                     {
                         if (fields.Start is { Kind: not ICalendarDateTimeKind.Date })
@@ -51,7 +52,8 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                         }
                         recurrence = ICalendarDailyRecurrence.Parse(rule);
                         interval = ICalendarEventBaseInterval.Create(fields, timeZone);
-                        exceptionDates = ICalendarDailyRecurrence.ReadExceptionDates(fields, cancellationToken);
+                        exceptionDates = ICalendarDailyRecurrence.ReadDates(fields, "EXDATE", cancellationToken);
+                        additionalDates = ICalendarDailyRecurrence.ReadDates(fields, "RDATE", cancellationToken);
                     }
                     if (IsCancelledOrRejectUnsupported(fields, recurrence is not null))
                     {
@@ -60,7 +62,8 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     interval ??= ICalendarEventBaseInterval.Create(fields, timeZone);
                     if (recurrence is { } daily)
                     {
-                        foreach (var occurrence in daily.OnDay(interval, day, MaxEvents - results.Count, cancellationToken, exceptionDates))
+                        foreach (var occurrence in daily.OnDay(interval, day, MaxEvents - results.Count,
+                                     cancellationToken, exceptionDates, additionalDates))
                         {
                             results.Add(new CalDavDayEvent(resource.Href, occurrence, IsRecurring: true));
                         }
@@ -133,13 +136,13 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
         }
     }
 
-    private static bool IsCancelledOrRejectUnsupported(ICalendarEventFields fields, bool allowExceptionDates)
+    private static bool IsCancelledOrRejectUnsupported(ICalendarEventFields fields, bool allowDateLists)
     {
         string? status = null;
         foreach (var property in fields.Source.Properties)
         {
-            if (property.Name.Equals("RDATE", StringComparison.OrdinalIgnoreCase) ||
-                (!allowExceptionDates && property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase)) ||
+            if ((!allowDateLists && (property.Name.Equals("RDATE", StringComparison.OrdinalIgnoreCase) ||
+                                     property.Name.Equals("EXDATE", StringComparison.OrdinalIgnoreCase))) ||
                 property.Name.Equals("EXRULE", StringComparison.OrdinalIgnoreCase) ||
                 property.Name.Equals("RECURRENCE-ID", StringComparison.OrdinalIgnoreCase))
             {

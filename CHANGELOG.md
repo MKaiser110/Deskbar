@@ -11,6 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
+- All-day daily calendar series support `RDATE;VALUE=DATE` additions, deduplicated against rule occurrences and filtered by `EXDATE`.
 - All-day daily calendar series support `EXDATE;VALUE=DATE` exclusions, including multiple dates and properties.
 - All-day daily calendar series can end on an inclusive `UNTIL` date instead of using `COUNT`.
 - On-demand calendar loading supports all-day daily recurrence with optional `INTERVAL` and `COUNT`; other series rules and exceptions remain unsupported.
