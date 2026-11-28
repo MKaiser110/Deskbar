@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 142 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 146 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -15,7 +15,7 @@
 - Display, work-area and DPI notifications trigger overlay resizing and repositioning; synthetic display/work-area messages and normal shutdown were tested on one display.
 - User-selectable dock density (small/medium/large) and five visual themes.
 - Light/dark Island colors and existing Dock favorites/widgets follow the resolved theme; Island text and compact-button colors are checked for at least 4.5:1 contrast against the specified colors and black/white backdrops. Actual rendering and system-theme changes still require interactive validation.
-- Open top-level window enumeration and activation from the Dock.
+- Open top-level window enumeration and activation from the Dock. Only minimized windows are restored; activation decisions and denial handling are unit-tested with simulated actions, while real maximized/arranged-window activation remains unverified.
 - GPU-backed opacity transition for Island expansion/collapse.
 - Island expansion and collapse check the Windows animation setting; the animations-enabled path was smoke-tested, while the disabled path still needs interactive validation.
 - The compact Island uses a 62-DIP window for its 36-DIP header buttons; visible button height was verified at 96 DPI.

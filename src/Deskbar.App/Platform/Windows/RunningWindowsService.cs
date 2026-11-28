@@ -91,15 +91,26 @@ public sealed class RunningWindowsService
         return windows.OrderBy(window => window.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
 
-    public void Activate(RunningWindow window)
+    public void Activate(RunningWindow window) =>
+        Activate(window, IsIconic, hwnd => ShowWindow(hwnd, SwRestore), SetForegroundWindow);
+
+    internal static void Activate(
+        RunningWindow window,
+        Func<nint, bool> isMinimized,
+        Action<nint> restore,
+        Func<nint, bool> setForeground)
     {
         if (window.Handle == nint.Zero)
         {
             throw new ArgumentException("Window handle is invalid.", nameof(window));
         }
 
-        ShowWindow(window.Handle, SwRestore);
-        if (!SetForegroundWindow(window.Handle))
+        if (isMinimized(window.Handle))
+        {
+            restore(window.Handle);
+        }
+
+        if (!setForeground(window.Handle))
         {
             throw new InvalidOperationException(
                 $"Windows denied foreground activation for '{window.Title}'.");
@@ -134,6 +145,10 @@ public sealed class RunningWindowsService
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(nint hwnd, int command);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(nint hwnd);
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
