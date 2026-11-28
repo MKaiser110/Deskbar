@@ -41,6 +41,7 @@
 - The widget picker supports ordering via drag handles and up/down controls. Mouse dragging, checkbox state and dialog cancellation were smoke-tested; touch and saving a dragged order end-to-end remain unverified.
 - The Island uses the updated monitor selection without collapsing when settings are saved. Expanded state and timer were smoke-tested on one display; switching between displays still needs validation.
 - At 96 DPI, UI Automation confirmed a 40 px Dock button, both right-click dialog actions, dialog cancellation and normal app exit.
+- A stable regression run passed Island sizing, battery/network/volume/brightness status, display/work-area changes, Dock overflow, clock notifications, taskbar settings, the Win+Shift+I route and synthetic resume handling.
 
 ## Open
 
