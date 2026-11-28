@@ -54,6 +54,9 @@ public sealed partial class DockWindow : Window
         var taskbarSettingsMenuItem = new MenuFlyoutItem { Text = "Windows-Taskleisteneinstellungen..." };
         taskbarSettingsMenuItem.Click += TaskbarSettings_Click;
         _dockContextFlyout.Items.Add(taskbarSettingsMenuItem);
+        var diagnosticsMenuItem = new MenuFlyoutItem { Text = "Diagnose..." };
+        diagnosticsMenuItem.Click += Diagnostics_Click;
+        _dockContextFlyout.Items.Add(diagnosticsMenuItem);
         _dockContextFlyout.Items.Add(new MenuFlyoutSeparator());
         var quitMenuItem = new MenuFlyoutItem { Text = "Deskbar beenden" };
         quitMenuItem.Click += Quit_Click;
@@ -518,12 +521,31 @@ public sealed partial class DockWindow : Window
             {
                 throw new InvalidOperationException("Windows hat das Öffnen der Taskleisteneinstellungen abgelehnt.");
             }
+
         }
         catch (Exception exception)
         {
             FileLog.Write("ERROR", "Could not open Windows taskbar settings.", exception);
             await ShowErrorAsync($"Die Windows-Taskleisteneinstellungen konnten nicht geöffnet werden.\n{exception.Message}");
         }
+    }
+
+    private async void Diagnostics_Click(object sender, RoutedEventArgs args)
+    {
+        var report = DiagnosticReport.Create();
+        var text = new TextBlock
+        {
+            Text = report.Format(),
+            TextWrapping = TextWrapping.Wrap,
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas")
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Deskbar-Diagnose",
+            Content = text,
+            CloseButtonText = "Schließen"
+        };
+        await ShowDialogAsync(dialog);
     }
 
     private async void Settings_Click(object sender, RoutedEventArgs args)

@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Local diagnostics dialog with app version, runtime, Windows build, process architecture and log path; no telemetry or uploads.
 - Event-driven WMI brightness status with a low-priority Island HUD and no continuous brightness polling.
 - Local Deskbar activation/app-status peeks using the existing priority queue; foreign notification-center posts are not collected.
 - Calendar Island tab that shows the local date and opens the Windows Calendar app; no fabricated appointments or account data.
