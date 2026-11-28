@@ -5,6 +5,22 @@ namespace Deskbar.UnitTests;
 
 public sealed class WindowPlacementTests
 {
+    [Fact]
+    public void CalendarAddsSpaceOnlyWhenIslandIsExpanded()
+    {
+        var compact = WindowPlacement.GetIslandSize(false, false);
+        var compactWithCalendar = WindowPlacement.GetIslandSize(false, true);
+        var expanded = WindowPlacement.GetIslandSize(true, false);
+        var calendar = WindowPlacement.GetIslandSize(true, true);
+
+        Assert.Equal(compact, compactWithCalendar);
+        Assert.Equal(expanded.Width, calendar.Width);
+        Assert.True(calendar.Height > expanded.Height);
+
+        var smallMonitor = new DisplayMonitor("small", 0, 0, 320, 240, 0, 0, 320, 240, true);
+        Assert.Equal((320, 240), WindowPlacement.ClampToWorkArea(smallMonitor, calendar.Width, calendar.Height));
+    }
+
     [Theory]
     [InlineData(96, 156, 156)]
     [InlineData(144, 156, 234)]

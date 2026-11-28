@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Local, navigable Island month view with an explicit notice that appointments and CalDAV are not yet available.
 - Set Island countdowns in minutes and seconds, including durations shorter than one minute.
 - Select a folder directly for the temporary Island Shelf using the Windows folder picker.
 - Pause and resume the Island countdown while preserving the remaining time.

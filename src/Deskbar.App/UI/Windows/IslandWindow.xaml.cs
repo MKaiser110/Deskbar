@@ -125,10 +125,11 @@ public sealed partial class IslandWindow : Window
     public void SetMonitor(string? monitorDeviceName)
     {
         _monitorDeviceName = monitorDeviceName;
-        WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
+        RefreshPlacement();
     }
 
-    public void RefreshPlacement() => WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName);
+    public void RefreshPlacement() =>
+        WindowPlacement.PlaceIsland(this, _expanded, _monitorDeviceName, CalendarControls.Visibility == Visibility.Visible);
 
     public void ShowNotification(string title, string detail)
     {
@@ -380,7 +381,7 @@ public sealed partial class IslandWindow : Window
 
             visual.StartAnimation(nameof(visual.Opacity), animation);
         }
-        WindowPlacement.PlaceIslandExpanded(this, expanded, _monitorDeviceName);
+        RefreshPlacement();
         UpdateTimerLoop();
     }
 
@@ -514,7 +515,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
-        CalendarControls.Visibility = Visibility.Collapsed;
+        HideCalendar();
         IslandStatus.Text = "Mediensteuerung";
         UpdateTimerLoop();
     }
@@ -525,7 +526,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Visible;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
-        CalendarControls.Visibility = Visibility.Collapsed;
+        HideCalendar();
         IslandStatus.Text = _countdown.State switch
         {
             CountdownState.Running => $"Timer: {CountdownTiming.FormatRemaining(_countdown.Remaining(Stopwatch.GetTimestamp()))}",
@@ -541,7 +542,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Visible;
         ShelfControls.Visibility = Visibility.Collapsed;
-        CalendarControls.Visibility = Visibility.Collapsed;
+        HideCalendar();
         IslandStatus.Text = "Systemstatus";
         RefreshBrightness();
         UpdateTimerLoop();
@@ -553,7 +554,7 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Visible;
-        CalendarControls.Visibility = Visibility.Collapsed;
+        HideCalendar();
         IslandStatus.Text = "Temporäre Dateiablage";
         UpdateTimerLoop();
     }
@@ -564,10 +565,30 @@ public sealed partial class IslandWindow : Window
         TimerControls.Visibility = Visibility.Collapsed;
         StatsControls.Visibility = Visibility.Collapsed;
         ShelfControls.Visibility = Visibility.Collapsed;
+        if (MonthCalendarHost.Content is null)
+        {
+            var calendar = new CalendarView
+            {
+                Height = 280,
+                SelectionMode = CalendarViewSelectionMode.None
+            };
+            AutomationProperties.SetName(calendar, "Monatskalender");
+            MonthCalendarHost.Content = calendar;
+        }
         CalendarControls.Visibility = Visibility.Visible;
         CalendarDateText.Text = CalendarService.FormatDate(DateTime.Now);
         IslandStatus.Text = "Lokaler Kalender";
+        RefreshPlacement();
         UpdateTimerLoop();
+    }
+
+    private void HideCalendar()
+    {
+        if (CalendarControls.Visibility == Visibility.Visible)
+        {
+            CalendarControls.Visibility = Visibility.Collapsed;
+            RefreshPlacement();
+        }
     }
 
     private async void OpenCalendar_Click(object sender, RoutedEventArgs args)

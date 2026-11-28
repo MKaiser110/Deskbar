@@ -79,21 +79,21 @@ public static class WindowPlacement
             monitorDeviceName);
     }
 
-    public static void PlaceIsland(Window window, bool expanded, string? monitorDeviceName = null)
+    public static void PlaceIsland(
+        Window window, bool expanded, string? monitorDeviceName = null, bool calendarVisible = false)
     {
+        var (width, height) = GetIslandSize(expanded, calendarVisible);
         Place(
             window,
-            DipToPixels(window, expanded ? 500 : 156),
-            DipToPixels(window, expanded ? 270 : 62),
+            DipToPixels(window, width),
+            DipToPixels(window, height),
             DipToPixels(window, 10),
             true,
             monitorDeviceName);
     }
 
-    public static void PlaceIslandExpanded(Window window, bool expanded, string? monitorDeviceName = null)
-    {
-        PlaceIsland(window, expanded, monitorDeviceName);
-    }
+    internal static (int Width, int Height) GetIslandSize(bool expanded, bool calendarVisible) =>
+        expanded ? (500, calendarVisible ? 520 : 270) : (156, 62);
 
     public static void Resize(Window window, int width, int height)
     {

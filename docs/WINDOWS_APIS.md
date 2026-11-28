@@ -21,7 +21,7 @@
 | Widgets | Local clock; `GetSystemTimes`; `GlobalMemoryStatusEx`; GSMTC; power and network-status notifications | CPU/RAM sampling is limited to enabled visible dock tiles |
 | Fullscreen | WinEvent hooks, UI-dispatcher queue and one-shot dispatcher timer for foreground location-event coalescing, `GetForegroundWindow`, DWM extended frame bounds, monitor geometry | Activation and queued updates recheck the foreground state; per-monitor routing is unit-tested. Interactive activation, resize, games and multi-monitor still require testing |
 | Running windows | `EnumWindows`, `GetWindowText`, process metadata, `ShowWindow`, `SetForegroundWindow` | Foreground activation remains subject to Windows foreground-lock policy |
-| Calendar | Microsoft Graph or local provider | No universal public EventKit-equivalent API |
+| Calendar | WinUI `CalendarView` for local month navigation; CalDAV planned for events | Month rendering/navigation unverified interactively; no account appointments or sync yet. No universal public EventKit-equivalent API |
 | Calendar launcher | `Windows.System.Launcher.LaunchUriAsync` with `ms-calendar:` | Opens the Windows Calendar app; Deskbar reads no account appointments and shows no synthetic agenda |
 | Notifications | `AppNotificationManager` | Receiving other apps' notifications requires user consent and platform support |
 | Audio HUD | `IMMDeviceEnumerator.GetDefaultAudioEndpoint`, `IMMNotificationClient.OnDefaultDeviceChanged`, `IAudioEndpointVolume` and `IAudioEndpointVolumeCallback.OnNotify` | Default multimedia output only; initial volume and callback ABI tested, real changes and packaged behavior unverified. Deskbar never changes volume or suppresses the Windows OSD |
