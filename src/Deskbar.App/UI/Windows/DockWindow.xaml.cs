@@ -24,8 +24,11 @@ public sealed partial class DockWindow : Window
     private readonly RunningWindowsService _runningWindows = new();
     private readonly StartupService _startup = new();
     private readonly MenuFlyout _dockContextFlyout = new();
+    private readonly MenuFlyoutItem _movePinnedLeftItem = new() { Text = "App nach links verschieben" };
+    private readonly MenuFlyoutItem _movePinnedRightItem = new() { Text = "App nach rechts verschieben" };
     private readonly MenuFlyoutItem _removePinnedItem = new() { Text = "App aus Dock entfernen" };
     private readonly MenuFlyoutSeparator _pinnedSeparator = new();
+    private readonly SemaphoreSlim _pinnedOperations = new(1, 1);
     private readonly DispatcherTimer _widgetTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly Dictionary<string, TextBlock> _widgetValues = new(StringComparer.Ordinal);
     private IslandWindow? _island;
@@ -43,7 +46,11 @@ public sealed partial class DockWindow : Window
             UIElement.PointerPressedEvent,
             new PointerEventHandler(DockRoot_PointerPressed),
             handledEventsToo: true);
+        _movePinnedLeftItem.Click += MovePinnedLeft_Click;
+        _movePinnedRightItem.Click += MovePinnedRight_Click;
         _removePinnedItem.Click += RemovePinnedApp_Click;
+        _dockContextFlyout.Items.Add(_movePinnedLeftItem);
+        _dockContextFlyout.Items.Add(_movePinnedRightItem);
         _dockContextFlyout.Items.Add(_removePinnedItem);
         _dockContextFlyout.Items.Add(_pinnedSeparator);
         var widgetsMenuItem = new MenuFlyoutItem { Text = "Widgets anpassen..." };
@@ -417,6 +424,7 @@ public sealed partial class DockWindow : Window
 
     private async void AddApp_Click(object sender, RoutedEventArgs args)
     {
+        await _pinnedOperations.WaitAsync();
         try
         {
             var picker = new Windows.Storage.Pickers.FileOpenPicker();
@@ -456,6 +464,10 @@ public sealed partial class DockWindow : Window
         {
             FileLog.Write("ERROR", "Could not add pinned app.", exception);
             await ShowErrorAsync($"Deskbar konnte die App nicht hinzufügen.\n{exception.Message}");
+        }
+        finally
+        {
+            _pinnedOperations.Release();
         }
     }
 
@@ -505,8 +517,13 @@ public sealed partial class DockWindow : Window
             }
 
             var visibility = _contextPinnedApp is null ? Visibility.Collapsed : Visibility.Visible;
+            _movePinnedLeftItem.Visibility = visibility;
+            _movePinnedRightItem.Visibility = visibility;
             _removePinnedItem.Visibility = visibility;
             _pinnedSeparator.Visibility = visibility;
+            var index = _contextPinnedApp is null ? -1 : _settings.PinnedApps.IndexOf(_contextPinnedApp);
+            _movePinnedLeftItem.IsEnabled = index > 0;
+            _movePinnedRightItem.IsEnabled = index >= 0 && index < _settings.PinnedApps.Count - 1;
             _dockContextFlyout.ShowAt(DockRoot, point.Position);
             args.Handled = true;
         }
@@ -515,7 +532,25 @@ public sealed partial class DockWindow : Window
     private async void RemovePinnedApp_Click(object sender, RoutedEventArgs args)
     {
         var app = _contextPinnedApp;
-        if (app is null || !_settings.PinnedApps.Contains(app))
+        if (app is null)
+        {
+            return;
+        }
+
+        await _pinnedOperations.WaitAsync();
+        try
+        {
+            await RemovePinnedAppAsync(app);
+        }
+        finally
+        {
+            _pinnedOperations.Release();
+        }
+    }
+
+    private async Task RemovePinnedAppAsync(PinnedApp app)
+    {
+        if (!_settings.PinnedApps.Contains(app))
         {
             return;
         }
@@ -548,6 +583,77 @@ public sealed partial class DockWindow : Window
 
         LoadPinnedApps();
         WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+    }
+
+    private async void MovePinnedLeft_Click(object sender, RoutedEventArgs args) => await MovePinnedAppAsync(-1);
+
+    private async void MovePinnedRight_Click(object sender, RoutedEventArgs args) => await MovePinnedAppAsync(1);
+
+    private async Task MovePinnedAppAsync(int direction)
+    {
+        var app = _contextPinnedApp;
+        if (app is null)
+        {
+            return;
+        }
+
+        await _pinnedOperations.WaitAsync();
+        var saved = false;
+        try
+        {
+            var previousApps = _settings.PinnedApps;
+            var reordered = ReorderPinnedApps(previousApps, app, direction);
+            if (reordered is null)
+            {
+                return;
+            }
+
+            _settings.PinnedApps = reordered;
+            try
+            {
+                await _settingsStore.SaveAsync(_settings);
+                saved = true;
+            }
+            catch
+            {
+                _settings.PinnedApps = previousApps;
+                throw;
+            }
+
+            LoadPinnedApps();
+            WindowPlacement.PlaceDock(this, _settings.Dock.Edge, _settings.Dock.MonitorDeviceName);
+        }
+        catch (Exception exception)
+        {
+            var message = saved
+                ? "Die Reihenfolge wurde gespeichert, aber das Dock konnte nicht aktualisiert werden."
+                : "Deskbar konnte die Reihenfolge nicht speichern.";
+            FileLog.Write("ERROR", saved ? "Could not update the Dock after reordering pinned apps." : "Could not save pinned app order.", exception);
+            await ShowErrorAsync($"{message}\n{exception.Message}");
+        }
+        finally
+        {
+            _pinnedOperations.Release();
+        }
+    }
+
+    internal static List<PinnedApp>? ReorderPinnedApps(List<PinnedApp> apps, PinnedApp app, int direction)
+    {
+        if (direction is not (-1 or 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(direction));
+        }
+
+        var index = apps.IndexOf(app);
+        var target = index + direction;
+        if (index < 0 || target < 0 || target >= apps.Count)
+        {
+            return null;
+        }
+
+        var result = new List<PinnedApp>(apps);
+        (result[index], result[target]) = (result[target], result[index]);
+        return result;
     }
 
     private async void TaskbarSettings_Click(object sender, RoutedEventArgs args)

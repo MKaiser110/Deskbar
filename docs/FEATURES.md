@@ -13,7 +13,7 @@
 | About | Offline dialog with central app SemVer, MIT license and Lumabar/Atoll license acknowledgments; no update check or external link launch | In progress | 0.1.0 |
 | Accessible icon controls | Dock add/quit and Island playback/expand controls expose descriptive UI Automation names; playback name follows play/pause state. Names and state changes were smoke-tested; full screen-reader workflow remains unverified | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |
-| Pinned apps | Add executable/shortcut, launch it and remove it via context menu | In progress | 0.1.0 |
+| Pinned apps | Add executable/shortcut, launch, reorder or remove it via context menu; order persists | In progress; reorder logic and persistence tested, interactive menu validation pending | 0.1.0 |
 | Running windows | Enumerate visible top-level windows and request activation; restore only minimized windows, preserving other layouts | In progress; activation decisions unit-tested, interactive validation pending | 0.1.0 |
 | Settings persistence | Versioned local JSON with validation, per-process serialization and temporary-file replacement; abrupt termination may leave an orphaned temporary file | In progress; cross-process writes are not serialized | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |

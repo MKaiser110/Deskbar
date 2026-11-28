@@ -53,6 +53,33 @@ public sealed class SettingsStoreTests
     }
 
     [Fact]
+    public async Task ReorderedPinnedAppsKeepTheirOrderAfterReload()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.PinnedApps =
+            [
+                new PinnedApp { Name = "Editor", Path = @"C:\Apps\editor.exe" },
+                new PinnedApp { Name = "Browser", Path = @"C:\Apps\browser.exe" }
+            ];
+            settings.PinnedApps = Assert.IsType<List<PinnedApp>>(
+                DockWindow.ReorderPinnedApps(settings.PinnedApps, settings.PinnedApps[1], -1));
+
+            await store.SaveAsync(settings);
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal(["Browser", "Editor"], loaded.PinnedApps.Select(app => app.Name));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task SettingsRoundTripPreservesWidgetOrder()
     {
         var directory = CreateTemporaryDirectory();

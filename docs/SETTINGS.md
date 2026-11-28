@@ -15,10 +15,12 @@ Current keys:
 | `dock.theme` | `midnight` | `system`, `black`, `white`, `liquid-glass`, `ios-glass` or `midnight`; rendered over the Windows Mica system backdrop |
 | `dock.trayEnabled` | `true` | Create the native notification-area icon at startup |
 | `dock.hotkeyEnabled` | `true` | Register `Win+Shift+I` at startup |
-| `pinnedApps` | `[]` | User-selected app names and paths |
+| `pinnedApps` | `[]` | User-selected app names and paths in Dock display order |
 | `enabledWidgets` | `clock`, `cpu`, `memory`, `media` | IDs of selected dock widgets in display order; unknown IDs are retained when editing |
 
 Dock edge, monitor, size, theme, tray icon and Win+Shift+I activation are editable through the Settings dialog. Monitor selection applies to both the Dock and Island without changing the Island's expanded state. Tray and hotkey choices take effect after restarting Deskbar. Widgets are toggled and reordered with the Dock's **Widgets** picker. Drag a grip to the target row, or select a row and use the up/down buttons; changes take effect only after saving.
+
+Right-click a pinned app to move it left or right, or remove it from the Dock. The updated order is saved in `pinnedApps`; this does not move or delete the underlying files. Add, remove and reorder operations are serialized within the Dock.
 
 The optional `battery` widget is available in the picker but is not enabled by default. It reports no battery or unknown readings explicitly. Island battery peeks are independent of this widget: after an initial baseline, charging changes, low/critical status and downward crossings of 20%, 10% or 5% show a brief notice. The latest battery notice waits behind a timer notice and is deferred during fullscreen. Actual battery and charger changes remain unverified.
 
