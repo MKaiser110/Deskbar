@@ -23,7 +23,6 @@ public partial class App : Application
     private TrayIconService? _trayIcon;
     private BrightnessStatusService? _brightnessStatus;
     private SystemEventListener? _dockSystemListener;
-    private SystemEventListener? _islandSystemListener;
     private bool _displayRefreshPending;
     private bool _powerRefreshPending;
     private bool _resumeRefreshPending;
@@ -83,9 +82,7 @@ public partial class App : Application
         }
 
         _dockSystemListener = new SystemEventListener(_dockWindow, registerHotkey: settings.Dock.HotkeyEnabled);
-        _islandSystemListener = new SystemEventListener(_islandWindow);
         _dockSystemListener.Changed += OnDisplayChanged;
-        _islandSystemListener.Changed += OnDisplayChanged;
         _dockSystemListener.PowerStatusChanged += OnPowerStatusChanged;
         _dockSystemListener.ClockChanged += OnClockChanged;
         _dockSystemListener.Resumed += OnResumed;
@@ -129,9 +126,7 @@ public partial class App : Application
         _brightnessStatus?.Dispose();
         _brightnessStatus = null;
         _dockSystemListener?.Dispose();
-        _islandSystemListener?.Dispose();
         _dockSystemListener = null;
-        _islandSystemListener = null;
         if (_fullscreenMonitor is not null)
         {
             _fullscreenMonitor.FullscreenChanged -= OnFullscreenChanged;
