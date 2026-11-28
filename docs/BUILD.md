@@ -25,7 +25,7 @@ dotnet build .\Deskbar.sln -c Release -p:Platform=x64
 .\tests\Deskbar.IntegrationTests\DisplayChangeSmoke.ps1
 ```
 
-The test starts and closes its own Deskbar process, reads the current user settings, moves its windows and sends synthetic display/work-area notifications. It does not change Windows display settings. Real hot-plug, multi-monitor and DPI-change testing is still required.
+The test starts and closes its own Deskbar process, reads the current user settings, moves its windows and sends synthetic display/work-area notifications to the Dock. It does not change Windows display settings. Separate native tests exercise synthetic DPI routing on hidden test windows; real hot-plug, multi-monitor and DPI-change testing is still required.
 
 The fullscreen smoke test temporarily opens its own maximized and borderless fullscreen windows on the Dock's monitor:
 

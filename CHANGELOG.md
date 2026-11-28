@@ -63,6 +63,7 @@ All notable changes to Deskbar are documented here.
 - Countdown completion uses the Windows information sound; a collapsed or fullscreen-suppressed Island schedules the completion instead of refreshing every second.
 
 ### Fixed
+- Listen for the Island window's own DPI changes without duplicating Dock-wide system notifications.
 - Apply readable light/dark Island colors and update existing Dock favorites and widgets when the resolved theme changes.
 - Recheck foreground fullscreen state during activation and avoid showing or raising overlays on the covered monitor; queued fullscreen updates also use the current foreground state.
 - Dispatch the selected tray-menu command, use the complete Windows tray-icon structure, and attempt to restore the icon after a taskbar restart without ending the UI message loop.

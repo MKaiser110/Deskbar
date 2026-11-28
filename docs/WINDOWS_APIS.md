@@ -4,7 +4,7 @@
 |---|---|---|
 | Overlay window | WinUI `AppWindow`, `SetWindowPos` with `SWP_FRAMECHANGED`, window style interop, WinUI `MicaBackdrop` | Recalculates the client area after removing the frame; topmost behavior must be tested with exclusive/fullscreen apps |
 | Island animation | `UISettings.AnimationsEnabled`, WinUI `ElementCompositionPreview`, Windows Composition scalar animation | Expansion fades over 180 ms when Windows animations are enabled; disabled behavior needs interactive validation; full window resize is immediate |
-| DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `SetWindowSubclass` | User can select a display; real hot-plug and DPI changes still need validation |
+| DPI/monitor | Per-Monitor-V2 manifest, `EnumDisplayMonitors`, `GetMonitorInfoW`, `WM_DISPLAYCHANGE`, `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `SetWindowSubclass` | Dock handles global notifications; Island has its own DPI-only listener. Native synthetic message routing is tested; real hot-plug and DPI changes still need validation |
 | Window sizing | `GetDpiForWindow`, `AppWindow.Resize` | Dock and Island dimensions are specified in DIPs and converted to physical pixels |
 | Clock | Local `DateTime`, `TimeZoneInfo.ClearCachedData`, `WM_TIMECHANGE` and `WM_SETTINGCHANGE` | Clock-only refreshes at the next minute and on notifications; actual time-zone changes remain untested |
 | Taskbar settings | `Windows.System.Launcher.LaunchUriAsync` with `ms-settings:taskbar` | Opens Windows Settings; Deskbar does not change auto-hide or restart Explorer |

@@ -6,6 +6,12 @@ using WinRT.Interop;
 
 namespace Deskbar.Platform.Windows;
 
+internal enum SystemEventScope
+{
+    All,
+    DpiOnly
+}
+
 public sealed class SystemEventListener : IDisposable
 {
     private const uint WmDisplayChange = 0x007E;
@@ -24,6 +30,7 @@ public sealed class SystemEventListener : IDisposable
     private const uint ModShift = 0x0004;
     private const uint VkI = 0x0049;
     private readonly SubclassProc _callback;
+    private readonly SystemEventScope _scope;
     private nint _window;
     private nint _hotkeyWindow;
     private bool _hotkeyRegistered;
@@ -35,8 +42,17 @@ public sealed class SystemEventListener : IDisposable
     public event Action? HotkeyPressed;
 
     public SystemEventListener(Window window, bool registerHotkey = false)
+        : this(WindowNative.GetWindowHandle(window), SystemEventScope.All, registerHotkey)
     {
-        _window = WindowNative.GetWindowHandle(window);
+    }
+
+    public static SystemEventListener ForWindowDpi(Window window) =>
+        new(WindowNative.GetWindowHandle(window), SystemEventScope.DpiOnly);
+
+    internal SystemEventListener(nint window, SystemEventScope scope, bool registerHotkey = false)
+    {
+        _window = window;
+        _scope = scope;
         _callback = OnWindowMessage;
         if (!SetWindowSubclass(_window, _callback, 1, 0))
         {
@@ -69,6 +85,10 @@ public sealed class SystemEventListener : IDisposable
         if (message == WmNcDestroy)
         {
             _window = nint.Zero;
+        }
+        else if (_scope == SystemEventScope.DpiOnly && message != WmDpiChanged)
+        {
+            return result;
         }
         else if (message is WmDisplayChange or WmDpiChanged ||
                  (message == WmSettingChange && wParam == SpiSetWorkArea))

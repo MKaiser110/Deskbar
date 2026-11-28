@@ -23,6 +23,7 @@ public partial class App : Application
     private TrayIconService? _trayIcon;
     private BrightnessStatusService? _brightnessStatus;
     private SystemEventListener? _dockSystemListener;
+    private SystemEventListener? _islandDpiListener;
     private bool _displayRefreshPending;
     private bool _powerRefreshPending;
     private bool _resumeRefreshPending;
@@ -87,6 +88,8 @@ public partial class App : Application
         _dockSystemListener.ClockChanged += OnClockChanged;
         _dockSystemListener.Resumed += OnResumed;
         _dockSystemListener.HotkeyPressed += ActivateWindows;
+        _islandDpiListener = SystemEventListener.ForWindowDpi(_islandWindow);
+        _islandDpiListener.Changed += OnDisplayChanged;
         RefreshPowerStatus();
         StartNetworkStatus();
         StartAudioVolume();
@@ -159,6 +162,8 @@ public partial class App : Application
         _brightnessStatus = null;
         _dockSystemListener?.Dispose();
         _dockSystemListener = null;
+        _islandDpiListener?.Dispose();
+        _islandDpiListener = null;
         if (_fullscreenMonitor is not null)
         {
             _fullscreenMonitor.FullscreenChanged -= OnFullscreenChanged;

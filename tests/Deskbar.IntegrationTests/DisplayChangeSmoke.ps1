@@ -68,7 +68,7 @@ try {
     Move-TestWindow $dock
     Move-TestWindow $island
     $result = [UIntPtr]::Zero
-    if ([DeskbarWindowTest]::SendMessageTimeout($island, 0x1a, [UIntPtr]::new([uint32]47), [IntPtr]::Zero, 2, 5000, [ref]$result) -eq [IntPtr]::Zero) {
+    if ([DeskbarWindowTest]::SendMessageTimeout($dock, 0x1a, [UIntPtr]::new([uint32]47), [IntPtr]::Zero, 2, 5000, [ref]$result) -eq [IntPtr]::Zero) {
         throw 'SendMessageTimeout failed.'
     }
     Start-Sleep -Seconds 2
