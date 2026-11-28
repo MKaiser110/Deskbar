@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- On-demand CalDAV account connection test with cancellable, bounded month query and explicit error states; appointments are not displayed or cached.
 - Add and remove local CalDAV accounts from the Dock context menu; credentials are stored separately in Windows Credential Manager. Event sync is not yet available.
 - Backward-compatible CalDAV account metadata in settings, with validated HTTPS collection URLs and no password fields; account setup is not yet exposed.
 - Internal authenticated CalDAV-client factory that retrieves origin-scoped account credentials and fails explicitly when they are missing.

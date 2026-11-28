@@ -119,7 +119,7 @@ public sealed class CalDavCredentialStoreTests
         var factoryCalled = false;
         var other = new Uri("https://other.example.test/");
 
-        Assert.Throws<InvalidOperationException>(() => CalDavCalendarClient.CreateForAccount(id, other, store, _ =>
+        Assert.Throws<CalDavCredentialMissingException>(() => CalDavCalendarClient.CreateForAccount(id, other, store, _ =>
         {
             factoryCalled = true;
             return new RecordingHandler();

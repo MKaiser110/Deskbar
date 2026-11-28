@@ -10,6 +10,9 @@ namespace Deskbar.Services;
 
 internal sealed record CalDavResource(string Href, string CalendarData);
 
+internal sealed class CalDavCredentialMissingException()
+    : InvalidOperationException("No CalDAV credential is available for this account and server.");
+
 internal sealed class CalDavCalendarClient : IDisposable
 {
     private const int MaxResponseBytes = 8 * 1024 * 1024;
@@ -44,7 +47,7 @@ internal sealed class CalDavCalendarClient : IDisposable
         ArgumentNullException.ThrowIfNull(handlerFactory);
         var validatedCollection = CalDavCollectionUri.Validate(collection);
         var credentials = credentialStore.Read(accountId, validatedCollection)
-            ?? throw new InvalidOperationException("No CalDAV credential is available for this account and server.");
+            ?? throw new CalDavCredentialMissingException();
         return new CalDavCalendarClient(validatedCollection, handlerFactory(credentials));
     }
 

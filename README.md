@@ -15,7 +15,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Internal-display brightness status in Island Stats via WMI (brightness is read but never changed)
 - 🚧 Temporary Island Shelf for files and folders, with drag-and-drop and file selection
 - 🚧 Local, navigable month view with date selection in the Island and a Windows Calendar app launcher (interactive validation pending; no appointments yet)
-- 🚧 CalDAV account setup: add/remove local accounts through the Dock; interactive and real Credential Manager write tests are pending, and event sync is not yet available
+- 🚧 CalDAV account setup: add/remove local accounts and explicitly test a connection through the Dock; interactive/provider validation and event sync remain pending
 - ⏳ Full monthly calendar with visible appointments and CalDAV synchronization
 - 🚧 Fullscreen suppression (maximized and borderless test windows validated; games and multi-monitor behavior pending)
 - 🚧 Widget picker for six widget types; expanded catalog remains planned
@@ -29,7 +29,7 @@ Deskbar is a native Windows 11 x64 desktop dock and compact media/system island.
 - 🚧 Descriptive accessibility names for the Dock's icon buttons and compact Island controls (screen-reader workflow not yet validated)
 - 🚧 Offline Diagnostics and About dialogs
 
-This is an early development build. The app builds and 299 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
+This is an early development build. The app builds and 304 automated tests pass, including Windows hotkey and window-message tests; process startup smoke tests succeeded previously. The Dock uses taskbar-like densities of 52/60/68 DIP. The latest ten-minute idle sample measured 1.10% CPU and 164.2 MiB private memory, exceeding both budgets. Visual behavior on varied monitors and packaged installation are not yet release-verified.
 
 ## Requirements
 
@@ -82,13 +82,13 @@ Use **+** to add an `.exe`, `.lnk` or `.url` favorite. Click a favorite to launc
 
 Deskbar does not change Windows taskbar settings. To use an edge dock alongside a hidden taskbar, open **Windows-Taskleisteneinstellungen...** from the Dock context menu and enable taskbar auto-hide in Windows Settings.
 
-Use **CalDAV-Konten...** in the Dock context menu to add or remove a local account with a known HTTPS collection URL. The password is stored in Windows Credential Manager, not settings JSON; the name and URL are stored as plaintext metadata. Setup does not test the connection, fetch appointments or modify the remote calendar. To change credentials, remove and re-add the account. This UI and actual credential writes have not yet been validated interactively.
+Use **CalDAV-Konten...** in the Dock context menu to add or remove a local account with a known HTTPS collection URL. The password is stored in Windows Credential Manager, not settings JSON; the name and URL are stored as plaintext metadata. Selecting an account and choosing **Verbindung testen** sends credentials and a read-only query for the current month; returned calendar data is processed in memory but not displayed or cached. Adding an account alone does not connect. Neither operation modifies the remote calendar. To change credentials, remove and re-add the account. This UI, actual credential writes and real providers have not yet been validated.
 
 Island Stats displays the volume and mute state of the default multimedia output device. Changes briefly appear as peeks; timer and battery notices take priority, and volume peeks are discarded while fullscreen is active. Deskbar does not change the volume or suppress the Windows volume OSD.
 
 ## Data and privacy
 
-Dock preferences and CalDAV account metadata are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned app paths are kept locally. CalDAV passwords use Windows Credential Manager. No telemetry or online synchronization is implemented.
+Dock preferences and CalDAV account metadata are stored in `%LOCALAPPDATA%\Deskbar\settings.json`. Pinned app paths are kept locally. CalDAV passwords use Windows Credential Manager. The connection test sends an on-demand request to the selected server; no telemetry or automatic synchronization is implemented.
 
 ## Known limitations
 
@@ -96,7 +96,7 @@ Dock preferences and CalDAV account metadata are stored in `%LOCALAPPDATA%\Deskb
 - Fullscreen classification was tested with maximized and borderless test windows, but not yet with games, video players or multiple monitors.
 - Island behavior with Windows animations disabled has not yet been tested interactively.
 - Battery peeks have not yet been validated using real charge or power-source changes.
-- The local month view has not been validated interactively and does not show appointments; its Windows Calendar launcher has not been verified. CalDAV account setup is not connected to event retrieval or parsing; real providers, account UI and credential writes are untested.
+- The local month view has not been validated interactively and does not show appointments; its Windows Calendar launcher has not been verified. The CalDAV connection test does not interpret or display events; real providers, account UI and credential writes are untested.
 - The widget picker currently exposes only clock, CPU, RAM, media, battery and network; external notification and calendar integrations are not implemented. Drag ordering has been tested with a mouse, not touch.
 - Tray menu actions, real global-hotkey activation and activation during fullscreen suppression still need interactive validation. System-theme switching and rendered contrast also need visual validation.
 - Network status is Windows' connectivity assessment, not an actual connectivity test; live network transitions and packaged behavior remain unverified.

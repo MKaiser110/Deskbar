@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
 using Windows.Graphics;
@@ -21,6 +22,7 @@ public sealed partial class DockWindow : Window
     private readonly AppSettings _settings;
     private readonly SettingsEditor _settingsEditor;
     private readonly CalDavAccountManager _calDavAccounts;
+    private readonly CalDavConnectionTest _calDavConnectionTest;
     private readonly MediaSessionService _media;
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
@@ -83,7 +85,10 @@ public sealed partial class DockWindow : Window
         _dockContextFlyout.Items.Add(quitMenuItem);
         _settings = settings;
         _settingsEditor = new SettingsEditor(settings, settingsStore.SaveAsync);
-        _calDavAccounts = new CalDavAccountManager(settings, _settingsEditor, new CalDavCredentialStore());
+        var credentialStore = new CalDavCredentialStore();
+        _calDavAccounts = new CalDavAccountManager(settings, _settingsEditor, credentialStore);
+        _calDavConnectionTest = new CalDavConnectionTest(
+            (id, collection) => CalDavCalendarClient.CreateForAccount(id, collection, credentialStore));
         _media = media;
         _media.SnapshotChanged += Media_SnapshotChanged;
         _widgetTimer.Tick += WidgetTimer_Tick;
@@ -1033,6 +1038,15 @@ public sealed partial class DockWindow : Window
                 panel.Children.Add(new TextBlock { Text = "Keine CalDAV-Konten eingerichtet." });
             }
             panel.Children.Add(list);
+            var testButton = new Button { Content = "Verbindung testen", IsEnabled = false };
+            var testStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            panel.Children.Add(testButton);
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Der Test sendet Zugangsdaten und eine Kalenderabfrage für den aktuellen Monat an den gewählten Server.",
+                TextWrapping = TextWrapping.Wrap
+            });
+            panel.Children.Add(testStatus);
             var dialog = new ContentDialog
             {
                 Title = "CalDAV-Konten",
@@ -1042,8 +1056,92 @@ public sealed partial class DockWindow : Window
                 CloseButtonText = "Schließen",
                 IsSecondaryButtonEnabled = false
             };
-            list.SelectionChanged += (_, _) => dialog.IsSecondaryButtonEnabled = list.SelectedItem is not null;
-            var result = await ShowDialogAsync(dialog);
+            using var testCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken);
+            Task testTask = Task.CompletedTask;
+            var testRunning = false;
+            list.SelectionChanged += (_, _) =>
+            {
+                var selected = list.SelectedItem is not null;
+                dialog.IsSecondaryButtonEnabled = selected && !testRunning;
+                testButton.IsEnabled = selected && !testRunning;
+                testStatus.Text = string.Empty;
+            };
+            testButton.Click += (_, _) =>
+            {
+                if (!testRunning && list.SelectedItem is ListViewItem { Tag: Guid selectedId })
+                {
+                    var account = _settings.CalDavAccounts.SingleOrDefault(item => item.Id == selectedId);
+                    if (account is null)
+                    {
+                        testStatus.Text = "Das Kalenderkonto existiert nicht mehr.";
+                        return;
+                    }
+                    testTask = TestSelectedAccountAsync(account);
+                }
+            };
+
+            async Task TestSelectedAccountAsync(CalDavAccount account)
+            {
+                testRunning = true;
+                list.IsEnabled = false;
+                testButton.IsEnabled = false;
+                dialog.IsPrimaryButtonEnabled = false;
+                dialog.IsSecondaryButtonEnabled = false;
+                testStatus.Text = "Verbindung und Kalenderabfrage werden geprüft...";
+                try
+                {
+                    await _calDavConnectionTest.CheckAsync(account, DateOnly.FromDateTime(DateTime.Now),
+                        TimeZoneInfo.Local, testCancellation.Token);
+                    if (!testCancellation.IsCancellationRequested)
+                    {
+                        testStatus.Text = "Die Kalenderabfrage war erfolgreich. Termine werden noch nicht angezeigt.";
+                    }
+                }
+                catch (OperationCanceledException) when (testCancellation.IsCancellationRequested)
+                {
+                }
+                catch (Exception exception)
+                {
+                    FileLog.Write("ERROR", $"CalDAV connection test failed: {exception.GetType().Name}.");
+                    if (!testCancellation.IsCancellationRequested)
+                    {
+                        testStatus.Text = exception switch
+                        {
+                            HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "Der Server hat die Anmeldung abgelehnt.",
+                            HttpRequestException { StatusCode: HttpStatusCode.Forbidden } => "Der Server verweigert den Zugriff auf diesen Kalender.",
+                            HttpRequestException { StatusCode: { } status } => $"Der Server hat die Kalenderabfrage mit HTTP {(int)status} abgelehnt.",
+                            HttpRequestException => "Die Verbindung zum Server konnte nicht hergestellt werden.",
+                            OperationCanceledException => "Die Kalenderabfrage hat das Zeitlimit überschritten.",
+                            InvalidDataException => "Die Serverantwort ist ungültig oder wird noch nicht unterstützt.",
+                            Win32Exception => "Die Windows-Zugangsdaten konnten nicht gelesen werden.",
+                            CalDavCredentialMissingException => "Die Zugangsdaten fehlen. Bitte das Konto entfernen und erneut hinzufügen.",
+                            _ => $"Die Kalenderabfrage ist fehlgeschlagen ({exception.GetType().Name})."
+                        };
+                    }
+                }
+                finally
+                {
+                    testRunning = false;
+                    if (!testCancellation.IsCancellationRequested)
+                    {
+                        list.IsEnabled = true;
+                        testButton.IsEnabled = list.SelectedItem is not null;
+                        dialog.IsPrimaryButtonEnabled = true;
+                        dialog.IsSecondaryButtonEnabled = list.SelectedItem is not null;
+                    }
+                }
+            }
+
+            ContentDialogResult result;
+            try
+            {
+                result = await ShowDialogAsync(dialog);
+            }
+            finally
+            {
+                testCancellation.Cancel();
+                await testTask;
+            }
             if (_lifetimeToken.IsCancellationRequested || result == ContentDialogResult.None)
             {
                 return;
