@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 158 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 162 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -26,6 +26,7 @@
 - Resume handling now refreshes countdown timing plus battery, network, audio, brightness and GSMTC status; synthetic resume smoke passed, physical sleep/resume remains unverified.
 - An idle measurement script is available; its short-run, early-exit and full ten-minute paths were tested. A single full run exceeded both CPU and private-memory budgets.
 - Configurable clock, CPU, RAM, media and optional battery/network Dock tiles with a picker.
+- Dock and Island CPU/RAM readings fail independently and log each error. Simulated failures, pending CPU samples and disabled readings are unit-tested; actual error-state rendering has not been verified interactively.
 - Island Stats and the optional network widget use Windows connectivity status and change notifications. Current status and picker availability were smoke-tested; real network changes and packaged behavior remain unverified.
 - Island Stats reads the default multimedia output volume/mute state and uses Core Audio notifications for peeks; timer and battery notices take priority. Initial status and native callback ABI were tested without changing system volume; real volume and device changes remain unverified.
 - Island Stats reads internal-display brightness from WMI on demand. External/internal unavailable states are explicit; this Desktop returned no internal monitor and showed the unavailable state correctly.

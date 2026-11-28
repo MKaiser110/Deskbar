@@ -5,10 +5,51 @@ namespace Deskbar.Services;
 
 public sealed class SystemMetricsService
 {
+    private static readonly Func<double> MemoryReader = GetMemoryUsagePercent;
+    private readonly Func<double?> _cpuReader;
     private ulong _previousIdle;
     private ulong _previousKernel;
     private ulong _previousUser;
     private bool _hasSample;
+
+    public SystemMetricsService()
+    {
+        _cpuReader = GetCpuUsagePercent;
+    }
+
+    internal SystemMetricsSnapshot ReadSnapshot(bool includeCpu, bool includeMemory) =>
+        ReadSnapshot(includeCpu, includeMemory, _cpuReader, MemoryReader);
+
+    internal static SystemMetricsSnapshot ReadSnapshot(
+        bool includeCpu,
+        bool includeMemory,
+        Func<double?> readCpu,
+        Func<double> readMemory) =>
+        new(includeCpu ? ReadCpuMetric(readCpu) : default, includeMemory ? ReadMemoryMetric(readMemory) : default);
+
+    private static CpuMetricReading ReadCpuMetric(Func<double?> read)
+    {
+        try
+        {
+            return new CpuMetricReading(read(), null);
+        }
+        catch (Exception exception)
+        {
+            return new CpuMetricReading(null, exception);
+        }
+    }
+
+    private static MemoryMetricReading ReadMemoryMetric(Func<double> read)
+    {
+        try
+        {
+            return new MemoryMetricReading(read(), null);
+        }
+        catch (Exception exception)
+        {
+            return new MemoryMetricReading(null, exception);
+        }
+    }
 
     public double? GetCpuUsagePercent()
     {
@@ -84,3 +125,9 @@ public sealed class SystemMetricsService
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
 }
+
+internal readonly record struct CpuMetricReading(double? Percent, Exception? Error);
+
+internal readonly record struct MemoryMetricReading(double? Percent, Exception? Error);
+
+internal readonly record struct SystemMetricsSnapshot(CpuMetricReading Cpu, MemoryMetricReading Memory);

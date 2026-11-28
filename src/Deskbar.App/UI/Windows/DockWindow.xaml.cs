@@ -353,30 +353,38 @@ public sealed partial class DockWindow : Window
             clock.Text = DateTime.Now.ToString("HH:mm  ddd, d MMM");
         }
 
-        try
+        var includeCpu = _widgetValues.TryGetValue("cpu", out var cpu);
+        var includeMemory = _widgetValues.TryGetValue("memory", out var memory);
+        if (!includeCpu && !includeMemory)
         {
-            if (_widgetValues.TryGetValue("cpu", out var cpu))
-            {
-                var usage = _metrics.GetCpuUsagePercent();
-                cpu.Text = usage is { } percent ? $"{percent:F0}%" : "wird ermittelt";
-            }
-
-            if (_widgetValues.TryGetValue("memory", out var memory))
-            {
-                memory.Text = $"{SystemMetricsService.GetMemoryUsagePercent():F0}% belegt";
-            }
+            return;
         }
-        catch (Exception exception)
+
+        var snapshot = _metrics.ReadSnapshot(includeCpu, includeMemory);
+        if (cpu is not null)
         {
-            FileLog.Write("ERROR", "Dock widget refresh failed.", exception);
-            if (_widgetValues.TryGetValue("cpu", out var cpu))
+            if (snapshot.Cpu.Error is { } error)
             {
+                FileLog.Write("ERROR", "Dock CPU widget refresh failed.", error);
                 cpu.Text = "nicht verfügbar";
             }
-
-            if (_widgetValues.TryGetValue("memory", out var memory))
+            else
             {
+                cpu.Text = snapshot.Cpu.Percent is { } percent ? $"{percent:F0}%" : "wird ermittelt";
+            }
+        }
+
+        if (memory is not null)
+        {
+            if (snapshot.Memory.Error is { } error)
+            {
+                FileLog.Write("ERROR", "Dock memory widget refresh failed.", error);
                 memory.Text = "nicht verfügbar";
+            }
+            else
+            {
+                var percent = snapshot.Memory.Percent ?? throw new InvalidOperationException("Memory reading has no value or error.");
+                memory.Text = $"{percent:F0}% belegt";
             }
         }
     }

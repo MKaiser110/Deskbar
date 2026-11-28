@@ -454,18 +454,26 @@ public sealed partial class IslandWindow : Window
 
         if (_expanded && StatsControls.Visibility == Visibility.Visible)
         {
-            try
+            var snapshot = _metrics.ReadSnapshot(includeCpu: true, includeMemory: true);
+            if (snapshot.Cpu.Error is { } cpuError)
             {
-                var usage = _metrics.GetCpuUsagePercent();
-                CpuText.Text = usage is { } percent ? $"CPU: {percent:F0}%" : "CPU: wird ermittelt";
-                MemoryText.Text = $"RAM: {SystemMetricsService.GetMemoryUsagePercent():F0}%";
-            }
-            catch (Exception exception)
-            {
-                Debug.WriteLine($"System metrics query failed: {exception}");
-                FileLog.Write("ERROR", "Island system metrics query failed.", exception);
+                FileLog.Write("ERROR", "Island CPU query failed.", cpuError);
                 CpuText.Text = "CPU: nicht verfügbar";
+            }
+            else
+            {
+                CpuText.Text = snapshot.Cpu.Percent is { } percent ? $"CPU: {percent:F0}%" : "CPU: wird ermittelt";
+            }
+
+            if (snapshot.Memory.Error is { } memoryError)
+            {
+                FileLog.Write("ERROR", "Island memory query failed.", memoryError);
                 MemoryText.Text = "RAM: nicht verfügbar";
+            }
+            else
+            {
+                var percent = snapshot.Memory.Percent ?? throw new InvalidOperationException("Memory reading has no value or error.");
+                MemoryText.Text = $"RAM: {percent:F0}%";
             }
         }
     }
