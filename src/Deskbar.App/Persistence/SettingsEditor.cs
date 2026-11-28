@@ -41,7 +41,8 @@ internal sealed class SettingsEditor(AppSettings settings, Func<AppSettings, Can
                 SchemaVersion = settings.SchemaVersion,
                 Dock = settings.Dock,
                 PinnedApps = settings.PinnedApps,
-                EnabledWidgets = settings.EnabledWidgets
+                EnabledWidgets = settings.EnabledWidgets,
+                CalDavAccounts = settings.CalDavAccounts
             };
             // The setter replaces a top-level value; unchanged values are shared until the save completes.
             set(candidate, value);

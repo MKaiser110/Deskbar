@@ -8,7 +8,7 @@ Current keys:
 
 | Key | Default | Description |
 |---|---|---|
-| `schemaVersion` | `1` | Settings data schema |
+| `schemaVersion` | `2` | Settings data schema; version 1 loads as version 2 and is saved on the next settings write |
 | `dock.edge` | `bottom` | `top` or `bottom` |
 | `dock.monitorDeviceName` | `null` | Windows display device name; `null` selects the primary display |
 | `dock.size` | `medium` | `small`, `medium` or `large` |
@@ -17,6 +17,7 @@ Current keys:
 | `dock.hotkeyEnabled` | `true` | Register `Win+Shift+I` at startup |
 | `pinnedApps` | `[]` | User-selected app names and paths in Dock display order |
 | `enabledWidgets` | `clock`, `cpu`, `memory`, `media` | IDs of selected dock widgets in display order; unknown IDs are retained when editing |
+| `calDavAccounts` | `[]` | Internal account metadata: unique nonempty `id` (GUID), `name` and HTTPS `collectionUrl`; maximum 20 accounts. No account-management UI exists yet |
 
 Dock edge, monitor, size, theme, tray icon and Win+Shift+I activation are editable through the Settings dialog. Monitor selection applies to both the Dock and Island without changing the Island's expanded state. Tray and hotkey choices take effect after restarting Deskbar. Widgets are toggled and reordered with the Dock's **Widgets** picker. Drag a grip to the target row, or select a row and use the up/down buttons; changes take effect only after saving.
 
@@ -28,4 +29,4 @@ The optional `network` widget is also disabled by default. It reports the Window
 
 The optional **Deskbar bei der Anmeldung starten** setting is stored by Windows rather than in JSON and is not part of the JSON save transaction. Unpackaged builds register the current `Deskbar.exe` in the current user's `Software\Microsoft\Windows\CurrentVersion\Run` key as `MKaiser110.Deskbar`. The checkbox reflects registration, not whether Windows Startup settings or policies subsequently block it. Moving the executable requires enabling startup again from the new location; enabling from a different installation explicitly replaces the existing Deskbar entry. MSIX uses the `DeskbarStartup` startup task, initially disabled; Windows can prevent or override its activation. Signed MSIX installation and startup remain untested.
 
-Secrets and access tokens must never be written to this JSON file. Use DPAPI or a platform token store when online providers are added.
+Version 1 settings without `calDavAccounts` load with an empty list; the original file is not changed until the next successful save. Older Deskbar builds reject version 2 instead of silently discarding account metadata. Account names are limited to 128 characters and collection URLs to 2048; URLs with user info, queries or fragments are rejected. The collection URL and account name are stored as plaintext metadata, so do not put secrets in their path or name. Passwords and access tokens must never be written to this JSON file. The internal Credential Manager adapter stores credentials separately; account creation, deletion and recovery across the two stores are not implemented.

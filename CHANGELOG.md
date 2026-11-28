@@ -5,6 +5,7 @@ All notable changes to Deskbar are documented here.
 ## [Unreleased]
 
 ### Added
+- Backward-compatible CalDAV account metadata in settings, with validated HTTPS collection URLs and no password fields; account setup is not yet exposed.
 - Internal authenticated CalDAV-client factory that retrieves origin-scoped account credentials and fails explicitly when they are missing.
 - Internal Windows Credential Manager adapter for per-account CalDAV credentials; account setup and UI integration are not yet implemented.
 - Preflight CalDAV iCalendar component structure and event UID/UTC DTSTAMP before returning raw resources; event interpretation remains unimplemented.
@@ -56,6 +57,7 @@ All notable changes to Deskbar are documented here.
 - Right-click Dock context menu for widget customization and Settings, opened from all Dock content.
 
 ### Changed
+- Settings schema advances to version 2; version 1 loads without modifying the file until the next successful save.
 - Scope internal CalDAV credential lookup to the account GUID and normalized HTTPS origin; changing the origin requires a separate credential.
 - Run the synthetic signing-script probe in build and release workflows, including failure handling checks.
 - Bring both overlays to the topmost position after hotkey, tray or second-process activation.

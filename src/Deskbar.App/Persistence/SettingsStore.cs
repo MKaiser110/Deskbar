@@ -65,11 +65,12 @@ public sealed class SettingsStore
                 throw new InvalidDataException("Settings file contains an empty JSON document.");
             }
 
-            if (settings.SchemaVersion != 1)
+            if (settings.SchemaVersion is not (1 or AppSettings.CurrentSchemaVersion))
             {
                 throw new InvalidDataException($"Unsupported settings schema version: {settings.SchemaVersion}.");
             }
 
+            settings.SchemaVersion = AppSettings.CurrentSchemaVersion;
             Validate(settings);
             return settings;
         }
@@ -96,7 +97,13 @@ public sealed class SettingsStore
                 HotkeyEnabled = settings.Dock.HotkeyEnabled
             },
             PinnedApps = settings.PinnedApps.Select(app => new PinnedApp { Name = app.Name, Path = app.Path }).ToList(),
-            EnabledWidgets = [.. settings.EnabledWidgets]
+            EnabledWidgets = [.. settings.EnabledWidgets],
+            CalDavAccounts = settings.CalDavAccounts.Select(account => new CalDavAccount
+            {
+                Id = account.Id,
+                Name = account.Name,
+                CollectionUrl = account.CollectionUrl
+            }).ToList()
         };
         Validate(snapshot);
         await _gate.WaitAsync(cancellationToken);
@@ -175,12 +182,12 @@ public sealed class SettingsStore
 
     private static void Validate(AppSettings settings)
     {
-        if (settings.Dock is null || settings.PinnedApps is null || settings.EnabledWidgets is null)
+        if (settings.Dock is null || settings.PinnedApps is null || settings.EnabledWidgets is null || settings.CalDavAccounts is null)
         {
             throw new InvalidDataException("Settings are missing a required object or collection.");
         }
 
-        if (settings.SchemaVersion != 1)
+        if (settings.SchemaVersion != AppSettings.CurrentSchemaVersion)
         {
             throw new InvalidDataException($"Unsupported settings schema version: {settings.SchemaVersion}.");
         }
@@ -220,6 +227,33 @@ public sealed class SettingsStore
             settings.EnabledWidgets.Distinct(StringComparer.Ordinal).Count() != settings.EnabledWidgets.Count)
         {
             throw new InvalidDataException("Enabled widgets must be unique non-empty identifiers.");
+        }
+
+        if (settings.CalDavAccounts.Count > 20 ||
+            settings.CalDavAccounts.Any(account => account is null || account.Id == Guid.Empty ||
+                string.IsNullOrWhiteSpace(account.Name) || account.Name.Length > 128 ||
+                string.IsNullOrWhiteSpace(account.CollectionUrl) || account.CollectionUrl.Length > 2048 ||
+                !IsCalDavCollection(account.CollectionUrl)) ||
+            settings.CalDavAccounts.Select(account => account.Id).Distinct().Count() != settings.CalDavAccounts.Count)
+        {
+            throw new InvalidDataException("CalDAV accounts must have unique IDs, valid names and valid HTTPS collection URLs.");
+        }
+    }
+
+    private static bool IsCalDavCollection(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var collection))
+        {
+            return false;
+        }
+        try
+        {
+            CalDavCollectionUri.Validate(collection);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 }

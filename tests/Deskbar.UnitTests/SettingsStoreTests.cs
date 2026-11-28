@@ -15,7 +15,7 @@ public sealed class SettingsStoreTests
             var store = new SettingsStore(directory);
             var settings = await store.LoadAsync();
 
-            Assert.Equal(1, settings.SchemaVersion);
+            Assert.Equal(2, settings.SchemaVersion);
             Assert.Equal("bottom", settings.Dock.Edge);
             Assert.True(settings.Dock.TrayEnabled);
             Assert.True(settings.Dock.HotkeyEnabled);
@@ -45,6 +45,187 @@ public sealed class SettingsStoreTests
             Assert.Equal("top", loaded.Dock.Edge);
             Assert.Equal(@"\\.\DISPLAY2", loaded.Dock.MonitorDeviceName);
             Assert.Equal("Editor", Assert.Single(loaded.PinnedApps).Name);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task LegacySettingsWithoutAccountsLoadWithAnEmptyAccountList()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            const string legacy = """{"SchemaVersion":1,"Dock":{"Edge":"top"},"PinnedApps":[{"Name":"Editor","Path":"C:\\editor.exe"}]}""";
+            await File.WriteAllTextAsync(Path.Combine(directory, "settings.json"), legacy);
+            var store = new SettingsStore(directory);
+            var settings = await store.LoadAsync();
+
+            Assert.Empty(settings.CalDavAccounts);
+            Assert.Equal("top", settings.Dock.Edge);
+            Assert.Equal("Editor", Assert.Single(settings.PinnedApps).Name);
+            Assert.Equal(2, settings.SchemaVersion);
+            Assert.Equal(legacy, await File.ReadAllTextAsync(Path.Combine(directory, "settings.json")));
+            await store.SaveAsync(settings);
+            Assert.Contains("\"SchemaVersion\": 2", await File.ReadAllTextAsync(Path.Combine(directory, "settings.json")));
+            var reloaded = await store.LoadAsync();
+            Assert.Equal("top", reloaded.Dock.Edge);
+            Assert.Equal("Editor", Assert.Single(reloaded.PinnedApps).Name);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AccountsRoundTripAndSurviveUnrelatedSettingsEditsWithoutSecrets()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            var id = Guid.NewGuid();
+            settings.CalDavAccounts.Add(new CalDavAccount
+            {
+                Id = id, Name = "Private", CollectionUrl = "https://calendar.example.test/private/"
+            });
+            await store.SaveAsync(settings);
+
+            var editor = new SettingsEditor(settings, store.SaveAsync);
+            await editor.UpdateAsync(static (state, value) => state.Dock = value,
+                new DockSettings { Edge = "top" }, CancellationToken.None);
+            var loaded = await store.LoadAsync();
+            var account = Assert.Single(loaded.CalDavAccounts);
+            Assert.Equal(id, account.Id);
+            Assert.Equal("Private", account.Name);
+            Assert.Equal("https://calendar.example.test/private/", account.CollectionUrl);
+            Assert.Equal("top", loaded.Dock.Edge);
+            var json = await File.ReadAllTextAsync(Path.Combine(directory, "settings.json"));
+            Assert.DoesNotContain("Password", json, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("UserName", json, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task WaitingSaveCapturesAnIndependentAccountSnapshot()
+    {
+        var directory = CreateTemporaryDirectory();
+        using var gate = new SemaphoreSlim(0, 1);
+        try
+        {
+            var store = new SettingsStore(directory, gate);
+            var settings = AppSettings.CreateDefault();
+            settings.CalDavAccounts.Add(new CalDavAccount
+            {
+                Id = Guid.NewGuid(), Name = "Original", CollectionUrl = "https://calendar.example.test/private/"
+            });
+            var save = store.SaveAsync(settings);
+            settings.CalDavAccounts[0].Name = "Changed";
+            settings.CalDavAccounts.Clear();
+            gate.Release();
+            await save;
+
+            Assert.Equal("Original", Assert.Single((await store.LoadAsync()).CalDavAccounts).Name);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("http://calendar.example.test/private/")]
+    [InlineData("https://user:password@calendar.example.test/private/")]
+    [InlineData("https://calendar.example.test/private/?token=secret")]
+    [InlineData("https://calendar.example.test/private/#fragment")]
+    [InlineData("/relative/private/")]
+    public async Task InvalidCalendarCollectionCannotBeSaved(string url)
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var settings = AppSettings.CreateDefault();
+            settings.CalDavAccounts.Add(new CalDavAccount { Id = Guid.NewGuid(), Name = "Calendar", CollectionUrl = url });
+            await Assert.ThrowsAsync<InvalidDataException>(() => new SettingsStore(directory).SaveAsync(settings));
+            Assert.False(File.Exists(Path.Combine(directory, "settings.json")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task InvalidOrDuplicateCalendarAccountIdsAreRejected()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            var account = new CalDavAccount { Name = "Calendar", CollectionUrl = "https://calendar.example.test/" };
+            settings.CalDavAccounts.Add(account);
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings));
+            account.Id = Guid.NewGuid();
+            settings.CalDavAccounts.Add(new CalDavAccount { Id = account.Id, Name = "Other", CollectionUrl = account.CollectionUrl });
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task CalendarAccountCountAndNameLimitsAreEnforced()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var store = new SettingsStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.CalDavAccounts = Enumerable.Range(0, 20).Select(index => new CalDavAccount
+            {
+                Id = Guid.NewGuid(), Name = $"Calendar {index}", CollectionUrl = "https://calendar.example.test/"
+            }).ToList();
+            await store.SaveAsync(settings);
+            settings.CalDavAccounts.Add(new CalDavAccount
+            {
+                Id = Guid.NewGuid(), Name = "Extra", CollectionUrl = "https://calendar.example.test/"
+            });
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings));
+            settings.CalDavAccounts.RemoveAt(20);
+            settings.CalDavAccounts[0].Name = new string('x', 129);
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(settings));
+            Assert.Equal(20, (await store.LoadAsync()).CalDavAccounts.Count);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("""{"SchemaVersion":1,"CalDavAccounts":null}""")]
+    [InlineData("""{"SchemaVersion":1,"CalDavAccounts":[null]}""")]
+    [InlineData("""{"SchemaVersion":1,"CalDavAccounts":[{"Id":"00000000-0000-0000-0000-000000000001","Name":"x","CollectionUrl":"http://example.test/"}]}""")]
+    public async Task InvalidPersistedCalendarAccountsAreRejectedWithoutOverwriting(string json)
+    {
+        var directory = CreateTemporaryDirectory();
+        var path = Path.Combine(directory, "settings.json");
+        try
+        {
+            await File.WriteAllTextAsync(path, json);
+            await Assert.ThrowsAsync<InvalidDataException>(() => new SettingsStore(directory).LoadAsync());
+            Assert.Equal(json, await File.ReadAllTextAsync(path));
         }
         finally
         {

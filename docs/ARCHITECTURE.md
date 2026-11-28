@@ -11,6 +11,7 @@
 - `Platform/Windows`: window placement, fullscreen monitoring, running-window enumeration and Win32 overlay integration.
 - `Platform/Windows/CalDavCredentialStore`: internal generic Credential Manager adapter, indexed by a nonempty account GUID and HTTPS origin; available to the account-client factory but not wired into settings.
 - `Persistence`: versioned JSON settings in the user's local app data.
+- CalDAV account metadata in settings contains only a GUID, display name and collection URL; the application does not yet expose account management.
 - `Activation`: named mutex and per-user named-pipe activation.
 
 ```mermaid
