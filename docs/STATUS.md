@@ -70,7 +70,7 @@
 
 ## Open
 
-- Extend the on-demand day view beyond all-day recurrence and daily/weekly UTC timed recurrence to support other timed recurrence rules, local event time zones, synchronization and offline states. Define the editing scope and validate provider compatibility.
+- Extend timed recurrence beyond the supported daily, weekly, monthly and yearly UTC subset: add other timed selectors and local event-time-zone handling, then synchronization and offline states. Define the editing scope and validate provider compatibility.
 - Validate tray menu interaction and icon restoration after an actual Explorer restart; validate fullscreen activation, live theme changes and physical per-window DPI handling interactively.
 - Validate the actual global hotkey, registration conflicts and shutdown with a real interactive Windows session; synthetic `WM_HOTKEY` does not prove registration or activation.
 - Visually validate fullscreen classification with games, video players and maximized windows.
