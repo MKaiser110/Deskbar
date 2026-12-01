@@ -1178,6 +1178,28 @@ public sealed class CalDavDayQueryTests
     }
 
     [Fact]
+    public async Task YearlyByDayOrdinalsWithoutByMonthUseYearScope()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260105\n" +
+            "RRULE:FREQ=YEARLY;BYDAY=1MO,-1FR;COUNT=3\n"));
+
+        var firstMonday = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 1, 5), TimeZoneInfo.Utc, CancellationToken.None);
+        var lastFriday = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 12, 25), TimeZoneInfo.Utc, CancellationToken.None);
+        var nextFirstMonday = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2027, 1, 4), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2027, 12, 31), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Single(firstMonday);
+        Assert.Single(lastFriday);
+        Assert.Single(nextFirstMonday);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
     public async Task YearlyByDayAndByMonthDayUseTheirIntersection()
     {
         var calendar = Calendar(Event("series",
@@ -1211,6 +1233,21 @@ public sealed class CalDavDayQueryTests
             Account(), new DateOnly(2000, 1, 3), TimeZoneInfo.Utc, CancellationToken.None);
 
         Assert.Equal(new DateTime(1999, 12, 27), Assert.Single(lastCounted).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task YearlyOrdinalByDayCountRemainsCorrectAcrossGregorianCycle()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:16000103\nRRULE:FREQ=YEARLY;BYDAY=1MO;COUNT=400\n"));
+
+        var lastCounted = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(1999, 1, 4), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2000, 1, 3), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(1999, 1, 4), Assert.Single(lastCounted).BaseInterval.Start);
         Assert.Empty(afterCount);
     }
 
@@ -1692,7 +1729,6 @@ public sealed class CalDavDayQueryTests
     [Theory]
     [InlineData("RRULE:FREQ=HOURLY\n")]
     [InlineData("RRULE:FREQ=DAILY;BYMONTHDAY=15\n")]
-    [InlineData("RRULE:FREQ=YEARLY;BYDAY=1MO\n")]
     [InlineData("RRULE:FREQ=WEEKLY;BYMONTHDAY=15\n")]
     [InlineData("RRULE:FREQ=MONTHLY;BYMONTH=2\n")]
     [InlineData("RRULE:FREQ=WEEKLY;WKST=SU\n")]

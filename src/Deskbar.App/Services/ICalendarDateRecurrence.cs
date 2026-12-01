@@ -162,10 +162,6 @@ internal readonly record struct ICalendarDateRecurrence(
         }
         else if (byDays is not null && recurrenceFrequency == ICalendarDateRecurrenceFrequency.Yearly)
         {
-            if (months is null && Array.Exists(byDays, byDay => byDay.Ordinal != 0))
-            {
-                throw new NotSupportedException("Yearly ordinal BYDAY requires BYMONTH.");
-            }
             yearlyWeekdays = byDays;
         }
         else if (byDays is not null)
@@ -275,9 +271,9 @@ internal readonly record struct ICalendarDateRecurrence(
         }
         if (Frequency == ICalendarDateRecurrenceFrequency.Yearly &&
             recurrenceYearlyWeekdays is { } yearlyWeekdays &&
-            !MatchesMonthWeekday(yearlyWeekdays, startDay))
+            !MatchesYearlyWeekday(yearlyWeekdays, startDay, recurrenceMonths is not null))
         {
-            throw new InvalidDataException("A yearly iCalendar recurrence BYDAY must include DTSTART.");
+            throw new InvalidDataException("A yearly iCalendar recurrence BYDAY must select DTSTART.");
         }
         if (Frequency == ICalendarDateRecurrenceFrequency.Monthly &&
             recurrenceMonthWeekdays is { } selectedWeekdays &&
@@ -787,11 +783,11 @@ internal readonly record struct ICalendarDateRecurrence(
             var countPrefix = recurrenceCount is not null
                 ? BuildYearlyCountPrefix(
                     startDay.Year, recurrenceInterval, selectedMonths, recurrenceMonthDays,
-                    recurrenceYearlyWeekdays, startDay.Day)
+                    recurrenceYearlyWeekdays, startDay.Day, recurrenceMonths is not null)
                 : null;
             var datesBeforeStart = CountYearlySelectedOccurrencesBefore(
                 startDay.Year, selectedMonths, recurrenceMonthDays, recurrenceYearlyWeekdays,
-                startDay.Day, startDay.Month, startDay.Day);
+                startDay.Day, recurrenceMonths is not null, startDay.Month, startDay.Day);
             var candidateLimit = limit + (exceptionDates?.Count ?? 0);
             var candidateCount = 0;
             var stop = false;
@@ -807,7 +803,8 @@ internal readonly record struct ICalendarDateRecurrence(
                     }
                     var daysInMonth = DateTime.DaysInMonth((int)year, month);
                     var matchingDays = YearlyMonthDayMask(
-                        (int)year, month, startDay.Day, recurrenceMonthDays, recurrenceYearlyWeekdays);
+                        (int)year, month, startDay.Day, recurrenceMonthDays, recurrenceYearlyWeekdays,
+                        recurrenceMonths is not null);
                     for (var monthDay = 1; monthDay <= daysInMonth; monthDay++)
                     {
                         if ((matchingDays & (1U << (monthDay - 1))) == 0)
@@ -834,6 +831,7 @@ internal readonly record struct ICalendarDateRecurrence(
                             YearlyOccurrenceCountThrough(
                                 period, month, monthDay, startDay.Year, recurrenceInterval, selectedMonths,
                                 recurrenceMonthDays, recurrenceYearlyWeekdays, startDay.Day,
+                                recurrenceMonths is not null,
                                 countPrefix!, datesBeforeStart) > count)
                         {
                             stop = true;
@@ -949,6 +947,42 @@ internal readonly record struct ICalendarDateRecurrence(
     private static bool MatchesMonthWeekday(ICalendarRecurrenceByDay[] selectors, DateOnly date) =>
         (MonthWeekdayMask(date.Year, date.Month, selectors) & (1U << (date.Day - 1))) != 0;
 
+    private static bool MatchesYearlyWeekday(
+        ICalendarRecurrenceByDay[] selectors, DateOnly date, bool byMonthSpecified)
+    {
+        if (byMonthSpecified)
+        {
+            return MatchesMonthWeekday(selectors, date);
+        }
+
+        foreach (var selector in selectors)
+        {
+            if (selector.Weekday == date.DayOfWeek &&
+                (selector.Ordinal == 0 || MatchesYearlyOrdinal(selector, date)))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool MatchesYearlyOrdinal(ICalendarRecurrenceByDay selector, DateOnly date)
+    {
+        var daysInYear = DateTime.IsLeapYear(date.Year) ? 366 : 365;
+        if (selector.Ordinal > 0)
+        {
+            var firstMatchingDay = 1 +
+                (((int)selector.Weekday - (int)new DateOnly(date.Year, 1, 1).DayOfWeek + 7) % 7);
+            return date.DayOfYear >= firstMatchingDay &&
+                (date.DayOfYear - firstMatchingDay) / 7 + 1 == selector.Ordinal;
+        }
+
+        var lastMatchingDay = daysInYear -
+            (((int)new DateOnly(date.Year, 12, 31).DayOfWeek - (int)selector.Weekday + 7) % 7);
+        return date.DayOfYear <= lastMatchingDay &&
+            -((lastMatchingDay - date.DayOfYear) / 7 + 1) == selector.Ordinal;
+    }
+
     private static uint MonthWeekdayMask(int year, int month, ICalendarRecurrenceByDay[] selectors)
     {
         var daysInMonth = DateTime.DaysInMonth(year, month);
@@ -1025,7 +1059,8 @@ internal readonly record struct ICalendarDateRecurrence(
     }
 
     private static uint YearlyMonthDayMask(
-        int year, int month, int defaultDay, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays)
+        int year, int month, int defaultDay, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
+        bool byMonthSpecified)
     {
         var daysInMonth = DateTime.DaysInMonth(year, month);
         var matchingDays = monthDays is not null
@@ -1033,14 +1068,37 @@ internal readonly record struct ICalendarDateRecurrence(
             : weekdays is not null
                 ? (1U << daysInMonth) - 1
                 : 1U << (defaultDay - 1);
-        return weekdays is null ? matchingDays : matchingDays & MonthWeekdayMask(year, month, weekdays);
+        if (weekdays is null)
+        {
+            return matchingDays;
+        }
+
+        var weekdayMask = byMonthSpecified || !Array.Exists(weekdays, selector => selector.Ordinal != 0)
+            ? MonthWeekdayMask(year, month, weekdays)
+            : YearlyWeekdayMask(year, month, weekdays);
+        return matchingDays & weekdayMask;
+    }
+
+    private static uint YearlyWeekdayMask(int year, int month, ICalendarRecurrenceByDay[] selectors)
+    {
+        var daysInMonth = DateTime.DaysInMonth(year, month);
+        uint matchingDays = 0;
+        for (var day = 1; day <= daysInMonth; day++)
+        {
+            if (MatchesYearlyWeekday(selectors, new DateOnly(year, month, day), byMonthSpecified: false))
+            {
+                matchingDays |= 1U << (day - 1);
+            }
+        }
+        return matchingDays;
     }
 
     private static int CountYearlyMonthMatches(
         int year, int month, int defaultDay, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
-        int firstDay, int lastDay)
+        bool byMonthSpecified, int firstDay, int lastDay)
     {
-        var matchingDays = YearlyMonthDayMask(year, month, defaultDay, monthDays, weekdays);
+        var matchingDays = YearlyMonthDayMask(
+            year, month, defaultDay, monthDays, weekdays, byMonthSpecified);
         var count = 0;
         for (var day = firstDay; day <= lastDay; day++)
         {
@@ -1245,7 +1303,7 @@ internal readonly record struct ICalendarDateRecurrence(
 
     private static int[] BuildYearlyCountPrefix(
         int startYear, int interval, int[] months, int[]? monthDays,
-        ICalendarRecurrenceByDay[]? weekdays, int defaultDay)
+        ICalendarRecurrenceByDay[]? weekdays, int defaultDay, bool byMonthSpecified)
     {
         const int gregorianCycleYears = 400;
         var cycleLength = gregorianCycleYears / GreatestCommonDivisor(interval % gregorianCycleYears, gregorianCycleYears);
@@ -1259,7 +1317,7 @@ internal readonly record struct ICalendarDateRecurrence(
             {
                 var daysInMonth = DateTime.DaysInMonth((int)year, month);
                 matchesInYear += CountYearlyMonthMatches(
-                    (int)year, month, defaultDay, monthDays, weekdays, 1, daysInMonth);
+                    (int)year, month, defaultDay, monthDays, weekdays, byMonthSpecified, 1, daysInMonth);
             }
             prefix[period + 1] = prefix[period] + matchesInYear;
         }
@@ -1268,7 +1326,7 @@ internal readonly record struct ICalendarDateRecurrence(
 
     private static int CountYearlySelectedOccurrencesBefore(
         int year, int[] months, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
-        int defaultDay, int month, int day)
+        int defaultDay, bool byMonthSpecified, int month, int day)
     {
         var count = 0;
         foreach (var selectedMonth in months)
@@ -1278,9 +1336,10 @@ internal readonly record struct ICalendarDateRecurrence(
                 break;
             }
             count += selectedMonth == month
-                ? CountYearlyMonthMatches(year, selectedMonth, defaultDay, monthDays, weekdays, 1, day - 1)
+                ? CountYearlyMonthMatches(
+                    year, selectedMonth, defaultDay, monthDays, weekdays, byMonthSpecified, 1, day - 1)
                 : CountYearlyMonthMatches(
-                    year, selectedMonth, defaultDay, monthDays, weekdays, 1,
+                    year, selectedMonth, defaultDay, monthDays, weekdays, byMonthSpecified, 1,
                     DateTime.DaysInMonth(year, selectedMonth));
         }
         return count;
@@ -1288,7 +1347,7 @@ internal readonly record struct ICalendarDateRecurrence(
 
     private static int CountYearlySelectedOccurrencesThrough(
         int year, int[] months, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
-        int defaultDay, int month, int day)
+        int defaultDay, bool byMonthSpecified, int month, int day)
     {
         var count = 0;
         foreach (var selectedMonth in months)
@@ -1298,9 +1357,10 @@ internal readonly record struct ICalendarDateRecurrence(
                 break;
             }
             count += selectedMonth == month
-                ? CountYearlyMonthMatches(year, selectedMonth, defaultDay, monthDays, weekdays, 1, day)
+                ? CountYearlyMonthMatches(
+                    year, selectedMonth, defaultDay, monthDays, weekdays, byMonthSpecified, 1, day)
                 : CountYearlyMonthMatches(
-                    year, selectedMonth, defaultDay, monthDays, weekdays, 1,
+                    year, selectedMonth, defaultDay, monthDays, weekdays, byMonthSpecified, 1,
                     DateTime.DaysInMonth(year, selectedMonth));
         }
         return count;
@@ -1308,7 +1368,8 @@ internal readonly record struct ICalendarDateRecurrence(
 
     private static long YearlyOccurrenceCountThrough(
         long period, int month, int day, int startYear, int interval, int[] months, int[]? monthDays,
-        ICalendarRecurrenceByDay[]? weekdays, int defaultDay, int[] prefix, int datesBeforeStart)
+        ICalendarRecurrenceByDay[]? weekdays, int defaultDay, bool byMonthSpecified, int[] prefix,
+        int datesBeforeStart)
     {
         var cycleLength = prefix.Length - 1;
         var fullCycles = period / cycleLength;
@@ -1317,7 +1378,7 @@ internal readonly record struct ICalendarDateRecurrence(
         var targetYear = (int)(startYear + period * interval);
         return countBeforeYear +
             CountYearlySelectedOccurrencesThrough(
-                targetYear, months, monthDays, weekdays, defaultDay, month, day) -
+                targetYear, months, monthDays, weekdays, defaultDay, byMonthSpecified, month, day) -
             datesBeforeStart;
     }
 
