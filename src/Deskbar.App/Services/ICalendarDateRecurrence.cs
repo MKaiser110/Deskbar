@@ -1457,9 +1457,9 @@ internal readonly record struct ICalendarDateRecurrence(
 
     internal static byte WeekdayBit(DayOfWeek day) => (byte)(1 << (int)day);
 
-    private static long MonthIndex(DateOnly day) => (long)(day.Year - 1) * 12 + day.Month - 1;
+    internal static long MonthIndex(DateOnly day) => (long)(day.Year - 1) * 12 + day.Month - 1;
 
-    private static int[] BuildMonthlyCountPrefix(long startMonthIndex, int interval, int dayOfMonth)
+    internal static int[] BuildMonthlyCountPrefix(long startMonthIndex, int interval, int dayOfMonth)
     {
         // The Gregorian month pattern repeats every 400 years, so COUNT can skip invalid dates arithmetically.
         const int gregorianCycleMonths = 4_800;
@@ -1476,7 +1476,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return prefix;
     }
 
-    private static long MonthlyOccurrenceCountThrough(long period, int dayOfMonth, int[]? prefix)
+    internal static long MonthlyOccurrenceCountThrough(long period, int dayOfMonth, int[]? prefix)
     {
         if (dayOfMonth <= 28)
         {
