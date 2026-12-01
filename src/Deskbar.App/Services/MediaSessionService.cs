@@ -6,8 +6,10 @@ namespace Deskbar.Services;
 public sealed class MediaSessionService : IDisposable
 {
     private readonly Func<Task<GlobalSystemMediaTransportControlsSessionManager?>> _requestManager;
+    private readonly object _sync = new();
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private GlobalSystemMediaTransportControlsSession? _activeSession;
+    private Task? _startTask;
     private volatile bool _disposed;
     private long _refreshVersion;
 
@@ -27,36 +29,79 @@ public sealed class MediaSessionService : IDisposable
 
     public async Task StartAsync()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_manager is not null)
+        Task startTask;
+        lock (_sync)
         {
-            return;
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_manager is not null)
+            {
+                return;
+            }
+
+            startTask = _startTask ??= StartCoreAsync();
         }
 
+        try
+        {
+            await startTask;
+        }
+        catch
+        {
+            lock (_sync)
+            {
+                if (ReferenceEquals(_startTask, startTask))
+                {
+                    _startTask = null;
+                }
+            }
+
+            throw;
+        }
+    }
+
+    private async Task StartCoreAsync()
+    {
+        await Task.Yield();
         var manager = await _requestManager();
-        if (_disposed)
+        lock (_sync)
         {
-            return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _manager = manager ?? throw new InvalidOperationException("Windows returned no media session manager.");
+            _manager.CurrentSessionChanged += OnCurrentSessionChanged;
         }
 
-        _manager = manager ?? throw new InvalidOperationException("Windows returned no media session manager.");
-        _manager.CurrentSessionChanged += OnCurrentSessionChanged;
-        await RefreshAsync();
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (ObjectDisposedException) when (_disposed)
+        {
+            // Shutdown can race with the initial refresh.
+        }
     }
 
     public async Task RefreshAsync()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var refreshVersion = Interlocked.Increment(ref _refreshVersion);
-        var session = _manager?.GetCurrentSession();
+        GlobalSystemMediaTransportControlsSession? session;
+        lock (_sync)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            session = _manager?.GetCurrentSession();
+            SetActiveSessionCore(session);
+        }
+
         if (session is null)
         {
-            SetActiveSession(null);
-            SnapshotChanged?.Invoke(this, MediaSnapshot.Empty);
+            PublishSnapshotIfCurrent(refreshVersion, MediaSnapshot.Empty);
             return;
         }
 
-        SetActiveSession(session);
         var properties = await session.TryGetMediaPropertiesAsync();
         if (_disposed || refreshVersion != Interlocked.Read(ref _refreshVersion))
         {
@@ -65,7 +110,7 @@ public sealed class MediaSessionService : IDisposable
 
         var playback = session.GetPlaybackInfo();
         var controls = playback.Controls;
-        SnapshotChanged?.Invoke(this, new MediaSnapshot(
+        PublishSnapshotIfCurrent(refreshVersion, new MediaSnapshot(
             properties.Title ?? string.Empty,
             properties.Artist ?? string.Empty,
             playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
@@ -74,6 +119,19 @@ public sealed class MediaSessionService : IDisposable
             controls.IsPauseEnabled,
             controls.IsPreviousEnabled,
             controls.IsNextEnabled));
+    }
+
+    private void PublishSnapshotIfCurrent(long refreshVersion, MediaSnapshot snapshot)
+    {
+        lock (_sync)
+        {
+            if (_disposed || refreshVersion != Interlocked.Read(ref _refreshVersion))
+            {
+                return;
+            }
+
+            SnapshotChanged?.Invoke(this, snapshot);
+        }
     }
 
     public async Task TogglePlaybackAsync()
@@ -115,9 +173,12 @@ public sealed class MediaSessionService : IDisposable
 
     private GlobalSystemMediaTransportControlsSession GetCurrentSession()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _manager?.GetCurrentSession()
-            ?? throw new InvalidOperationException("There is no active media session.");
+        lock (_sync)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _manager?.GetCurrentSession()
+                ?? throw new InvalidOperationException("There is no active media session.");
+        }
     }
 
     private async void OnCurrentSessionChanged(
@@ -127,7 +188,7 @@ public sealed class MediaSessionService : IDisposable
         await RefreshAndLogErrorsAsync();
     }
 
-    private void SetActiveSession(GlobalSystemMediaTransportControlsSession? session)
+    private void SetActiveSessionCore(GlobalSystemMediaTransportControlsSession? session)
     {
         if (ReferenceEquals(_activeSession, session))
         {
@@ -180,19 +241,24 @@ public sealed class MediaSessionService : IDisposable
 
     public void Dispose()
     {
-        if (_disposed)
+        lock (_sync)
         {
-            return;
-        }
+            if (_disposed)
+            {
+                return;
+            }
 
-        _disposed = true;
-        Interlocked.Increment(ref _refreshVersion);
-        if (_manager is not null)
-        {
-            _manager.CurrentSessionChanged -= OnCurrentSessionChanged;
-        }
+            _disposed = true;
+            Interlocked.Increment(ref _refreshVersion);
+            if (_manager is not null)
+            {
+                _manager.CurrentSessionChanged -= OnCurrentSessionChanged;
+                _manager = null;
+            }
 
-        SetActiveSession(null);
+            SetActiveSessionCore(null);
+            SnapshotChanged = null;
+        }
     }
 }
 

@@ -34,6 +34,7 @@ All notable changes to Deskbar are documented here.
 - Internal, cancellable CalDAV day query filters supported non-recurring all-day and UTC events using local-day boundaries; unsupported event forms fail explicitly.
 
 ### Fixed
+- Serialize media-session startup, snapshot publication and event unsubscription against concurrent callbacks and shutdown.
 - `COUNT` excludes selector matches before `DTSTART` consistently across later monthly and yearly recurrence periods.
 - Internal all-day and UTC base-interval calculation from iCalendar start, end and duration fields; recurrence and local-time resolution remain pending.
 - Internal iCalendar event-duration parsing preserves calendar days separately from elapsed clock time and rejects conflicting end/duration fields.

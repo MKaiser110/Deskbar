@@ -68,14 +68,26 @@ public sealed class MediaSnapshotTests
     {
         var request = new TaskCompletionSource<GlobalSystemMediaTransportControlsSessionManager?>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var service = new MediaSessionService(() => request.Task);
+        var requestStarted = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var requestCount = 0;
+        var service = new MediaSessionService(() =>
+        {
+            Interlocked.Increment(ref requestCount);
+            requestStarted.TrySetResult(true);
+            return request.Task;
+        });
         var snapshots = 0;
         service.SnapshotChanged += (_, _) => snapshots++;
 
         var startup = service.StartAsync();
+        var concurrentStartup = service.StartAsync();
+        await requestStarted.Task;
+        Assert.Equal(1, requestCount);
+
         service.Dispose();
         request.SetResult(null);
-        await startup;
+        await Task.WhenAll(startup, concurrentStartup);
 
         Assert.Equal(0, snapshots);
     }
