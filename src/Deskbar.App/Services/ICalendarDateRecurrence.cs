@@ -2,8 +2,15 @@ using System.Globalization;
 
 namespace Deskbar.Services;
 
+internal enum ICalendarDateRecurrenceFrequency
+{
+    Daily,
+    Weekly,
+    Monthly
+}
+
 internal readonly record struct ICalendarDateRecurrence(
-    long StepDays, bool IsWeekly, byte WeekdayMask, int? Count, DateOnly? Until)
+    int Interval, ICalendarDateRecurrenceFrequency Frequency, byte WeekdayMask, int? Count, DateOnly? Until)
 {
     private const int MaxDatesPerType = 10_000;
 
@@ -95,14 +102,19 @@ internal readonly record struct ICalendarDateRecurrence(
         {
             throw new InvalidDataException("An iCalendar recurrence rule is missing FREQ.");
         }
-        var isDaily = frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase);
-        var isWeekly = frequency.Equals("WEEKLY", StringComparison.OrdinalIgnoreCase);
-        var daysPerStep = isDaily ? 1 : isWeekly ? 7 : 0;
-        if (daysPerStep == 0)
+        ICalendarDateRecurrenceFrequency? recurrenceFrequency =
+            frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase)
+                ? ICalendarDateRecurrenceFrequency.Daily
+                : frequency.Equals("WEEKLY", StringComparison.OrdinalIgnoreCase)
+                    ? ICalendarDateRecurrenceFrequency.Weekly
+                    : frequency.Equals("MONTHLY", StringComparison.OrdinalIgnoreCase)
+                        ? ICalendarDateRecurrenceFrequency.Monthly
+                        : null;
+        if (recurrenceFrequency is null)
         {
-            throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
+            throw new NotSupportedException("Only daily, weekly, and monthly all-day recurrence is supported.");
         }
-        if (weekdays is not null && !isWeekly)
+        if (weekdays is not null && recurrenceFrequency != ICalendarDateRecurrenceFrequency.Weekly)
         {
             throw new NotSupportedException("BYDAY is supported only for weekly all-day recurrence.");
         }
@@ -110,7 +122,8 @@ internal readonly record struct ICalendarDateRecurrence(
         {
             throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
         }
-        return new ICalendarDateRecurrence((long)(interval ?? 1) * daysPerStep, isWeekly, weekdays ?? 0, count, until);
+        return new ICalendarDateRecurrence(
+            interval ?? 1, recurrenceFrequency.Value, weekdays ?? 0, count, until);
     }
 
     public static IReadOnlySet<DateOnly> ReadDates(
@@ -163,7 +176,7 @@ internal readonly record struct ICalendarDateRecurrence(
     {
         if (baseInterval.Kind != ICalendarDateTimeKind.Date)
         {
-            throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
+            throw new NotSupportedException("Only daily, weekly, and monthly all-day recurrence is supported.");
         }
         var startDay = DateOnly.FromDateTime(baseInterval.Start);
         if (Until is { } until && until < startDay)
@@ -174,11 +187,17 @@ internal readonly record struct ICalendarDateRecurrence(
         var result = new List<ICalendarEventBaseInterval>();
         var includedStarts = new HashSet<DateOnly>();
         var daysSinceStart = day.DayNumber - startDay.DayNumber;
-        var recurrenceStepDays = StepDays;
+        var recurrenceStepDays = (long)Interval *
+            (Frequency == ICalendarDateRecurrenceFrequency.Weekly ? 7 : 1);
+        var recurrenceInterval = Interval;
         var recurrenceWeekdayMask = WeekdayMask;
         var recurrenceCount = Count;
         var recurrenceUntil = Until;
-        if (IsWeekly && WeekdayMask != 0)
+        if (Frequency == ICalendarDateRecurrenceFrequency.Monthly)
+        {
+            AddMonthlyOccurrences();
+        }
+        else if (Frequency == ICalendarDateRecurrenceFrequency.Weekly && WeekdayMask != 0)
         {
             if ((WeekdayMask & WeekdayBit(startDay.DayOfWeek)) == 0)
             {
@@ -188,15 +207,15 @@ internal readonly record struct ICalendarDateRecurrence(
         }
         else if (daysSinceStart >= 0)
         {
-            var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / StepDays + 1;
-            var last = daysSinceStart / StepDays;
+            var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / recurrenceStepDays + 1;
+            var last = daysSinceStart / recurrenceStepDays;
             if (Count is { } count)
             {
                 last = Math.Min(last, count - 1);
             }
             if (Until is { } endDate)
             {
-                last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / StepDays);
+                last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / recurrenceStepDays);
             }
             if (last >= first)
             {
@@ -206,7 +225,7 @@ internal readonly record struct ICalendarDateRecurrence(
                 }
                 for (var index = first; index <= last; index++)
                 {
-                    AddOccurrence(DateOnly.FromDayNumber((int)(startDay.DayNumber + index * StepDays)));
+                    AddOccurrence(DateOnly.FromDayNumber((int)(startDay.DayNumber + index * recurrenceStepDays)));
                 }
             }
         }
@@ -306,6 +325,68 @@ internal readonly record struct ICalendarDateRecurrence(
                 }
             }
         }
+
+        void AddMonthlyOccurrences()
+        {
+            if (daysSinceStart < 0)
+            {
+                return;
+            }
+
+            var firstDayNumber = Math.Max(
+                (long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
+            var firstMonth = DateOnly.FromDayNumber((int)firstDayNumber);
+            var startMonthIndex = MonthIndex(startDay);
+            var firstMonthDelta = MonthIndex(firstMonth) - startMonthIndex;
+            var firstPeriod = Math.Max(0, (firstMonthDelta + recurrenceInterval - 1) / recurrenceInterval);
+            var lastPeriod = (MonthIndex(day) - startMonthIndex) / recurrenceInterval;
+            if (firstPeriod > lastPeriod)
+            {
+                return;
+            }
+            var countPrefix = recurrenceCount is not null && startDay.Day > 28
+                ? BuildMonthlyCountPrefix(startMonthIndex, recurrenceInterval, startDay.Day)
+                : null;
+            var candidateLimit = limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0;
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                var targetMonth = startMonthIndex + period * recurrenceInterval;
+                var year = (int)(targetMonth / 12) + 1;
+                var month = (int)(targetMonth % 12) + 1;
+                if (startDay.Day > DateTime.DaysInMonth(year, month))
+                {
+                    continue;
+                }
+
+                var occurrenceDay = new DateOnly(year, month, startDay.Day);
+                if (occurrenceDay.DayNumber < firstDayNumber)
+                {
+                    continue;
+                }
+                if (occurrenceDay > day)
+                {
+                    break;
+                }
+                if (recurrenceUntil is { } untilDate && occurrenceDay > untilDate)
+                {
+                    break;
+                }
+                if (recurrenceCount is { } count &&
+                    MonthlyOccurrenceCountThrough(period, startDay.Day, countPrefix) > count)
+                {
+                    break;
+                }
+                if (++candidateCount > candidateLimit)
+                {
+                    throw new InvalidDataException("The selected day contains too many events.");
+                }
+
+                AddOccurrence(occurrenceDay);
+            }
+        }
     }
 
     private static byte ParseWeekdays(string value)
@@ -368,6 +449,52 @@ internal readonly record struct ICalendarDateRecurrence(
     private static byte WeekdayBitForMondayOffset(int offset) => (byte)(1 << ((offset + 1) % 7));
 
     private static byte WeekdayBit(DayOfWeek day) => (byte)(1 << (int)day);
+
+    private static long MonthIndex(DateOnly day) => (long)(day.Year - 1) * 12 + day.Month - 1;
+
+    private static int[] BuildMonthlyCountPrefix(long startMonthIndex, int interval, int dayOfMonth)
+    {
+        // The Gregorian month pattern repeats every 400 years, so COUNT can skip invalid dates arithmetically.
+        const int gregorianCycleMonths = 4_800;
+        var cycleLength = gregorianCycleMonths / GreatestCommonDivisor(interval % gregorianCycleMonths, gregorianCycleMonths);
+        var prefix = new int[cycleLength + 1];
+        for (var period = 0; period < cycleLength; period++)
+        {
+            var monthIndex = (startMonthIndex % gregorianCycleMonths + (long)period * interval) % gregorianCycleMonths;
+            var year = (int)(monthIndex / 12) + 1;
+            var month = (int)(monthIndex % 12) + 1;
+            prefix[period + 1] = prefix[period] +
+                (DateTime.DaysInMonth(year, month) >= dayOfMonth ? 1 : 0);
+        }
+        return prefix;
+    }
+
+    private static long MonthlyOccurrenceCountThrough(long period, int dayOfMonth, int[]? prefix)
+    {
+        if (dayOfMonth <= 28)
+        {
+            return period + 1;
+        }
+        if (prefix is null)
+        {
+            throw new InvalidOperationException("The monthly recurrence count index is unavailable.");
+        }
+        var cycleLength = prefix.Length - 1;
+        var fullCycles = period / cycleLength;
+        var remainder = (int)(period % cycleLength);
+        return fullCycles * prefix[cycleLength] + prefix[remainder + 1];
+    }
+
+    private static int GreatestCommonDivisor(int left, int right)
+    {
+        while (right != 0)
+        {
+            var remainder = left % right;
+            left = right;
+            right = remainder;
+        }
+        return left;
+    }
 
     private static int PositiveInteger(string value)
     {

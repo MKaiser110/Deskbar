@@ -48,7 +48,7 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     {
                         if (fields.Start is { Kind: not ICalendarDateTimeKind.Date })
                         {
-                            throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
+                            throw new NotSupportedException("Only daily, weekly, and monthly all-day recurrence is supported.");
                         }
                         recurrence = ICalendarDateRecurrence.Parse(rule);
                         interval = ICalendarEventBaseInterval.Create(fields, timeZone);
