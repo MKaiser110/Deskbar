@@ -6,7 +6,8 @@ internal enum ICalendarDateRecurrenceFrequency
 {
     Daily,
     Weekly,
-    Monthly
+    Monthly,
+    Yearly
 }
 
 internal readonly record struct ICalendarDateRecurrence(
@@ -102,17 +103,17 @@ internal readonly record struct ICalendarDateRecurrence(
         {
             throw new InvalidDataException("An iCalendar recurrence rule is missing FREQ.");
         }
-        ICalendarDateRecurrenceFrequency? recurrenceFrequency =
-            frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase)
-                ? ICalendarDateRecurrenceFrequency.Daily
-                : frequency.Equals("WEEKLY", StringComparison.OrdinalIgnoreCase)
-                    ? ICalendarDateRecurrenceFrequency.Weekly
-                    : frequency.Equals("MONTHLY", StringComparison.OrdinalIgnoreCase)
-                        ? ICalendarDateRecurrenceFrequency.Monthly
-                        : null;
+        ICalendarDateRecurrenceFrequency? recurrenceFrequency = frequency.ToUpperInvariant() switch
+        {
+            "DAILY" => ICalendarDateRecurrenceFrequency.Daily,
+            "WEEKLY" => ICalendarDateRecurrenceFrequency.Weekly,
+            "MONTHLY" => ICalendarDateRecurrenceFrequency.Monthly,
+            "YEARLY" => ICalendarDateRecurrenceFrequency.Yearly,
+            _ => null
+        };
         if (recurrenceFrequency is null)
         {
-            throw new NotSupportedException("Only daily, weekly, and monthly all-day recurrence is supported.");
+            throw new NotSupportedException("Only daily, weekly, monthly, and yearly all-day recurrence is supported.");
         }
         if (weekdays is not null && recurrenceFrequency != ICalendarDateRecurrenceFrequency.Weekly)
         {
@@ -176,7 +177,7 @@ internal readonly record struct ICalendarDateRecurrence(
     {
         if (baseInterval.Kind != ICalendarDateTimeKind.Date)
         {
-            throw new NotSupportedException("Only daily, weekly, and monthly all-day recurrence is supported.");
+            throw new NotSupportedException("Only daily, weekly, monthly, and yearly all-day recurrence is supported.");
         }
         var startDay = DateOnly.FromDateTime(baseInterval.Start);
         if (Until is { } until && until < startDay)
@@ -193,7 +194,11 @@ internal readonly record struct ICalendarDateRecurrence(
         var recurrenceWeekdayMask = WeekdayMask;
         var recurrenceCount = Count;
         var recurrenceUntil = Until;
-        if (Frequency == ICalendarDateRecurrenceFrequency.Monthly)
+        if (Frequency == ICalendarDateRecurrenceFrequency.Yearly)
+        {
+            AddYearlyOccurrences();
+        }
+        else if (Frequency == ICalendarDateRecurrenceFrequency.Monthly)
         {
             AddMonthlyOccurrences();
         }
@@ -387,6 +392,65 @@ internal readonly record struct ICalendarDateRecurrence(
                 AddOccurrence(occurrenceDay);
             }
         }
+
+        void AddYearlyOccurrences()
+        {
+            if (daysSinceStart < 0)
+            {
+                return;
+            }
+
+            var firstDayNumber = Math.Max(
+                (long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
+            var firstDate = DateOnly.FromDayNumber((int)firstDayNumber);
+            var firstYearDelta = firstDate.Year - startDay.Year;
+            var firstPeriod = Math.Max(0, ((long)firstYearDelta + recurrenceInterval - 1) / recurrenceInterval);
+            var lastPeriod = (day.Year - startDay.Year) / recurrenceInterval;
+            if (firstPeriod > lastPeriod)
+            {
+                return;
+            }
+            var countPrefix = recurrenceCount is not null && startDay.Month == 2 && startDay.Day == 29
+                ? BuildYearlyCountPrefix(startDay.Year, recurrenceInterval)
+                : null;
+            var candidateLimit = limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0;
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                var year = startDay.Year + period * recurrenceInterval;
+                if (startDay.Month == 2 && startDay.Day == 29 && !DateTime.IsLeapYear((int)year))
+                {
+                    continue;
+                }
+
+                var occurrenceDay = new DateOnly((int)year, startDay.Month, startDay.Day);
+                if (occurrenceDay.DayNumber < firstDayNumber)
+                {
+                    continue;
+                }
+                if (occurrenceDay > day)
+                {
+                    break;
+                }
+                if (recurrenceUntil is { } untilDate && occurrenceDay > untilDate)
+                {
+                    break;
+                }
+                if (recurrenceCount is { } count &&
+                    YearlyOccurrenceCountThrough(period, recurrenceInterval, countPrefix) > count)
+                {
+                    break;
+                }
+                if (++candidateCount > candidateLimit)
+                {
+                    throw new InvalidDataException("The selected day contains too many events.");
+                }
+
+                AddOccurrence(occurrenceDay);
+            }
+        }
     }
 
     private static byte ParseWeekdays(string value)
@@ -478,6 +542,33 @@ internal readonly record struct ICalendarDateRecurrence(
         if (prefix is null)
         {
             throw new InvalidOperationException("The monthly recurrence count index is unavailable.");
+        }
+        var cycleLength = prefix.Length - 1;
+        var fullCycles = period / cycleLength;
+        var remainder = (int)(period % cycleLength);
+        return fullCycles * prefix[cycleLength] + prefix[remainder + 1];
+    }
+
+    private static int[] BuildYearlyCountPrefix(int startYear, int interval)
+    {
+        // The Gregorian leap-year pattern repeats every 400 years.
+        const int gregorianCycleYears = 400;
+        var cycleLength = gregorianCycleYears / GreatestCommonDivisor(interval % gregorianCycleYears, gregorianCycleYears);
+        var prefix = new int[cycleLength + 1];
+        for (var period = 0; period < cycleLength; period++)
+        {
+            var year = ((startYear - 1) % gregorianCycleYears + (long)period * interval) %
+                gregorianCycleYears + 1;
+            prefix[period + 1] = prefix[period] + (DateTime.IsLeapYear((int)year) ? 1 : 0);
+        }
+        return prefix;
+    }
+
+    private static long YearlyOccurrenceCountThrough(long period, int interval, int[]? prefix)
+    {
+        if (prefix is null)
+        {
+            return period + 1;
         }
         var cycleLength = prefix.Length - 1;
         var fullCycles = period / cycleLength;

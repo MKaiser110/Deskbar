@@ -11,6 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
+- All-day yearly calendar series use the month and day from `DTSTART`; non-leap years skip February 29 and do not consume `COUNT`.
 - All-day monthly calendar series recur on the day of month from `DTSTART`; months without that date are skipped and do not consume `COUNT`.
 - All-day weekly calendar series accept `BYDAY` weekday lists that include the `DTSTART` weekday; ordinal values and custom `WKST` remain unsupported.
 - Without `BYDAY`, all-day weekly calendar series recur on the `DTSTART` weekday; weekly series also support `INTERVAL`, `COUNT`, inclusive `UNTIL`, and date-only `RDATE`/`EXDATE`.

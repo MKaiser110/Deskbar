@@ -143,7 +143,7 @@
             <TextBlock x:Name="CalendarDateText" Text="Kein Datum ausgewählt." Foreground="{ThemeResource IslandPrimaryBrush}" />
             <ContentControl x:Name="MonthCalendarHost" HorizontalContentAlignment="Stretch" />
             <TextBlock x:Name="CalendarLoadStatus" Text="Termine noch nicht geladen." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="Einzeltermine: ganztägig, UTC oder ohne Zeitzone. Serien: täglich, wöchentlich oder monatlich mit INTERVAL, COUNT/UNTIL und DATE-RDATE/EXDATE. Monatlich gleicher Monatstag wie DTSTART (unmögliche Tage übersprungen); wöchentlich optional BYDAY (muss DTSTART-Wochentag enthalten). Weitere Regelteile, Overrides und TZID fehlen." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="Einzeltermine: ganztägig, UTC oder ohne Zeitzone. Serien: täglich, wöchentlich, monatlich oder jährlich mit INTERVAL, COUNT/UNTIL und DATE-RDATE/EXDATE. Monatliche/jährliche Serien nutzen DTSTART-Monat und -Tag; fehlende Datumstage werden übersprungen. Wöchentlich optional BYDAY (muss DTSTART-Wochentag enthalten). Weitere Regelteile, Overrides und TZID fehlen." Foreground="{ThemeResource IslandSecondaryBrush}" TextWrapping="Wrap" />
             <ListView x:Name="CalendarEvents" AutomationProperties.Name="Termine des ausgewählten Tages" MaxHeight="160" SelectionMode="None">
               <ListView.ItemTemplate>
                 <DataTemplate>
