@@ -998,7 +998,7 @@ internal readonly record struct ICalendarDateRecurrence(
         }
     }
 
-    private static ICalendarRecurrenceByDay[] ParseByDays(string value)
+    internal static ICalendarRecurrenceByDay[] ParseByDays(string value)
     {
         var days = new List<ICalendarRecurrenceByDay>();
         var seen = new HashSet<ICalendarRecurrenceByDay>();
@@ -1422,7 +1422,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return count;
     }
 
-    private static long WeeklyOccurrenceCountThrough(
+    internal static long WeeklyOccurrenceCountThrough(
         DateOnly startDay, long weekStart, long stepDays, byte weekdayMask, long occurrenceNumber)
     {
         var firstOffset = (int)(startDay.DayNumber - weekStart);
@@ -1438,7 +1438,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return firstWeekCount + (period - 1) * fullWeekCount + CountWeekdays(weekdayMask, 0, occurrenceOffset);
     }
 
-    private static int CountWeekdays(byte weekdayMask, int firstOffset, int lastOffset)
+    internal static int CountWeekdays(byte weekdayMask, int firstOffset, int lastOffset)
     {
         var count = 0;
         for (var offset = firstOffset; offset <= lastOffset; offset++)
@@ -1451,11 +1451,11 @@ internal readonly record struct ICalendarDateRecurrence(
         return count;
     }
 
-    private static int MondayOffset(DayOfWeek day) => ((int)day + 6) % 7;
+    internal static int MondayOffset(DayOfWeek day) => ((int)day + 6) % 7;
 
-    private static byte WeekdayBitForMondayOffset(int offset) => (byte)(1 << ((offset + 1) % 7));
+    internal static byte WeekdayBitForMondayOffset(int offset) => (byte)(1 << ((offset + 1) % 7));
 
-    private static byte WeekdayBit(DayOfWeek day) => (byte)(1 << (int)day);
+    internal static byte WeekdayBit(DayOfWeek day) => (byte)(1 << (int)day);
 
     private static long MonthIndex(DateOnly day) => (long)(day.Year - 1) * 12 + day.Month - 1;
 

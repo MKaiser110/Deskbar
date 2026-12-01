@@ -88,7 +88,6 @@ public sealed class CalDavDayQueryTests
     [Theory]
     [InlineData("RRULE:FREQ=MONTHLY\n")]
     [InlineData("RRULE:FREQ=DAILY;BYDAY=MO\n")]
-    [InlineData("RRULE:FREQ=WEEKLY;BYDAY=MO\n")]
     [InlineData("EXRULE:FREQ=DAILY\n")]
     [InlineData("RECURRENCE-ID:20260302T120000Z\n")]
     public async Task UnsupportedRecurrenceFailsInsteadOfReturningPartialResults(string recurrence)
@@ -151,6 +150,96 @@ public sealed class CalDavDayQueryTests
         }
     }
 
+    [Theory]
+    [InlineData(2026, 2, 18, true)]
+    [InlineData(2026, 2, 20, true)]
+    [InlineData(2026, 2, 23, false)]
+    [InlineData(2026, 2, 25, false)]
+    [InlineData(2026, 3, 2, true)]
+    [InlineData(2026, 3, 4, true)]
+    [InlineData(2026, 3, 6, true)]
+    [InlineData(2026, 3, 9, false)]
+    public async Task ExpandsWeeklyUtcTimedByDayWithinSelectedIntervalWeeksAndCount(
+        int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260218T120000Z\nDTEND:20260218T133000Z\n" +
+            "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=5\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+        if (expected)
+        {
+            var interval = Assert.Single(result).BaseInterval;
+            Assert.Equal(new DateTime(year, month, day, 12, 0, 0, DateTimeKind.Utc), interval.Start);
+            Assert.Equal(new DateTime(year, month, day, 13, 30, 0, DateTimeKind.Utc), interval.EndExclusive);
+        }
+    }
+
+    [Fact]
+    public async Task WeeklyUtcTimedByDayUsesMondayAsTheDefaultWeekStart()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260222T120000Z\nRRULE:FREQ=WEEKLY;BYDAY=SU,MO;COUNT=3\n"));
+
+        var sunday = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 22), TimeZoneInfo.Utc, CancellationToken.None);
+        var monday = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 23), TimeZoneInfo.Utc, CancellationToken.None);
+        var nextSunday = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 1), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 2), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2026, 2, 22, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(sunday).BaseInterval.Start);
+        Assert.Equal(new DateTime(2026, 2, 23, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(monday).BaseInterval.Start);
+        Assert.Equal(new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(nextSunday).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task WeeklyUtcTimedByDayUntilIsInclusive()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260218T120000Z\n" +
+            "RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;UNTIL=20260220T120000Z\n"));
+
+        var until = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 20), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterUntil = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 23), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2026, 2, 20, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(until).BaseInterval.Start);
+        Assert.Empty(afterUntil);
+    }
+
+    [Fact]
+    public async Task WeeklyUtcTimedByDayExceptionsDoNotExtendCountAndAdditionsRemainIncluded()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260218T120000Z\nRRULE:FREQ=WEEKLY;BYDAY=WE,FR;COUNT=2\n" +
+            "EXDATE;VALUE=DATE-TIME:20260220T120000Z\n" +
+            "RDATE;VALUE=DATE-TIME:20260302T120000Z\n"));
+
+        var excluded = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 20), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 25), TimeZoneInfo.Utc, CancellationToken.None);
+        var addition = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 2), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Empty(excluded);
+        Assert.Empty(afterCount);
+        Assert.Equal(new DateTime(2026, 3, 2, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(addition).BaseInterval.Start);
+    }
+
     [Fact]
     public async Task WeeklyUtcTimedUntilIsInclusive()
     {
@@ -186,6 +275,41 @@ public sealed class CalDavDayQueryTests
         Assert.Empty(afterCount);
         Assert.Equal(new DateTime(2026, 3, 11, 12, 0, 0, DateTimeKind.Utc),
             Assert.Single(addition).BaseInterval.Start);
+    }
+
+    [Theory]
+    [InlineData("RRULE:FREQ=WEEKLY;BYDAY=1MO\n")]
+    [InlineData("RRULE:FREQ=WEEKLY;BYDAY=MO;WKST=SU\n")]
+    public async Task RejectsUnsupportedWeeklyUtcTimedByDayRules(string recurrence)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260218T120000Z\n" + recurrence));
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(
+                Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task RejectsDuplicateWeekdaysInWeeklyUtcTimedByDayRules()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260218T120000Z\nRRULE:FREQ=WEEKLY;BYDAY=MO,MO\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(
+                Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task WeeklyUtcTimedByDayMustIncludeTheStartWeekday()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260218T120000Z\nRRULE:FREQ=WEEKLY;BYDAY=MO,FR\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(
+                Account(), Day, TimeZoneInfo.Utc, CancellationToken.None));
     }
 
     [Fact]
