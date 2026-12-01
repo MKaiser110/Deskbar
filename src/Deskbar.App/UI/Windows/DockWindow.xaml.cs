@@ -4,6 +4,7 @@ using Deskbar.Persistence;
 using Deskbar.Platform.Windows;
 using Deskbar.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -26,6 +27,8 @@ public sealed partial class DockWindow : Window
     private readonly MediaSessionService _media;
     private readonly SystemMetricsService _metrics = new();
     private readonly RunningWindowsService _runningWindows = new();
+    private RunningWindowsMonitor? _runningWindowsMonitor;
+    private IReadOnlyList<RunningWindow> _runningWindowSnapshot = [];
     private readonly StartupService _startup = new();
     private readonly MenuFlyout _dockContextFlyout = new();
     private readonly MenuFlyoutItem _movePinnedLeftItem = new() { Text = "App nach links verschieben" };
@@ -96,6 +99,16 @@ public sealed partial class DockWindow : Window
         SystemBackdrop = new MicaBackdrop();
         ApplyAppearance();
         LoadPinnedApps();
+        _runningWindowsMonitor = new RunningWindowsMonitor(DispatcherQueue, _runningWindows);
+        _runningWindowsMonitor.WindowsChanged += RunningWindowsChanged;
+        try
+        {
+            RunningWindowsChanged(_runningWindows.GetWindows());
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", "Could not load the initial running-window list.", exception);
+        }
     }
 
     public void SetIsland(IslandWindow island) => _island = island;
@@ -216,6 +229,12 @@ public sealed partial class DockWindow : Window
             button.Background = new SolidColorBrush(controlBackground);
         }
 
+        foreach (var button in RunningAppsPanel.Children.OfType<Button>())
+        {
+            button.Foreground = new SolidColorBrush(foreground);
+            button.Background = new SolidColorBrush(controlBackground);
+        }
+
         foreach (var widget in WidgetsPanel.Children.OfType<Border>())
         {
             ApplyWidgetAppearance(widget);
@@ -226,6 +245,8 @@ public sealed partial class DockWindow : Window
         {
             title.Foreground = new SolidColorBrush(foreground);
         }
+
+        UpdatePinnedAppButtons();
     }
 
     private void LoadPinnedApps()
@@ -243,17 +264,22 @@ public sealed partial class DockWindow : Window
                 Foreground = new SolidColorBrush(GetThemeForeground()),
                 Tag = app
             };
+            AutomationProperties.SetName(button, $"App starten oder aktivieren: {app.Name}");
+            ToolTipService.SetToolTip(button, app.Name);
             button.Click += PinnedApp_Click;
             FavoritesPanel.Children.Add(button);
         }
 
+        UpdatePinnedAppButtons();
+        LoadRunningApps();
         LoadWidgets();
         ResizeDock();
     }
 
     private void ResizeDock() =>
         WindowPlacement.Resize(this, Math.Clamp(
-            520 + _settings.PinnedApps.Count * 110 + _settings.EnabledWidgets.Count * 124,
+            520 + (_settings.PinnedApps.Count + RunningAppsPanel.Children.Count) * 110 +
+            _settings.EnabledWidgets.Count * 124,
             700,
             1500),
             DockHeight);
@@ -415,6 +441,11 @@ public sealed partial class DockWindow : Window
     private void DockWindow_Closed(object sender, WindowEventArgs args)
     {
         _lifetime.Cancel();
+        if (_runningWindowsMonitor is { } runningWindowsMonitor)
+        {
+            runningWindowsMonitor.WindowsChanged -= RunningWindowsChanged;
+            runningWindowsMonitor.Dispose();
+        }
         _lifetime.Dispose();
         _widgetTimer.Stop();
         _media.SnapshotChanged -= Media_SnapshotChanged;
@@ -510,6 +541,20 @@ public sealed partial class DockWindow : Window
             return;
         }
 
+        var runningWindows = FindPinnedAppWindows(app, _runningWindowSnapshot);
+        if (runningWindows.Count > 0)
+        {
+            if (runningWindows.Count == 1)
+            {
+                ActivateRunningWindow(runningWindows[0]);
+            }
+            else
+            {
+                ShowRunningWindowsMenu((Button)sender, runningWindows);
+            }
+            return;
+        }
+
         try
         {
             Process.Start(new ProcessStartInfo(app.Path) { UseShellExecute = true });
@@ -519,6 +564,157 @@ public sealed partial class DockWindow : Window
             FileLog.Write("ERROR", $"Unable to launch pinned app '{app.Name}'.", exception);
             _ = ShowErrorAsync($"Deskbar konnte „{app.Name}“ nicht starten.\n{exception.Message}");
         }
+    }
+
+    private void LoadRunningApps()
+    {
+        RunningAppsPanel.Children.Clear();
+        var groups = GetUnpinnedRunningApps(_runningWindowSnapshot, _settings.PinnedApps);
+        RunningAppsPanel.Visibility = groups.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var group in groups)
+        {
+            var button = new Button
+            {
+                Content = group.Windows.Count == 1
+                    ? group.ProcessName
+                    : $"{group.ProcessName} ({group.Windows.Count})",
+                Height = DockControlHeight,
+                MaxWidth = 160,
+                Padding = new Thickness(12 * DensityScale, 0, 12 * DensityScale, 0),
+                Background = new SolidColorBrush(GetThemeControlBackground()),
+                Foreground = new SolidColorBrush(GetThemeForeground()),
+                Tag = group
+            };
+            ToolTipService.SetToolTip(
+                button,
+                group.Windows.Count == 1
+                    ? group.Windows[0].Title
+                    : $"{group.ProcessName}: {group.Windows.Count} offene Fenster");
+            AutomationProperties.SetName(
+                button,
+                group.Windows.Count == 1
+                    ? $"Laufende App {group.ProcessName}"
+                    : $"Laufende App {group.ProcessName}, {group.Windows.Count} Fenster");
+            button.Click += RunningApp_Click;
+            RunningAppsPanel.Children.Add(button);
+        }
+    }
+
+    private void RunningWindowsChanged(IReadOnlyList<RunningWindow> windows)
+    {
+        if (_lifetimeToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _runningWindowSnapshot = windows;
+        var runningGroupCount = RunningAppsPanel.Children.Count;
+        UpdatePinnedAppButtons();
+        LoadRunningApps();
+        if (runningGroupCount != RunningAppsPanel.Children.Count)
+        {
+            RefreshPlacement();
+        }
+    }
+
+    private void UpdatePinnedAppButtons()
+    {
+        foreach (var button in FavoritesPanel.Children.OfType<Button>())
+        {
+            if (button.Tag is not PinnedApp app)
+            {
+                continue;
+            }
+
+            var runningWindowCount = FindPinnedAppWindows(app, _runningWindowSnapshot).Count;
+            button.BorderBrush = new SolidColorBrush(GetThemeSecondaryForeground());
+            button.BorderThickness = runningWindowCount > 0 ? new Thickness(1) : new Thickness(0);
+            ToolTipService.SetToolTip(
+                button,
+                runningWindowCount == 0
+                    ? app.Name
+                    : $"{app.Name}: {runningWindowCount} offene Fenster");
+            AutomationProperties.SetName(
+                button,
+                runningWindowCount == 0
+                    ? $"App starten: {app.Name}"
+                    : $"App aktivieren: {app.Name}, {runningWindowCount} offene Fenster");
+        }
+    }
+
+    private void RunningApp_Click(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: RunningAppGroup group } button)
+        {
+            return;
+        }
+
+        if (group.Windows.Count == 1)
+        {
+            ActivateRunningWindow(group.Windows[0]);
+        }
+        else
+        {
+            ShowRunningWindowsMenu(button, group.Windows);
+        }
+    }
+
+    private void ShowRunningWindowsMenu(
+        Button button, IReadOnlyList<RunningWindow> windows)
+    {
+        var flyout = new MenuFlyout();
+        foreach (var window in windows)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = window.Title,
+                Tag = window
+            };
+            item.Click += (_, _) =>
+            {
+                if (item.Tag is RunningWindow selected)
+                {
+                    ActivateRunningWindow(selected);
+                }
+            };
+            flyout.Items.Add(item);
+        }
+        flyout.ShowAt(button);
+    }
+
+    private void ActivateRunningWindow(RunningWindow window)
+    {
+        try
+        {
+            _runningWindows.Activate(window);
+        }
+        catch (Exception exception)
+        {
+            FileLog.Write("ERROR", $"Could not activate running window '{window.Title}'.", exception);
+            _ = ShowErrorAsync($"Deskbar konnte „{window.Title}“ nicht aktivieren.\n{exception.Message}");
+        }
+    }
+
+    internal static IReadOnlyList<RunningWindow> FindPinnedAppWindows(
+        PinnedApp app, IReadOnlyList<RunningWindow> windows)
+    {
+        var executableName = Path.GetFileNameWithoutExtension(app.Path);
+        return windows
+            .Where(window =>
+                string.Equals(window.ProcessName, executableName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(window.ProcessName, app.Name, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+    }
+
+    internal static IReadOnlyList<RunningAppGroup> GetUnpinnedRunningApps(
+        IReadOnlyList<RunningWindow> windows, IReadOnlyList<PinnedApp> pinnedApps)
+    {
+        return RunningWindowsService.GroupByProcess(windows)
+            .Where(group => !pinnedApps.Any(app =>
+                string.Equals(group.ProcessName, Path.GetFileNameWithoutExtension(app.Path),
+                    StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(group.ProcessName, app.Name, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
     }
 
     private void ActivateIsland_Click(object sender, RoutedEventArgs args)

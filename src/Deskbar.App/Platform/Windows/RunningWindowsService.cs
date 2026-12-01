@@ -7,6 +7,8 @@ namespace Deskbar.Platform.Windows;
 
 public sealed record RunningWindow(nint Handle, string Title, string ProcessName);
 
+public sealed record RunningAppGroup(string ProcessName, IReadOnlyList<RunningWindow> Windows);
+
 public sealed class RunningWindowsService
 {
     private const int SwRestore = 9;
@@ -90,6 +92,13 @@ public sealed class RunningWindowsService
 
         return windows.OrderBy(window => window.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
+
+    internal static IReadOnlyList<RunningAppGroup> GroupByProcess(IReadOnlyList<RunningWindow> windows) =>
+        windows
+            .GroupBy(window => window.ProcessName, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new RunningAppGroup(group.Key, group.ToArray()))
+            .OrderBy(group => group.ProcessName, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
 
     public void Activate(RunningWindow window) =>
         Activate(window, IsIconic, hwnd => ShowWindow(hwnd, SwRestore), SetForegroundWindow);

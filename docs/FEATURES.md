@@ -13,8 +13,9 @@
 | About | Offline dialog with central app SemVer, MIT license and Lumabar/Atoll license acknowledgments; no update check or external link launch | In progress | 0.1.0 |
 | Accessible icon controls | Dock add/quit and Island playback/expand controls expose descriptive UI Automation names; playback name follows play/pause state. Names and state changes were smoke-tested; full screen-reader workflow remains unverified | In progress | 0.1.0 |
 | Dock dialogs | Settings, widgets, window list and errors use a separate dialog host; settings and widgets smoke-tested at 96 DPI | In progress | 0.1.0 |
-| Pinned apps | Add executable/shortcut, launch, reorder or remove it via context menu; order persists | In progress; reorder logic and persistence tested, interactive menu validation pending | 0.1.0 |
-| Running windows | Enumerate visible top-level windows and request activation; restore only minimized windows, preserving other layouts | In progress; activation decisions unit-tested, interactive validation pending | 0.1.0 |
+| Pinned apps | Add executable/shortcut, launch or activate a matching open window, reorder or remove it via context menu; order persists | In progress; reorder logic and persistence tested, launcher interaction pending | 0.1.0 |
+| Running apps | Event-driven grouped Dock buttons for unpinned visible top-level windows; click activates a single window or opens a menu for multiple windows | In progress; grouping and event filters unit-tested, native event flow and interactive activation pending | 0.1.0 |
+| Running windows | Enumerate visible top-level windows and request activation; restore only minimized windows, preserving other layouts; full list remains available from the Dock | In progress; activation decisions unit-tested, interactive validation pending | 0.1.0 |
 | Settings persistence | Versioned local JSON, serialized edits published after saving, stale Dock/widget dialog conflicts rejected, and temporary-file replacement | In progress; concurrent UI interaction unverified, cross-process writes not serialized | 0.1.0 |
 | Sign-in startup | Opt-in per-user Run entry or packaged startup task; packaged installation remains untested | In progress | 0.1.0 |
 | Global hotkey | Win+Shift+I activates/forwards focus to Deskbar; registration conflicts are logged and leave the app usable | In progress | 0.1.0 |

@@ -11,6 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
+- Live grouped Dock buttons for unpinned running apps, with activation menus for apps that have multiple open windows.
 - Yearly all-day series support positive and negative `BYSETPOS` positions across each year's selected dates.
 - Monthly all-day series support positive and negative `BYSETPOS` selectors applied after `BYDAY`/`BYMONTHDAY` filtering.
 - Yearly all-day series support weekday lists and ordinal `BYDAY` values ranked within the year or each selected `BYMONTH`, including intersections with `BYMONTHDAY`.

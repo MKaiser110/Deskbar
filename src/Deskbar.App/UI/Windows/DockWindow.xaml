@@ -31,6 +31,7 @@
               VerticalAlignment="Center"
               Margin="4,0,8,0" />
           <StackPanel x:Name="FavoritesPanel" Orientation="Horizontal" Spacing="6" />
+          <StackPanel x:Name="RunningAppsPanel" Orientation="Horizontal" Spacing="6" />
           <StackPanel x:Name="WidgetsPanel" Orientation="Horizontal" Spacing="6" />
           <Button
               x:Name="AddButton"
