@@ -2,6 +2,15 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class DeskbarRunningAppsSmokeNative
+{
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+}
+'@
 
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne [Threading.ApartmentState]::STA) {
     throw 'Run this smoke test from an STA PowerShell process.'
@@ -121,6 +130,9 @@ try {
     $foregroundAnchor.Show()
     $foregroundAnchor.Activate()
     [System.Windows.Forms.Application]::DoEvents()
+    if ([DeskbarRunningAppsSmokeNative]::GetForegroundWindow() -ne $foregroundAnchor.Handle) {
+        throw 'Could not activate the smoke-test foreground anchor. Switch to an unlocked, non-fullscreen desktop and retry.'
+    }
     $deskbar = Start-Process -FilePath $exe -PassThru
 
     $deadline = [DateTime]::UtcNow.AddSeconds(10)
