@@ -15,7 +15,7 @@ internal readonly record struct ICalendarRecurrenceByDay(DayOfWeek Weekday, int 
 internal readonly record struct ICalendarDateRecurrence(
     int Interval, ICalendarDateRecurrenceFrequency Frequency, byte WeekdayMask,
     ICalendarRecurrenceByDay[]? MonthWeekdays, ICalendarRecurrenceByDay[]? YearlyWeekdays,
-    int[]? MonthDays, int[]? Months, int? Count, DateOnly? Until)
+    int[]? MonthDays, int[]? Months, int[]? SetPositions, int? Count, DateOnly? Until)
 {
     private const int MaxDatesPerType = 10_000;
 
@@ -46,6 +46,7 @@ internal readonly record struct ICalendarDateRecurrence(
         ICalendarRecurrenceByDay[]? byDays = null;
         int[]? monthDays = null;
         int[]? months = null;
+        int[]? setPositions = null;
         foreach (var part in property.Value.Split(';'))
         {
             var equals = part.IndexOf('=');
@@ -116,6 +117,14 @@ internal readonly record struct ICalendarDateRecurrence(
                 }
                 months = ParseMonths(value);
             }
+            else if (name.Equals("BYSETPOS", StringComparison.OrdinalIgnoreCase))
+            {
+                if (setPositions is not null)
+                {
+                    throw new InvalidDataException("An iCalendar recurrence rule has duplicate BYSETPOS.");
+                }
+                setPositions = ParseSetPositions(value);
+            }
             else
             {
                 throw new NotSupportedException("This iCalendar recurrence rule is not supported.");
@@ -177,13 +186,21 @@ internal readonly record struct ICalendarDateRecurrence(
         {
             throw new NotSupportedException("BYMONTH is supported only for yearly all-day recurrence.");
         }
+        if (setPositions is not null && recurrenceFrequency != ICalendarDateRecurrenceFrequency.Monthly)
+        {
+            throw new NotSupportedException("BYSETPOS is supported only for monthly all-day recurrence.");
+        }
+        if (setPositions is not null && monthDays is null && monthWeekdays is null)
+        {
+            throw new InvalidDataException("Monthly BYSETPOS requires BYDAY or BYMONTHDAY.");
+        }
         if (count is not null && until is not null)
         {
             throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
         }
         return new ICalendarDateRecurrence(
             interval ?? 1, recurrenceFrequency.Value, weekdayMask, monthWeekdays, yearlyWeekdays,
-            monthDays, months, count, until);
+            monthDays, months, setPositions, count, until);
     }
 
     public static IReadOnlySet<DateOnly> ReadDates(
@@ -255,6 +272,7 @@ internal readonly record struct ICalendarDateRecurrence(
         var recurrenceYearlyWeekdays = YearlyWeekdays;
         var recurrenceMonthDays = MonthDays;
         var recurrenceMonths = Months;
+        var recurrenceSetPositions = SetPositions;
         var recurrenceCount = Count;
         var recurrenceUntil = Until;
         if (Frequency == ICalendarDateRecurrenceFrequency.Monthly &&
@@ -280,6 +298,18 @@ internal readonly record struct ICalendarDateRecurrence(
             !MatchesMonthWeekday(selectedWeekdays, startDay))
         {
             throw new InvalidDataException("A monthly iCalendar recurrence BYDAY must include DTSTART.");
+        }
+        if (Frequency == ICalendarDateRecurrenceFrequency.Monthly &&
+            recurrenceSetPositions is { } selectedPositions)
+        {
+            var selectedDays = MonthlySelectorMask(
+                startDay.Year, startDay.Month, startDay.Day, recurrenceMonthDays, recurrenceMonthWeekdays);
+            selectedDays = MonthlySetPositionMask(
+                selectedDays, DateTime.DaysInMonth(startDay.Year, startDay.Month), selectedPositions);
+            if ((selectedDays & (1U << (startDay.Day - 1))) == 0)
+            {
+                throw new InvalidDataException("A monthly iCalendar recurrence BYSETPOS must select DTSTART.");
+            }
         }
         if (Frequency == ICalendarDateRecurrenceFrequency.Yearly &&
             recurrenceMonths is { } selectedMonths &&
@@ -430,6 +460,11 @@ internal readonly record struct ICalendarDateRecurrence(
             {
                 return;
             }
+            if (recurrenceSetPositions is not null)
+            {
+                AddMonthlySetPositionOccurrences();
+                return;
+            }
             if (recurrenceMonthDays is not null && recurrenceMonthWeekdays is not null)
             {
                 AddMonthlyCombinedOccurrences();
@@ -498,6 +533,84 @@ internal readonly record struct ICalendarDateRecurrence(
                 }
 
                 AddOccurrence(occurrenceDay);
+            }
+        }
+
+        void AddMonthlySetPositionOccurrences()
+        {
+            var selectedPositions = recurrenceSetPositions ??
+                throw new InvalidOperationException("The monthly BYSETPOS values are unavailable.");
+            var firstDayNumber = Math.Max(
+                (long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
+            var firstMonth = DateOnly.FromDayNumber((int)firstDayNumber);
+            var startMonthIndex = MonthIndex(startDay);
+            var firstMonthDelta = MonthIndex(firstMonth) - startMonthIndex;
+            var firstPeriod = Math.Max(0, (firstMonthDelta + recurrenceInterval - 1) / recurrenceInterval);
+            var lastPeriod = (MonthIndex(day) - startMonthIndex) / recurrenceInterval;
+            if (firstPeriod > lastPeriod)
+            {
+                return;
+            }
+
+            var countPrefix = recurrenceCount is not null
+                ? BuildMonthlySetPositionCountPrefix(
+                    startMonthIndex, recurrenceInterval, recurrenceMonthDays, recurrenceMonthWeekdays,
+                    startDay.Day, selectedPositions)
+                : null;
+            var candidateLimit = limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0;
+            var daysBeforeStart = CountMonthlySetPositionMatches(
+                startDay.Year, startDay.Month, recurrenceMonthDays, recurrenceMonthWeekdays,
+                startDay.Day, selectedPositions, 1, startDay.Day - 1);
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                var targetMonth = startMonthIndex + period * recurrenceInterval;
+                var year = (int)(targetMonth / 12) + 1;
+                var month = (int)(targetMonth % 12) + 1;
+                var daysInMonth = DateTime.DaysInMonth(year, month);
+                var matchingDays = MonthlySetPositionMask(
+                    MonthlySelectorMask(year, month, startDay.Day, recurrenceMonthDays, recurrenceMonthWeekdays),
+                    daysInMonth, selectedPositions);
+                for (var monthDay = 1; monthDay <= daysInMonth; monthDay++)
+                {
+                    if ((matchingDays & (1U << (monthDay - 1))) == 0)
+                    {
+                        continue;
+                    }
+
+                    var occurrenceDay = new DateOnly(year, month, monthDay);
+                    if (occurrenceDay.DayNumber < firstDayNumber)
+                    {
+                        continue;
+                    }
+                    if (occurrenceDay > day)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceUntil is { } untilDate && occurrenceDay > untilDate)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceCount is { } count &&
+                        MonthlySetPositionOccurrenceCountThrough(
+                            period, monthDay, startMonthIndex, recurrenceInterval, recurrenceMonthDays,
+                            recurrenceMonthWeekdays, startDay.Day, selectedPositions, countPrefix!,
+                            daysBeforeStart) > count)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (++candidateCount > candidateLimit)
+                    {
+                        throw new InvalidDataException("The selected day contains too many events.");
+                    }
+
+                    AddOccurrence(occurrenceDay);
+                }
             }
         }
 
@@ -931,6 +1044,26 @@ internal readonly record struct ICalendarDateRecurrence(
         return months.ToArray();
     }
 
+    private static int[] ParseSetPositions(string value)
+    {
+        var positions = new List<int>();
+        var seen = new HashSet<int>();
+        foreach (var position in value.Split(','))
+        {
+            if (!int.TryParse(position, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ||
+                number is 0 or < -31 or > 31 || !seen.Add(number))
+            {
+                throw new InvalidDataException("A monthly BYSETPOS value is invalid.");
+            }
+            positions.Add(number);
+            if (positions.Count > 62)
+            {
+                throw new InvalidDataException("Monthly BYSETPOS contains too many values.");
+            }
+        }
+        return positions.ToArray();
+    }
+
     private static bool MatchesMonthDay(int[] monthDays, DateOnly date)
     {
         var daysInMonth = DateTime.DaysInMonth(date.Year, date.Month);
@@ -1056,6 +1189,62 @@ internal readonly record struct ICalendarDateRecurrence(
             }
         }
         return matchingDays;
+    }
+
+    private static uint MonthlySelectorMask(
+        int year, int month, int defaultDay, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays)
+    {
+        var daysInMonth = DateTime.DaysInMonth(year, month);
+        var matchingDays = monthDays is not null
+            ? MonthDayMask(daysInMonth, monthDays)
+            : weekdays is not null
+                ? MonthWeekdayMask(year, month, weekdays)
+                : 1U << (defaultDay - 1);
+        return monthDays is null || weekdays is null
+            ? matchingDays
+            : matchingDays & MonthWeekdayMask(year, month, weekdays);
+    }
+
+    private static uint MonthlySetPositionMask(uint matchingDays, int daysInMonth, int[] positions)
+    {
+        Span<int> occurrenceDays = stackalloc int[31];
+        var occurrenceCount = 0;
+        for (var day = 1; day <= daysInMonth; day++)
+        {
+            if ((matchingDays & (1U << (day - 1))) != 0)
+            {
+                occurrenceDays[occurrenceCount++] = day;
+            }
+        }
+
+        uint selectedDays = 0;
+        foreach (var position in positions)
+        {
+            var index = position > 0 ? position - 1 : occurrenceCount + position;
+            if (index >= 0 && index < occurrenceCount)
+            {
+                selectedDays |= 1U << (occurrenceDays[index] - 1);
+            }
+        }
+        return selectedDays;
+    }
+
+    private static int CountMonthlySetPositionMatches(
+        int year, int month, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays, int defaultDay,
+        int[] positions, int firstDay, int lastDay)
+    {
+        var daysInMonth = DateTime.DaysInMonth(year, month);
+        var selectedDays = MonthlySetPositionMask(
+            MonthlySelectorMask(year, month, defaultDay, monthDays, weekdays), daysInMonth, positions);
+        var count = 0;
+        for (var day = firstDay; day <= lastDay; day++)
+        {
+            if ((selectedDays & (1U << (day - 1))) != 0)
+            {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static uint YearlyMonthDayMask(
@@ -1228,6 +1417,44 @@ internal readonly record struct ICalendarDateRecurrence(
         var daysInMonth = DateTime.DaysInMonth(year, month);
         return countBeforePeriod +
             CountMonthDayMatches(daysInMonth, monthDays, 1, dayOfMonth) -
+            daysBeforeStart;
+    }
+
+    private static int[] BuildMonthlySetPositionCountPrefix(
+        long startMonthIndex, int interval, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
+        int defaultDay, int[] positions)
+    {
+        const int gregorianCycleMonths = 4_800;
+        var cycleLength = gregorianCycleMonths / GreatestCommonDivisor(interval % gregorianCycleMonths, gregorianCycleMonths);
+        var prefix = new int[cycleLength + 1];
+        for (var period = 0; period < cycleLength; period++)
+        {
+            var monthIndex = (startMonthIndex % gregorianCycleMonths + (long)period * interval) %
+                gregorianCycleMonths;
+            var year = (int)(monthIndex / 12) + 1;
+            var month = (int)(monthIndex % 12) + 1;
+            prefix[period + 1] = prefix[period] +
+                CountMonthlySetPositionMatches(
+                    year, month, monthDays, weekdays, defaultDay, positions, 1, DateTime.DaysInMonth(year, month));
+        }
+        return prefix;
+    }
+
+    private static long MonthlySetPositionOccurrenceCountThrough(
+        long period, int dayOfMonth, long startMonthIndex, int interval, int[]? monthDays,
+        ICalendarRecurrenceByDay[]? weekdays, int defaultDay, int[] positions, int[] prefix,
+        int daysBeforeStart)
+    {
+        var cycleLength = prefix.Length - 1;
+        var fullCycles = period / cycleLength;
+        var remainder = (int)(period % cycleLength);
+        var countBeforePeriod = fullCycles * prefix[cycleLength] + prefix[remainder];
+        var targetMonthIndex = startMonthIndex + period * interval;
+        var year = (int)(targetMonthIndex / 12) + 1;
+        var month = (int)(targetMonthIndex % 12) + 1;
+        return countBeforePeriod +
+            CountMonthlySetPositionMatches(
+                year, month, monthDays, weekdays, defaultDay, positions, 1, dayOfMonth) -
             daysBeforeStart;
     }
 
