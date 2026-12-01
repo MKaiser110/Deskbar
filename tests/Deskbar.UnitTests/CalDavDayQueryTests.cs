@@ -126,6 +126,101 @@ public sealed class CalDavDayQueryTests
     }
 
     [Theory]
+    [InlineData(2026, 2, 17, false)]
+    [InlineData(2026, 2, 18, true)]
+    [InlineData(2026, 2, 25, false)]
+    [InlineData(2026, 3, 4, true)]
+    [InlineData(2026, 3, 18, true)]
+    [InlineData(2026, 4, 1, false)]
+    public async Task ExpandsWeeklyAllDaySeriesOnStartWeekdayWithIntervalAndCount(
+        int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260218\nRRULE:COUNT=3;INTERVAL=2;FREQ=WEEKLY\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), DstZone(), CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+        if (expected)
+        {
+            Assert.Equal(new DateTime(year, month, day), result[0].BaseInterval.Start);
+        }
+    }
+
+    [Fact]
+    public async Task WeeklyUntilIsInclusiveAndLongOccurrencesCanOverlap()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260218\nDURATION:P10D\nRRULE:FREQ=WEEKLY;UNTIL=20260225\n"));
+
+        var overlap = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 27), TimeZoneInfo.Utc, CancellationToken.None);
+        var lastDay = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 6), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterEnd = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 7), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal([new DateTime(2026, 2, 18), new DateTime(2026, 2, 25)],
+            overlap.Select(item => item.BaseInterval.Start));
+        Assert.Equal(new DateTime(2026, 2, 25), Assert.Single(lastDay).BaseInterval.Start);
+        Assert.Empty(afterEnd);
+    }
+
+    [Fact]
+    public async Task WeeklyOccurrencesKeepStartWeekdayAcrossLeapDay()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20240226\nDURATION:P5D\nRRULE:FREQ=WEEKLY;COUNT=3\n"));
+
+        var leapDay = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var nextWeek = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 3, 4), TimeZoneInfo.Utc, CancellationToken.None);
+        var finalOccurrence = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 3, 11), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 3, 18), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2024, 2, 26), Assert.Single(leapDay).BaseInterval.Start);
+        Assert.Equal(new DateTime(2024, 3, 4), Assert.Single(nextWeek).BaseInterval.Start);
+        Assert.Equal(new DateTime(2024, 3, 11), Assert.Single(finalOccurrence).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task WeeklyExceptionsAndAdditionalDatesRespectCountAndDeduplication()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260218\nDURATION:P2D\nRRULE:FREQ=WEEKLY;COUNT=2\n" +
+            "RDATE;VALUE=DATE:20260225,20260301,20260301\nEXDATE;VALUE=DATE:20260225\n"));
+
+        var excluded = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 25), TimeZoneInfo.Utc, CancellationToken.None);
+        var added = await Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 4), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Empty(excluded);
+        Assert.Equal(new DateTime(2026, 3, 1), Assert.Single(added).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task LargeWeeklyIntervalDoesNotOverflow()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260218\nRRULE:FREQ=WEEKLY;INTERVAL=2147483647;COUNT=3\n"));
+
+        var start = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 18), TimeZoneInfo.Utc, CancellationToken.None);
+        var later = await Query(ResponseHandler(calendar)).QueryAsync(Account(), Day, TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Single(start);
+        Assert.Empty(later);
+    }
+
+    [Theory]
     [InlineData(2026, 2, 27, true)]
     [InlineData(2026, 2, 28, false)]
     [InlineData(2026, 3, 1, true)]
@@ -471,7 +566,7 @@ public sealed class CalDavDayQueryTests
             "DTSTART;VALUE=DATE:99991229\nDURATION:P2D\nRRULE:FREQ=DAILY\n"));
         var fields = Assert.Single(new CalDavResource("/calendar/a.ics", calendar).ReadEventFields());
         var rule = Assert.Single(fields.Source.Properties, property => property.Name == "RRULE");
-        var recurrence = ICalendarDailyRecurrence.Parse(rule);
+        var recurrence = ICalendarDateRecurrence.Parse(rule);
         var interval = ICalendarEventBaseInterval.Create(fields);
 
         Assert.Throws<InvalidDataException>(() =>
@@ -485,8 +580,8 @@ public sealed class CalDavDayQueryTests
             "DTSTART;VALUE=DATE:99991229\nDURATION:P2D\nRRULE:FREQ=DAILY\nEXDATE;VALUE=DATE:99991230\n"));
         var fields = Assert.Single(new CalDavResource("/calendar/a.ics", calendar).ReadEventFields());
         var rule = Assert.Single(fields.Source.Properties, property => property.Name == "RRULE");
-        var recurrence = ICalendarDailyRecurrence.Parse(rule);
-        var exclusions = ICalendarDailyRecurrence.ReadDates(fields, "EXDATE", CancellationToken.None);
+        var recurrence = ICalendarDateRecurrence.Parse(rule);
+        var exclusions = ICalendarDateRecurrence.ReadDates(fields, "EXDATE", CancellationToken.None);
 
         var result = recurrence.OnDay(ICalendarEventBaseInterval.Create(fields), new DateOnly(9999, 12, 30),
             2000, CancellationToken.None, exclusions);
@@ -502,10 +597,10 @@ public sealed class CalDavDayQueryTests
             "RDATE;VALUE=DATE:99991230\nEXDATE;VALUE=DATE:99991230\n"));
         var fields = Assert.Single(new CalDavResource("/calendar/a.ics", calendar).ReadEventFields());
         var rule = Assert.Single(fields.Source.Properties, property => property.Name == "RRULE");
-        var recurrence = ICalendarDailyRecurrence.Parse(rule);
+        var recurrence = ICalendarDateRecurrence.Parse(rule);
         var interval = ICalendarEventBaseInterval.Create(fields);
-        var additions = ICalendarDailyRecurrence.ReadDates(fields, "RDATE", CancellationToken.None);
-        var exclusions = ICalendarDailyRecurrence.ReadDates(fields, "EXDATE", CancellationToken.None);
+        var additions = ICalendarDateRecurrence.ReadDates(fields, "RDATE", CancellationToken.None);
+        var exclusions = ICalendarDateRecurrence.ReadDates(fields, "EXDATE", CancellationToken.None);
 
         Assert.Throws<InvalidDataException>(() =>
             recurrence.OnDay(interval, new DateOnly(9999, 12, 30), 2000, CancellationToken.None, null, additions));
@@ -562,7 +657,9 @@ public sealed class CalDavDayQueryTests
     }
 
     [Theory]
-    [InlineData("RRULE:FREQ=WEEKLY\n")]
+    [InlineData("RRULE:FREQ=MONTHLY\n")]
+    [InlineData("RRULE:FREQ=WEEKLY;BYDAY=MO,TU\n")]
+    [InlineData("RRULE:FREQ=WEEKLY;WKST=SU\n")]
     [InlineData("RRULE:FREQ=DAILY;BYDAY=MO\n")]
     [InlineData("RDATE;VALUE=DATE:20260301\n")]
     [InlineData("EXDATE;VALUE=DATE:20260301\n")]

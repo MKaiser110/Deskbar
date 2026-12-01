@@ -41,28 +41,28 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     cancellationToken.ThrowIfCancellationRequested();
                     var rule = ReadRecurrence(fields);
                     ICalendarEventBaseInterval? interval = null;
-                    ICalendarDailyRecurrence? recurrence = null;
+                    ICalendarDateRecurrence? recurrence = null;
                     IReadOnlySet<DateOnly>? exceptionDates = null;
                     IReadOnlySet<DateOnly>? additionalDates = null;
                     if (rule is not null)
                     {
                         if (fields.Start is { Kind: not ICalendarDateTimeKind.Date })
                         {
-                            throw new NotSupportedException("Only daily all-day recurrence is supported.");
+                            throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
                         }
-                        recurrence = ICalendarDailyRecurrence.Parse(rule);
+                        recurrence = ICalendarDateRecurrence.Parse(rule);
                         interval = ICalendarEventBaseInterval.Create(fields, timeZone);
-                        exceptionDates = ICalendarDailyRecurrence.ReadDates(fields, "EXDATE", cancellationToken);
-                        additionalDates = ICalendarDailyRecurrence.ReadDates(fields, "RDATE", cancellationToken);
+                        exceptionDates = ICalendarDateRecurrence.ReadDates(fields, "EXDATE", cancellationToken);
+                        additionalDates = ICalendarDateRecurrence.ReadDates(fields, "RDATE", cancellationToken);
                     }
                     if (IsCancelledOrRejectUnsupported(fields, recurrence is not null))
                     {
                         continue;
                     }
                     interval ??= ICalendarEventBaseInterval.Create(fields, timeZone);
-                    if (recurrence is { } daily)
+                    if (recurrence is { } dateRecurrence)
                     {
-                        foreach (var occurrence in daily.OnDay(interval, day, MaxEvents - results.Count,
+                        foreach (var occurrence in dateRecurrence.OnDay(interval, day, MaxEvents - results.Count,
                                      cancellationToken, exceptionDates, additionalDates))
                         {
                             results.Add(new CalDavDayEvent(resource.Href, occurrence, IsRecurring: true));

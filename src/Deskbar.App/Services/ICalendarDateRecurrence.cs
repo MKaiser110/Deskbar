@@ -2,11 +2,11 @@ using System.Globalization;
 
 namespace Deskbar.Services;
 
-internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Count, DateOnly? Until)
+internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Count, DateOnly? Until)
 {
     private const int MaxDatesPerType = 10_000;
 
-    public static ICalendarDailyRecurrence Parse(ICalendarSourceProperty property)
+    public static ICalendarDateRecurrence Parse(ICalendarSourceProperty property)
     {
         if (property.Value.Length > 256)
         {
@@ -85,15 +85,17 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         {
             throw new InvalidDataException("An iCalendar recurrence rule is missing FREQ.");
         }
-        if (!frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase))
+        var daysPerStep = frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase) ? 1 :
+            frequency.Equals("WEEKLY", StringComparison.OrdinalIgnoreCase) ? 7 : 0;
+        if (daysPerStep == 0)
         {
-            throw new NotSupportedException("Only daily all-day recurrence is supported.");
+            throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
         }
         if (count is not null && until is not null)
         {
             throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
         }
-        return new ICalendarDailyRecurrence(interval ?? 1, count, until);
+        return new ICalendarDateRecurrence((long)(interval ?? 1) * daysPerStep, count, until);
     }
 
     public static IReadOnlySet<DateOnly> ReadDates(
@@ -146,7 +148,7 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
     {
         if (baseInterval.Kind != ICalendarDateTimeKind.Date)
         {
-            throw new NotSupportedException("Only daily all-day recurrence is supported.");
+            throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
         }
         var startDay = DateOnly.FromDateTime(baseInterval.Start);
         if (Until is { } until && until < startDay)
@@ -159,15 +161,15 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
         var daysSinceStart = day.DayNumber - startDay.DayNumber;
         if (daysSinceStart >= 0)
         {
-            var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / Interval + 1;
-            var last = daysSinceStart / Interval;
+            var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / StepDays + 1;
+            var last = daysSinceStart / StepDays;
             if (Count is { } count)
             {
                 last = Math.Min(last, count - 1);
             }
             if (Until is { } endDate)
             {
-                last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / Interval);
+                last = Math.Min(last, (endDate.DayNumber - startDay.DayNumber) / StepDays);
             }
             if (last >= first)
             {
@@ -177,7 +179,7 @@ internal readonly record struct ICalendarDailyRecurrence(int Interval, int? Coun
                 }
                 for (var index = first; index <= last; index++)
                 {
-                    AddOccurrence(DateOnly.FromDayNumber(startDay.DayNumber + index * Interval));
+                    AddOccurrence(DateOnly.FromDayNumber((int)(startDay.DayNumber + index * StepDays)));
                 }
             }
         }
