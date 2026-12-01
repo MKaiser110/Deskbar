@@ -1039,7 +1039,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return days.ToArray();
     }
 
-    private static int[] ParseMonthDays(string value)
+    internal static int[] ParseMonthDays(string value)
     {
         var monthDays = new List<int>();
         var seen = new HashSet<int>();
@@ -1048,12 +1048,12 @@ internal readonly record struct ICalendarDateRecurrence(
             if (!int.TryParse(day, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var monthDay) ||
                 monthDay is 0 or < -31 or > 31 || !seen.Add(monthDay))
             {
-                throw new InvalidDataException("An all-day BYMONTHDAY value is invalid.");
+                throw new InvalidDataException("An iCalendar BYMONTHDAY value is invalid.");
             }
             monthDays.Add(monthDay);
             if (monthDays.Count > 62)
             {
-                throw new InvalidDataException("An all-day BYMONTHDAY contains too many values.");
+                throw new InvalidDataException("iCalendar BYMONTHDAY contains too many values.");
             }
         }
         return monthDays.ToArray();
@@ -1100,7 +1100,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return positions.ToArray();
     }
 
-    private static bool MatchesMonthDay(int[] monthDays, DateOnly date)
+    internal static bool MatchesMonthDay(int[] monthDays, DateOnly date)
     {
         var daysInMonth = DateTime.DaysInMonth(date.Year, date.Month);
         foreach (var monthDay in monthDays)
@@ -1407,7 +1407,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return count;
     }
 
-    private static int CountMonthDayMatches(
+    internal static int CountMonthDayMatches(
         int daysInMonth, int[] monthDays, int firstDay, int lastDay)
     {
         var matchingDays = MonthDayMask(daysInMonth, monthDays);
@@ -1492,7 +1492,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return fullCycles * prefix[cycleLength] + prefix[remainder + 1];
     }
 
-    private static int[] BuildMonthlyMonthDayCountPrefix(
+    internal static int[] BuildMonthlyMonthDayCountPrefix(
         long startMonthIndex, int interval, int[] monthDays)
     {
         const int gregorianCycleMonths = 4_800;
@@ -1511,7 +1511,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return prefix;
     }
 
-    private static long MonthlyMonthDayOccurrenceCountThrough(
+    internal static long MonthlyMonthDayOccurrenceCountThrough(
         long period, int dayOfMonth, long startMonthIndex, int interval, int[] monthDays, int[] prefix,
         int daysBeforeStart)
     {
