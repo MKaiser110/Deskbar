@@ -1116,7 +1116,7 @@ internal readonly record struct ICalendarDateRecurrence(
     internal static bool MatchesMonthWeekday(ICalendarRecurrenceByDay[] selectors, DateOnly date) =>
         (MonthWeekdayMask(date.Year, date.Month, selectors) & (1U << (date.Day - 1))) != 0;
 
-    private static bool MatchesYearlyWeekday(
+    internal static bool MatchesYearlyWeekday(
         ICalendarRecurrenceByDay[] selectors, DateOnly date, bool byMonthSpecified)
     {
         if (byMonthSpecified)
