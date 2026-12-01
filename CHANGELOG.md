@@ -11,6 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
+- Yearly all-day series support positive and negative `BYMONTHDAY` selections, optionally intersected with `BYMONTH`.
 - Monthly all-day series can combine `BYMONTHDAY` and `BYDAY`; only dates matching both selectors are included.
 - Monthly all-day series support weekday and ordinal `BYDAY` selections, including negative ordinals such as `-1FR`; overlapping selectors are deduplicated.
 - Yearly all-day series can select multiple `BYMONTH` values while keeping the DTSTART day; missing dates are skipped without consuming `COUNT`.
@@ -27,6 +28,9 @@ All notable changes to Deskbar are documented here.
 - On-demand calendar loading supports non-recurring floating local event times using the display time zone, with explicit handling of daylight-saving transitions.
 - Explicit, cancellable Island day loading from configured CalDAV accounts for supported all-day and UTC events; unsupported data and account errors prevent partial results.
 - Internal, cancellable CalDAV day query filters supported non-recurring all-day and UTC events using local-day boundaries; unsupported event forms fail explicitly.
+
+### Fixed
+- `COUNT` excludes selector matches before `DTSTART` consistently across later monthly and yearly recurrence periods.
 - Internal all-day and UTC base-interval calculation from iCalendar start, end and duration fields; recurrence and local-time resolution remain pending.
 - Internal iCalendar event-duration parsing preserves calendar days separately from elapsed clock time and rejects conflicting end/duration fields.
 - Internal decoding of iCalendar UID and SUMMARY text escapes while retaining their original source properties.
