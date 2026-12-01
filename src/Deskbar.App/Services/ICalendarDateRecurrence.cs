@@ -1059,7 +1059,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return monthDays.ToArray();
     }
 
-    private static int[] ParseMonths(string value)
+    internal static int[] ParseMonths(string value)
     {
         var months = new List<int>();
         var seen = new HashSet<int>();
@@ -1336,7 +1336,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return count;
     }
 
-    private static uint YearlyMonthDayMask(
+    internal static uint YearlyMonthDayMask(
         int year, int month, int defaultDay, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
         bool byMonthSpecified)
     {
@@ -1722,7 +1722,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return prefix;
     }
 
-    private static int CountYearlySelectedOccurrencesBefore(
+    internal static int CountYearlySelectedOccurrencesBefore(
         int year, int[] months, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
         int defaultDay, bool byMonthSpecified, int month, int day, int[]? positions)
     {

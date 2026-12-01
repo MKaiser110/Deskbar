@@ -7,6 +7,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
     ICalendarDateRecurrenceFrequency Frequency,
     byte WeekdayMask,
     int[]? MonthDays,
+    int[]? Months,
     ICalendarRecurrenceByDay[]? MonthWeekdays,
     int? Count,
     DateTime? UntilUtc)
@@ -41,6 +42,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
         DateTime? untilUtc = null;
         ICalendarRecurrenceByDay[]? byDays = null;
         int[]? monthDays = null;
+        int[]? months = null;
         ICalendarRecurrenceByDay[]? monthWeekdays = null;
         foreach (var part in property.Value.Split(';'))
         {
@@ -105,6 +107,14 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
                 }
                 monthDays = ICalendarDateRecurrence.ParseMonthDays(value);
             }
+            else if (name.Equals("BYMONTH", StringComparison.OrdinalIgnoreCase))
+            {
+                if (months is not null)
+                {
+                    throw new InvalidDataException("An iCalendar recurrence rule has duplicate BYMONTH.");
+                }
+                months = ICalendarDateRecurrence.ParseMonths(value);
+            }
             else
             {
                 throw new NotSupportedException("This timed recurrence rule contains unsupported parts.");
@@ -150,9 +160,15 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
                 throw new NotSupportedException("Timed BYDAY is supported only for weekly or monthly UTC recurrence.");
             }
         }
-        if (monthDays is not null && recurrenceFrequency != ICalendarDateRecurrenceFrequency.Monthly)
+        if (monthDays is not null &&
+            recurrenceFrequency is not (ICalendarDateRecurrenceFrequency.Monthly or
+                ICalendarDateRecurrenceFrequency.Yearly))
         {
-            throw new NotSupportedException("Timed BYMONTHDAY is supported only for monthly UTC recurrence.");
+            throw new NotSupportedException("Timed BYMONTHDAY is supported only for monthly or yearly UTC recurrence.");
+        }
+        if (months is not null && recurrenceFrequency != ICalendarDateRecurrenceFrequency.Yearly)
+        {
+            throw new NotSupportedException("Timed BYMONTH is supported only for yearly UTC recurrence.");
         }
         if (count is not null && untilUtc is not null)
         {
@@ -174,7 +190,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
         }
 
         return new ICalendarUtcDateTimeRecurrence(
-            intervalDays, recurrenceFrequency.Value, weekdayMask, monthDays, monthWeekdays, count, untilUtc);
+            intervalDays, recurrenceFrequency.Value, weekdayMask, monthDays, months, monthWeekdays, count, untilUtc);
     }
 
     public static IReadOnlySet<DateTime> ReadDates(
@@ -257,6 +273,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
         var recurrenceInterval = Interval;
         var recurrenceWeekdayMask = WeekdayMask;
         var recurrenceMonthDays = MonthDays;
+        var recurrenceMonths = Months;
         var recurrenceMonthWeekdays = MonthWeekdays;
         var recurrenceCount = Count;
         var recurrenceUntilUtc = UntilUtc;
@@ -312,9 +329,24 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
         {
             AddMonthlyOccurrences(DateOnly.FromDateTime(baseInterval.Start));
         }
+        else if (Frequency == ICalendarDateRecurrenceFrequency.Yearly &&
+            (recurrenceMonthDays is not null || recurrenceMonths is not null))
+        {
+            var startDay = DateOnly.FromDateTime(baseInterval.Start);
+            if (recurrenceMonthDays is not null &&
+                !ICalendarDateRecurrence.MatchesMonthDay(recurrenceMonthDays, startDay))
+            {
+                throw new InvalidDataException("A yearly timed BYMONTHDAY rule must include DTSTART's day.");
+            }
+            if (recurrenceMonths is not null && Array.BinarySearch(recurrenceMonths, startDay.Month) < 0)
+            {
+                throw new InvalidDataException("A yearly timed BYMONTH rule must include DTSTART's month.");
+            }
+            AddYearlyOccurrences(startDay, recurrenceMonthDays, recurrenceMonths);
+        }
         else if (Frequency == ICalendarDateRecurrenceFrequency.Yearly)
         {
-            AddYearlyOccurrences(DateOnly.FromDateTime(baseInterval.Start));
+            AddYearlyOccurrences(DateOnly.FromDateTime(baseInterval.Start), null, null);
         }
         else
         {
@@ -660,7 +692,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
             }
         }
 
-        void AddYearlyOccurrences(DateOnly startDay)
+        void AddYearlyOccurrences(DateOnly startDay, int[]? monthDays, int[]? months)
         {
             var ticksPerDay = TimeSpan.TicksPerDay;
             var timeOfDayTicks = startTicks % ticksPerDay;
@@ -691,12 +723,20 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
                 return;
             }
 
-            var selectedMonths = new[] { startDay.Month };
+            var selectedMonths = months ?? (monthDays is not null
+                ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                : [startDay.Month]);
+            var byMonthSpecified = months is not null;
             var countPrefix = recurrenceCount is not null
                 ? ICalendarDateRecurrence.BuildYearlyCountPrefix(
-                    startDay.Year, recurrenceInterval, selectedMonths, null, null,
-                    startDay.Day, byMonthSpecified: false, positions: null)
+                    startDay.Year, recurrenceInterval, selectedMonths, monthDays, null,
+                    startDay.Day, byMonthSpecified, positions: null)
                 : null;
+            var datesBeforeStart = recurrenceCount is not null
+                ? ICalendarDateRecurrence.CountYearlySelectedOccurrencesBefore(
+                    startDay.Year, selectedMonths, monthDays, null, startDay.Day, byMonthSpecified,
+                    startDay.Month, startDay.Day, positions: null)
+                : 0;
             var candidateLimit = (long)limit + (exceptionDates?.Count ?? 0);
             var candidateCount = 0L;
             var stop = false;
@@ -705,42 +745,67 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var year = (int)(startDay.Year + period * recurrenceInterval);
-                if (startDay.Day > DateTime.DaysInMonth(year, startDay.Month))
+                foreach (var month in selectedMonths)
                 {
-                    continue;
-                }
+                    if (period == 0 && month < startDay.Month)
+                    {
+                        continue;
+                    }
 
-                var occurrenceDay = new DateOnly(year, startDay.Month, startDay.Day);
-                if (occurrenceDay < firstStartDay || occurrenceDay > lastStartDay)
-                {
-                    continue;
-                }
+                    var daysInMonth = DateTime.DaysInMonth(year, month);
+                    var matchingDays = ICalendarDateRecurrence.YearlyMonthDayMask(
+                        year, month, startDay.Day, monthDays, null, byMonthSpecified);
+                    for (var dayOfMonth = 1; dayOfMonth <= daysInMonth; dayOfMonth++)
+                    {
+                        if ((matchingDays & (1U << (dayOfMonth - 1))) == 0)
+                        {
+                            continue;
+                        }
 
-                var occurrenceTicks = (long)occurrenceDay.DayNumber * ticksPerDay + timeOfDayTicks;
-                if (recurrenceUntilUtc is { } untilUtc && occurrenceTicks > untilUtc.Ticks)
-                {
-                    break;
-                }
-                if (recurrenceCount is { } count &&
-                    ICalendarDateRecurrence.YearlyOccurrenceCountThrough(
-                        period, startDay.Month, startDay.Day, startDay.Year, recurrenceInterval,
-                        selectedMonths, null, null, startDay.Day, byMonthSpecified: false,
-                        positions: null, countPrefix!, datesBeforeStart: 0) > count)
-                {
-                    break;
-                }
+                        var occurrenceDay = new DateOnly(year, month, dayOfMonth);
+                        if (occurrenceDay < firstStartDay)
+                        {
+                            continue;
+                        }
+                        if (occurrenceDay > lastStartDay)
+                        {
+                            stop = true;
+                            break;
+                        }
 
-                var occurrence = new DateTime(occurrenceTicks, DateTimeKind.Utc);
-                if (!OverlapsRange(occurrence))
-                {
-                    continue;
-                }
-                if (++candidateCount > candidateLimit)
-                {
-                    throw new InvalidDataException("The selected day contains too many events.");
-                }
+                        var occurrenceTicks = (long)occurrenceDay.DayNumber * ticksPerDay + timeOfDayTicks;
+                        if (recurrenceUntilUtc is { } untilUtc && occurrenceTicks > untilUtc.Ticks)
+                        {
+                            stop = true;
+                            break;
+                        }
+                        if (recurrenceCount is { } count &&
+                            ICalendarDateRecurrence.YearlyOccurrenceCountThrough(
+                                period, month, dayOfMonth, startDay.Year, recurrenceInterval,
+                                selectedMonths, monthDays, null, startDay.Day, byMonthSpecified,
+                                positions: null, countPrefix!, datesBeforeStart) > count)
+                        {
+                            stop = true;
+                            break;
+                        }
 
-                AddOccurrence(occurrence);
+                        var occurrence = new DateTime(occurrenceTicks, DateTimeKind.Utc);
+                        if (!OverlapsRange(occurrence))
+                        {
+                            continue;
+                        }
+                        if (++candidateCount > candidateLimit)
+                        {
+                            throw new InvalidDataException("The selected day contains too many events.");
+                        }
+
+                        AddOccurrence(occurrence);
+                    }
+                    if (stop)
+                    {
+                        break;
+                    }
+                }
             }
         }
     }

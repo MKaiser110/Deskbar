@@ -90,7 +90,8 @@ public sealed class CalDavDayQueryTests
     [InlineData("RRULE:FREQ=YEARLY;BYDAY=MO\n")]
     [InlineData("RRULE:FREQ=DAILY;BYMONTHDAY=1\n")]
     [InlineData("RRULE:FREQ=WEEKLY;BYMONTHDAY=1\n")]
-    [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=1\n")]
+    [InlineData("RRULE:FREQ=DAILY;BYMONTH=1\n")]
+    [InlineData("RRULE:FREQ=MONTHLY;BYMONTH=1\n")]
     [InlineData("EXRULE:FREQ=DAILY\n")]
     [InlineData("RECURRENCE-ID:20260302T120000Z\n")]
     public async Task UnsupportedRecurrenceFailsInsteadOfReturningPartialResults(string recurrence)
@@ -599,6 +600,161 @@ public sealed class CalDavDayQueryTests
     }
 
     [Theory]
+    [InlineData(2026, 1, 31, true)]
+    [InlineData(2026, 2, 28, false)]
+    [InlineData(2026, 3, 31, true)]
+    [InlineData(2026, 7, 31, true)]
+    [InlineData(2026, 10, 31, false)]
+    public async Task YearlyUtcTimedByMonthDaySelectsAllMonthsAndSkipsMissingDates(
+        int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260131T120000Z\nRRULE:FREQ=YEARLY;BYMONTHDAY=31;COUNT=4\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+    }
+
+    [Theory]
+    [InlineData(2024, 2, 29, true)]
+    [InlineData(2024, 3, 31, true)]
+    [InlineData(2025, 2, 28, true)]
+    [InlineData(2025, 3, 31, false)]
+    public async Task YearlyUtcTimedByMonthAndByMonthDayUseTheirIntersection(
+        int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20240229T120000Z\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=2,3;BYMONTHDAY=-1;COUNT=3\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+    }
+
+    [Theory]
+    [InlineData(2026, 1, 15, true)]
+    [InlineData(2026, 3, 15, true)]
+    [InlineData(2027, 1, 15, false)]
+    [InlineData(2028, 1, 15, true)]
+    [InlineData(2028, 3, 15, false)]
+    public async Task YearlyUtcTimedByMonthHonorsIntervalAndCount(
+        int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260115T120000Z\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=1,3;INTERVAL=2;COUNT=3\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedByMonthSkipsMissingLeapDayWithoutConsumingCount()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20240229T120000Z\nRRULE:FREQ=YEARLY;BYMONTH=2,3;COUNT=3\n"));
+
+        var start = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var firstYearMarch = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 3, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var missingLeapDay = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2025, 2, 28), TimeZoneInfo.Utc, CancellationToken.None);
+        var secondYearMarch = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2025, 3, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2028, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Single(start);
+        Assert.Single(firstYearMarch);
+        Assert.Empty(missingLeapDay);
+        Assert.Single(secondYearMarch);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedByMonthDayDoesNotCountSelectedDatesBeforeStart()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260228T120000Z\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=1,2;BYMONTHDAY=1,-1;COUNT=2\n"));
+
+        var start = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 2, 28), TimeZoneInfo.Utc, CancellationToken.None);
+        var nextYearFirstOccurrence = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2027, 1, 1), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2027, 1, 31), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2026, 2, 28, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(start).BaseInterval.Start);
+        Assert.Single(nextYearFirstOccurrence);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedByMonthDayCountRemainsCorrectAcrossGregorianCycle()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:16000131T120000Z\n" +
+            "RRULE:FREQ=YEARLY;BYMONTHDAY=1,-1;INTERVAL=2;COUNT=4799\n"));
+
+        var lastCounted = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(1998, 12, 31), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2000, 1, 1), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(1998, 12, 31, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(lastCounted).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedByMonthDayUsesInclusiveUntil()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20240229T120000Z\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=2,3;BYMONTHDAY=-1;UNTIL=20250331T120000Z\n"));
+
+        var until = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2025, 3, 31), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterUntil = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 31), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2025, 3, 31, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(until).BaseInterval.Start);
+        Assert.Empty(afterUntil);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedByMonthDayMustIncludeTheStartDate()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260115T120000Z\nRRULE:FREQ=YEARLY;BYMONTHDAY=16\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(
+                Account(), new DateOnly(2026, 1, 15), TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedByMonthMustIncludeTheStartMonth()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20260227T120000Z\nRRULE:FREQ=YEARLY;BYMONTH=3\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(
+                Account(), new DateOnly(2026, 2, 27), TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Theory]
     [InlineData(2026, 2, 18, true)]
     [InlineData(2026, 2, 25, false)]
     [InlineData(2026, 3, 4, true)]
@@ -836,6 +992,12 @@ public sealed class CalDavDayQueryTests
     [InlineData("RRULE:FREQ=MONTHLY;BYMONTHDAY=0\n")]
     [InlineData("RRULE:FREQ=MONTHLY;BYMONTHDAY=-32\n")]
     [InlineData("RRULE:FREQ=MONTHLY;BYMONTHDAY=31,31\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=0\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=32\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYMONTH=0\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYMONTH=13\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYMONTH=2,2\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYMONTH=1;BYMONTH=2\n")]
     [InlineData("RRULE:FREQ=DAILY\nRDATE;VALUE=DATE:20260302\n")]
     [InlineData("RRULE:FREQ=DAILY\nEXDATE;VALUE=DATE:20260302\n")]
     public async Task InvalidTimedRecurrenceValuesFailWithoutPartialResults(string recurrence)
