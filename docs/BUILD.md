@@ -22,6 +22,14 @@ On an isolated desktop, manually verify the Calendar tab by navigating between m
 
 On an isolated desktop, add a pinned executable and verify it launches, then click it again while its window is open and verify activation rather than a duplicate launch. Start an unpinned app and verify a grouped Dock button appears without polling; close its window and verify the button disappears. Open multiple top-level windows from one unpinned process and verify the button menu activates the selected window. Check a minimized window restores without changing a maximized or arranged layout, and test that right-clicking app buttons still opens the Dock menu. Native WinEvent delivery and these interactive flows have not yet been tested.
 
+The live window grouping and multiple-window menu can also be smoke-tested on an unlocked, non-fullscreen desktop after a Release x64 build:
+
+```powershell
+powershell.exe -STA -File .\tests\Deskbar.IntegrationTests\RunningAppsSmoke.ps1
+```
+
+The test opens a small temporary foreground anchor and two WinForms windows in its own PowerShell process, checks the Dock group and menu through UI Automation, closes the windows, and exits Deskbar normally. It reads pinned-app settings to account for a pinned PowerShell launcher and does not modify settings. Deskbar intentionally hides overlays on a fullscreen monitor, so do not run this while another fullscreen window is active. The test does not select a menu item or verify foreground activation, which remains subject to Windows foreground-lock policy.
+
 On an isolated Windows user profile, test **CalDAV-Konten...** with synthetic credentials and a non-routable HTTPS URL: add, close and reopen, cancel a removal, then remove and verify the corresponding test credential is gone. Check that no password appears in settings JSON and that adding/removing does not request the network or modify a remote calendar. Do not use real credentials for this probe. The separate **Verbindung testen** button intentionally contacts the selected server; verify success, failure and dialog-close cancellation using a separately authorized test provider or isolated trusted mock. UI, native credential writes and real providers have not yet been validated interactively.
 
 For the interactive display-notification smoke test, build Release x64, close any running Deskbar instance and run on an unlocked desktop:
