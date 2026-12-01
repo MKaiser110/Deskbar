@@ -11,6 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
+- Monthly all-day series can combine `BYMONTHDAY` and `BYDAY`; only dates matching both selectors are included.
 - Monthly all-day series support weekday and ordinal `BYDAY` selections, including negative ordinals such as `-1FR`; overlapping selectors are deduplicated.
 - Yearly all-day series can select multiple `BYMONTH` values while keeping the DTSTART day; missing dates are skipped without consuming `COUNT`.
 - Monthly all-day series can select multiple positive or negative `BYMONTHDAY` values; nonexistent dates are skipped without consuming `COUNT`.

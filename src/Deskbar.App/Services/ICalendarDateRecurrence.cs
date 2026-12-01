@@ -170,10 +170,6 @@ internal readonly record struct ICalendarDateRecurrence(
         {
             throw new NotSupportedException("BYMONTH is supported only for yearly all-day recurrence.");
         }
-        if (monthDays is not null && monthWeekdays is not null)
-        {
-            throw new NotSupportedException("Combining BYMONTHDAY and BYDAY is not supported for monthly recurrence.");
-        }
         if (count is not null && until is not null)
         {
             throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
@@ -413,6 +409,11 @@ internal readonly record struct ICalendarDateRecurrence(
             {
                 return;
             }
+            if (recurrenceMonthDays is not null && recurrenceMonthWeekdays is not null)
+            {
+                AddMonthlyCombinedOccurrences();
+                return;
+            }
             if (recurrenceMonthDays is not null)
             {
                 AddMonthlyMonthDayOccurrences();
@@ -555,6 +556,87 @@ internal readonly record struct ICalendarDateRecurrence(
                         MonthlyMonthDayOccurrenceCountThrough(
                             period, occurrenceDays[index], startMonthIndex, recurrenceInterval, selectedMonthDays,
                             countPrefix!, daysBeforeStart) > count)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (++candidateCount > candidateLimit)
+                    {
+                        throw new InvalidDataException("The selected day contains too many events.");
+                    }
+
+                    AddOccurrence(occurrenceDay);
+                }
+            }
+        }
+
+        void AddMonthlyCombinedOccurrences()
+        {
+            if (daysSinceStart < 0)
+            {
+                return;
+            }
+
+            var selectedMonthDays = recurrenceMonthDays ??
+                throw new InvalidOperationException("The monthly BYMONTHDAY values are unavailable.");
+            var selectedWeekdays = recurrenceMonthWeekdays ??
+                throw new InvalidOperationException("The monthly BYDAY values are unavailable.");
+            var firstDayNumber = Math.Max(
+                (long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
+            var firstMonth = DateOnly.FromDayNumber((int)firstDayNumber);
+            var startMonthIndex = MonthIndex(startDay);
+            var firstMonthDelta = MonthIndex(firstMonth) - startMonthIndex;
+            var firstPeriod = Math.Max(0, (firstMonthDelta + recurrenceInterval - 1) / recurrenceInterval);
+            var lastPeriod = (MonthIndex(day) - startMonthIndex) / recurrenceInterval;
+            if (firstPeriod > lastPeriod)
+            {
+                return;
+            }
+
+            var countPrefix = recurrenceCount is not null
+                ? BuildMonthlyCombinedCountPrefix(startMonthIndex, recurrenceInterval, selectedMonthDays, selectedWeekdays)
+                : null;
+            var candidateLimit = limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0;
+            var daysBeforeStart = CountMonthlyCombinedMatches(
+                startDay.Year, startDay.Month, selectedMonthDays, selectedWeekdays, 1, startDay.Day - 1);
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                var targetMonth = startMonthIndex + period * recurrenceInterval;
+                var year = (int)(targetMonth / 12) + 1;
+                var month = (int)(targetMonth % 12) + 1;
+                var daysInMonth = DateTime.DaysInMonth(year, month);
+                var matchingDays = MonthDayMask(
+                    daysInMonth, selectedMonthDays) &
+                    MonthWeekdayMask(year, month, selectedWeekdays);
+                for (var monthDay = 1; monthDay <= daysInMonth; monthDay++)
+                {
+                    if ((matchingDays & (1U << (monthDay - 1))) == 0)
+                    {
+                        continue;
+                    }
+
+                    var occurrenceDay = new DateOnly(year, month, monthDay);
+                    if (occurrenceDay.DayNumber < firstDayNumber)
+                    {
+                        continue;
+                    }
+                    if (occurrenceDay > day)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceUntil is { } untilDate && occurrenceDay > untilDate)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceCount is { } count &&
+                        MonthlyCombinedOccurrenceCountThrough(
+                            period, monthDay, startMonthIndex, recurrenceInterval, selectedMonthDays,
+                            selectedWeekdays, countPrefix!, daysBeforeStart) > count)
                     {
                         stop = true;
                         break;
@@ -930,23 +1012,45 @@ internal readonly record struct ICalendarDateRecurrence(
         return count;
     }
 
-    private static int CountMonthDayMatches(
-        int daysInMonth, int[] monthDays, int firstDay, int lastDay)
+    private static int CountMonthlyCombinedMatches(
+        int year, int month, int[] monthDays, ICalendarRecurrenceByDay[] weekdays, int firstDay, int lastDay)
     {
-        var dayMask = 0U;
+        var daysInMonth = DateTime.DaysInMonth(year, month);
+        var matchingDays = MonthDayMask(daysInMonth, monthDays) & MonthWeekdayMask(year, month, weekdays);
         var count = 0;
+        for (var day = firstDay; day <= lastDay; day++)
+        {
+            if ((matchingDays & (1U << (day - 1))) != 0)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static uint MonthDayMask(int daysInMonth, int[] monthDays)
+    {
+        uint matchingDays = 0;
         foreach (var monthDay in monthDays)
         {
             var day = monthDay > 0 ? monthDay : daysInMonth + monthDay + 1;
-            if (day < firstDay || day > lastDay || day > daysInMonth)
+            if (day is >= 1 && day <= daysInMonth)
             {
-                continue;
+                matchingDays |= 1U << (day - 1);
             }
+        }
+        return matchingDays;
+    }
 
-            var bit = 1U << (day - 1);
-            if ((dayMask & bit) == 0)
+    private static int CountMonthDayMatches(
+        int daysInMonth, int[] monthDays, int firstDay, int lastDay)
+    {
+        var matchingDays = MonthDayMask(daysInMonth, monthDays);
+        var count = 0;
+        for (var day = firstDay; day <= lastDay; day++)
+        {
+            if ((matchingDays & (1U << (day - 1))) != 0)
             {
-                dayMask |= bit;
                 count++;
             }
         }
@@ -1091,6 +1195,41 @@ internal readonly record struct ICalendarDateRecurrence(
         var month = (int)(targetMonthIndex % 12) + 1;
         return countBeforePeriod +
             CountMonthlyWeekdayMatches(year, month, weekdays, 1, dayOfMonth) -
+            (period == 0 ? daysBeforeStart : 0);
+    }
+
+    private static int[] BuildMonthlyCombinedCountPrefix(
+        long startMonthIndex, int interval, int[] monthDays, ICalendarRecurrenceByDay[] weekdays)
+    {
+        const int gregorianCycleMonths = 4_800;
+        var cycleLength = gregorianCycleMonths / GreatestCommonDivisor(interval % gregorianCycleMonths, gregorianCycleMonths);
+        var prefix = new int[cycleLength + 1];
+        for (var period = 0; period < cycleLength; period++)
+        {
+            var monthIndex = (startMonthIndex % gregorianCycleMonths + (long)period * interval) %
+                gregorianCycleMonths;
+            var year = (int)(monthIndex / 12) + 1;
+            var month = (int)(monthIndex % 12) + 1;
+            prefix[period + 1] = prefix[period] +
+                CountMonthlyCombinedMatches(
+                    year, month, monthDays, weekdays, 1, DateTime.DaysInMonth(year, month));
+        }
+        return prefix;
+    }
+
+    private static long MonthlyCombinedOccurrenceCountThrough(
+        long period, int dayOfMonth, long startMonthIndex, int interval, int[] monthDays,
+        ICalendarRecurrenceByDay[] weekdays, int[] prefix, int daysBeforeStart)
+    {
+        var cycleLength = prefix.Length - 1;
+        var fullCycles = period / cycleLength;
+        var remainder = (int)(period % cycleLength);
+        var countBeforePeriod = fullCycles * prefix[cycleLength] + prefix[remainder];
+        var targetMonthIndex = startMonthIndex + period * interval;
+        var year = (int)(targetMonthIndex / 12) + 1;
+        var month = (int)(targetMonthIndex % 12) + 1;
+        return countBeforePeriod +
+            CountMonthlyCombinedMatches(year, month, monthDays, weekdays, 1, dayOfMonth) -
             (period == 0 ? daysBeforeStart : 0);
     }
 
