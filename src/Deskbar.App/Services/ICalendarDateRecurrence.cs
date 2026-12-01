@@ -1636,7 +1636,7 @@ internal readonly record struct ICalendarDateRecurrence(
             daysBeforeStart;
     }
 
-    private static int[] BuildYearlyCountPrefix(
+    internal static int[] BuildYearlyCountPrefix(
         int startYear, int interval, int[] months, int[]? monthDays,
         ICalendarRecurrenceByDay[]? weekdays, int defaultDay, bool byMonthSpecified, int[]? positions)
     {
@@ -1727,7 +1727,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return count;
     }
 
-    private static long YearlyOccurrenceCountThrough(
+    internal static long YearlyOccurrenceCountThrough(
         long period, int month, int day, int startYear, int interval, int[] months, int[]? monthDays,
         ICalendarRecurrenceByDay[]? weekdays, int defaultDay, bool byMonthSpecified, int[]? positions, int[] prefix,
         int datesBeforeStart)

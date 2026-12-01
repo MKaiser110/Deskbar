@@ -88,6 +88,7 @@ public sealed class CalDavDayQueryTests
     [Theory]
     [InlineData("RRULE:FREQ=MONTHLY;BYDAY=MO\n")]
     [InlineData("RRULE:FREQ=DAILY;BYDAY=MO\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYDAY=MO\n")]
     [InlineData("EXRULE:FREQ=DAILY\n")]
     [InlineData("RECURRENCE-ID:20260302T120000Z\n")]
     public async Task UnsupportedRecurrenceFailsInsteadOfReturningPartialResults(string recurrence)
@@ -216,6 +217,86 @@ public sealed class CalDavDayQueryTests
         Assert.Empty(excluded);
         Assert.Equal(new DateTime(2026, 4, 30, 12, 0, 0, DateTimeKind.Utc),
             Assert.Single(addition).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Theory]
+    [InlineData(2024, 12, 25, true)]
+    [InlineData(2025, 12, 25, false)]
+    [InlineData(2026, 12, 25, true)]
+    [InlineData(2028, 12, 25, true)]
+    [InlineData(2030, 12, 25, false)]
+    public async Task ExpandsYearlyUtcTimedSeriesWithIntervalAndCount(
+        int year, int month, int day, bool expected)
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20241225T140000Z\nDTEND:20241225T150000Z\n" +
+            "RRULE:FREQ=YEARLY;INTERVAL=2;COUNT=3\n"));
+
+        var result = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(year, month, day), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(expected ? 1 : 0, result.Count);
+        if (expected)
+        {
+            var interval = Assert.Single(result).BaseInterval;
+            Assert.Equal(new DateTime(year, month, day, 14, 0, 0, DateTimeKind.Utc), interval.Start);
+            Assert.Equal(new DateTime(year, month, day, 15, 0, 0, DateTimeKind.Utc), interval.EndExclusive);
+        }
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedLeapDaySkipsNonLeapYearsWithoutConsumingCount()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20240229T120000Z\nRRULE:FREQ=YEARLY;COUNT=3\n"));
+
+        var start = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2024, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var nonLeapYear = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2025, 2, 28), TimeZoneInfo.Utc, CancellationToken.None);
+        var second = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2028, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var third = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2032, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2036, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Single(start);
+        Assert.Empty(nonLeapYear);
+        Assert.Single(second);
+        Assert.Single(third);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedUntilIsInclusiveForLeapDaySeries()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:20240229T120000Z\nRRULE:FREQ=YEARLY;UNTIL=20280229T120000Z\n"));
+
+        var until = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2028, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterUntil = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2032, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2028, 2, 29, 12, 0, 0, DateTimeKind.Utc),
+            Assert.Single(until).BaseInterval.Start);
+        Assert.Empty(afterUntil);
+    }
+
+    [Fact]
+    public async Task YearlyUtcTimedLeapDayCountRemainsCorrectAcrossGregorianCycle()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART:16000229T120000Z\nRRULE:FREQ=YEARLY;COUNT=98\n"));
+
+        var lastCountedLeapYear = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2000, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2004, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Single(lastCountedLeapYear);
         Assert.Empty(afterCount);
     }
 

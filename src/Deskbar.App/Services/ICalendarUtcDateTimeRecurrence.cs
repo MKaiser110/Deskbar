@@ -108,11 +108,12 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
             "DAILY" => ICalendarDateRecurrenceFrequency.Daily,
             "WEEKLY" => ICalendarDateRecurrenceFrequency.Weekly,
             "MONTHLY" => ICalendarDateRecurrenceFrequency.Monthly,
+            "YEARLY" => ICalendarDateRecurrenceFrequency.Yearly,
             _ => (ICalendarDateRecurrenceFrequency?)null
         };
         if (recurrenceFrequency is null)
         {
-            throw new NotSupportedException("Only daily, weekly, and monthly UTC recurrence is supported for timed events.");
+            throw new NotSupportedException("Only daily, weekly, monthly, and yearly UTC recurrence is supported for timed events.");
         }
         byte weekdayMask = 0;
         if (byDays is not null)
@@ -140,6 +141,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
         {
             ICalendarDateRecurrenceFrequency.Weekly => 7,
             ICalendarDateRecurrenceFrequency.Monthly => 0,
+            ICalendarDateRecurrenceFrequency.Yearly => 0,
             _ => 1
         };
         if (daysPerPeriod != 0 &&
@@ -238,7 +240,8 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
             ICalendarDateRecurrenceFrequency.Daily => 1L,
             ICalendarDateRecurrenceFrequency.Weekly => 7L,
             ICalendarDateRecurrenceFrequency.Monthly => 0L,
-            _ => throw new NotSupportedException("Only daily, weekly, and monthly UTC recurrence is supported for timed events.")
+            ICalendarDateRecurrenceFrequency.Yearly => 0L,
+            _ => throw new NotSupportedException("Only daily, weekly, monthly, and yearly UTC recurrence is supported for timed events.")
         };
         if (Interval <= 0 ||
             (daysPerPeriod != 0 &&
@@ -267,6 +270,10 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
         else if (Frequency == ICalendarDateRecurrenceFrequency.Monthly)
         {
             AddMonthlyOccurrences(DateOnly.FromDateTime(baseInterval.Start));
+        }
+        else if (Frequency == ICalendarDateRecurrenceFrequency.Yearly)
+        {
+            AddYearlyOccurrences(DateOnly.FromDateTime(baseInterval.Start));
         }
         else
         {
@@ -493,6 +500,90 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(
                 if (recurrenceCount is { } count &&
                     ICalendarDateRecurrence.MonthlyOccurrenceCountThrough(
                         period, startDay.Day, countPrefix) > count)
+                {
+                    break;
+                }
+
+                var occurrence = new DateTime(occurrenceTicks, DateTimeKind.Utc);
+                if (!OverlapsRange(occurrence))
+                {
+                    continue;
+                }
+                if (++candidateCount > candidateLimit)
+                {
+                    throw new InvalidDataException("The selected day contains too many events.");
+                }
+
+                AddOccurrence(occurrence);
+            }
+        }
+
+        void AddYearlyOccurrences(DateOnly startDay)
+        {
+            var ticksPerDay = TimeSpan.TicksPerDay;
+            var timeOfDayTicks = startTicks % ticksPerDay;
+            var firstStartTicks = durationTicks == 0
+                ? rangeStartTicks
+                : rangeStartTicks > durationTicks
+                    ? rangeStartTicks - durationTicks + 1
+                    : 0;
+            firstStartTicks = Math.Max(firstStartTicks, startTicks);
+            var firstStartDay = DateOnly.FromDayNumber((int)(firstStartTicks / ticksPerDay));
+            var lastStartDayTicks = rangeEndTicks - 1 - timeOfDayTicks;
+            if (lastStartDayTicks < 0)
+            {
+                return;
+            }
+
+            var lastStartDay = DateOnly.FromDayNumber((int)(lastStartDayTicks / ticksPerDay));
+            if (lastStartDay < startDay)
+            {
+                return;
+            }
+
+            var firstYearDelta = (long)firstStartDay.Year - startDay.Year;
+            var firstPeriod = Math.Max(0, (firstYearDelta + recurrenceInterval - 1) / recurrenceInterval);
+            var lastPeriod = (lastStartDay.Year - startDay.Year) / recurrenceInterval;
+            if (firstPeriod > lastPeriod)
+            {
+                return;
+            }
+
+            var selectedMonths = new[] { startDay.Month };
+            var countPrefix = recurrenceCount is not null
+                ? ICalendarDateRecurrence.BuildYearlyCountPrefix(
+                    startDay.Year, recurrenceInterval, selectedMonths, null, null,
+                    startDay.Day, byMonthSpecified: false, positions: null)
+                : null;
+            var candidateLimit = (long)limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0L;
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var year = (int)(startDay.Year + period * recurrenceInterval);
+                if (startDay.Day > DateTime.DaysInMonth(year, startDay.Month))
+                {
+                    continue;
+                }
+
+                var occurrenceDay = new DateOnly(year, startDay.Month, startDay.Day);
+                if (occurrenceDay < firstStartDay || occurrenceDay > lastStartDay)
+                {
+                    continue;
+                }
+
+                var occurrenceTicks = (long)occurrenceDay.DayNumber * ticksPerDay + timeOfDayTicks;
+                if (recurrenceUntilUtc is { } untilUtc && occurrenceTicks > untilUtc.Ticks)
+                {
+                    break;
+                }
+                if (recurrenceCount is { } count &&
+                    ICalendarDateRecurrence.YearlyOccurrenceCountThrough(
+                        period, startDay.Month, startDay.Day, startDay.Year, recurrenceInterval,
+                        selectedMonths, null, null, startDay.Day, byMonthSpecified: false,
+                        positions: null, countPrefix!, datesBeforeStart: 0) > count)
                 {
                     break;
                 }

@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 748 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 757 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -66,7 +66,7 @@
 - A Windows Credential Manager adapter stores generic credentials scoped to an account and HTTPS origin without putting passwords in settings JSON. An authenticated-client factory uses the same collection for credential lookup and requests and fails on missing credentials. Synthetic backend and HTTP tests and a read-only native missing-entry probe pass; real writes, real providers and packaged behavior remain unverified.
 - The Dock context menu can add and remove local CalDAV accounts and explicitly test a connection. Settings preserve account IDs, names and HTTPS collection URLs; the password uses Windows Credential Manager. Legacy settings load with an empty account list. Simulated tests cover add/remove, rollback, partial failures, concurrency and shutdown, but real credential writes and account UI have not been tested interactively. The two stores are not atomic, and synchronization is not implemented.
 - Offline Diagnostics and About dialogs expose local version/log/license data without telemetry or update checks.
-- Timed CalDAV recurrence supports daily, weekly and monthly UTC rules with `INTERVAL`, `COUNT` or inclusive UTC `UNTIL`, exact UTC `RDATE`/`EXDATE`, duration preservation and local-day boundary filtering. Monthly rules use DTSTART's day and skip missing dates without consuming `COUNT`. Weekly `BYDAY` supports weekday lists on Monday-based intervals and requires the `DTSTART` weekday; ordinals and custom `WKST` remain unsupported. Synthetic cases and limits are tested; other timed recurrence, UI rendering and real providers remain unverified.
+- Timed CalDAV recurrence supports daily, weekly, monthly and yearly UTC rules with `INTERVAL`, `COUNT` or inclusive UTC `UNTIL`, exact UTC `RDATE`/`EXDATE`, duration preservation and local-day boundary filtering. Monthly and yearly rules use DTSTART's date and skip missing dates without consuming `COUNT`. Weekly `BYDAY` supports weekday lists on Monday-based intervals and requires the `DTSTART` weekday; ordinals and custom `WKST` remain unsupported. Synthetic cases and limits are tested; other timed recurrence, UI rendering and real providers remain unverified.
 
 ## Open
 
