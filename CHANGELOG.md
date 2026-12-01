@@ -11,6 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
+- Yearly all-day series can select multiple `BYMONTH` values while keeping the DTSTART day; missing dates are skipped without consuming `COUNT`.
 - Monthly all-day series can select multiple positive or negative `BYMONTHDAY` values; nonexistent dates are skipped without consuming `COUNT`.
 - All-day yearly calendar series use the month and day from `DTSTART`; non-leap years skip February 29 and do not consume `COUNT`.
 - All-day monthly calendar series recur on the day of month from `DTSTART`; months without that date are skipped and do not consume `COUNT`.

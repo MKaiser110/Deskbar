@@ -11,8 +11,8 @@ internal enum ICalendarDateRecurrenceFrequency
 }
 
 internal readonly record struct ICalendarDateRecurrence(
-    int Interval, ICalendarDateRecurrenceFrequency Frequency, byte WeekdayMask, int[]? MonthDays, int? Count,
-    DateOnly? Until)
+    int Interval, ICalendarDateRecurrenceFrequency Frequency, byte WeekdayMask, int[]? MonthDays, int[]? Months,
+    int? Count, DateOnly? Until)
 {
     private const int MaxDatesPerType = 10_000;
 
@@ -42,6 +42,7 @@ internal readonly record struct ICalendarDateRecurrence(
         DateOnly? until = null;
         byte? weekdays = null;
         int[]? monthDays = null;
+        int[]? months = null;
         foreach (var part in property.Value.Split(';'))
         {
             var equals = part.IndexOf('=');
@@ -104,6 +105,14 @@ internal readonly record struct ICalendarDateRecurrence(
                 }
                 monthDays = ParseMonthDays(value);
             }
+            else if (name.Equals("BYMONTH", StringComparison.OrdinalIgnoreCase))
+            {
+                if (months is not null)
+                {
+                    throw new InvalidDataException("An iCalendar recurrence rule has duplicate BYMONTH.");
+                }
+                months = ParseMonths(value);
+            }
             else
             {
                 throw new NotSupportedException("This iCalendar recurrence rule is not supported.");
@@ -133,12 +142,16 @@ internal readonly record struct ICalendarDateRecurrence(
         {
             throw new NotSupportedException("BYMONTHDAY is supported only for monthly all-day recurrence.");
         }
+        if (months is not null && recurrenceFrequency != ICalendarDateRecurrenceFrequency.Yearly)
+        {
+            throw new NotSupportedException("BYMONTH is supported only for yearly all-day recurrence.");
+        }
         if (count is not null && until is not null)
         {
             throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
         }
         return new ICalendarDateRecurrence(
-            interval ?? 1, recurrenceFrequency.Value, weekdays ?? 0, monthDays, count, until);
+            interval ?? 1, recurrenceFrequency.Value, weekdays ?? 0, monthDays, months, count, until);
     }
 
     public static IReadOnlySet<DateOnly> ReadDates(
@@ -207,6 +220,7 @@ internal readonly record struct ICalendarDateRecurrence(
         var recurrenceInterval = Interval;
         var recurrenceWeekdayMask = WeekdayMask;
         var recurrenceMonthDays = MonthDays;
+        var recurrenceMonths = Months;
         var recurrenceCount = Count;
         var recurrenceUntil = Until;
         if (Frequency == ICalendarDateRecurrenceFrequency.Monthly &&
@@ -214,6 +228,12 @@ internal readonly record struct ICalendarDateRecurrence(
             !MatchesMonthDay(selectedMonthDays, startDay))
         {
             throw new InvalidDataException("A monthly iCalendar recurrence BYMONTHDAY must include DTSTART.");
+        }
+        if (Frequency == ICalendarDateRecurrenceFrequency.Yearly &&
+            recurrenceMonths is { } selectedMonths &&
+            Array.BinarySearch(selectedMonths, startDay.Month) < 0)
+        {
+            throw new InvalidDataException("A yearly iCalendar recurrence BYMONTH must include DTSTART's month.");
         }
         if (Frequency == ICalendarDateRecurrenceFrequency.Yearly)
         {
@@ -515,6 +535,11 @@ internal readonly record struct ICalendarDateRecurrence(
             {
                 return;
             }
+            if (recurrenceMonths is not null)
+            {
+                AddYearlyMonthOccurrences();
+                return;
+            }
 
             var firstDayNumber = Math.Max(
                 (long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
@@ -567,6 +592,82 @@ internal readonly record struct ICalendarDateRecurrence(
                 AddOccurrence(occurrenceDay);
             }
         }
+
+        void AddYearlyMonthOccurrences()
+        {
+            if (daysSinceStart < 0)
+            {
+                return;
+            }
+
+            var selectedMonths = recurrenceMonths ??
+                throw new InvalidOperationException("The yearly BYMONTH values are unavailable.");
+            var firstDayNumber = Math.Max(
+                (long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
+            var firstDate = DateOnly.FromDayNumber((int)firstDayNumber);
+            var firstPeriod = Math.Max(
+                0, ((long)firstDate.Year - startDay.Year + recurrenceInterval - 1) / recurrenceInterval);
+            var lastPeriod = (day.Year - startDay.Year) / recurrenceInterval;
+            if (firstPeriod > lastPeriod)
+            {
+                return;
+            }
+
+            var countPrefix = recurrenceCount is not null
+                ? BuildYearlyMonthCountPrefix(startDay.Year, recurrenceInterval, selectedMonths, startDay.Day)
+                : null;
+            var monthsBeforeStart = CountValidMonthsBefore(
+                selectedMonths, startDay.Year, startDay.Month, startDay.Day);
+            var candidateLimit = limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0;
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                var year = startDay.Year + period * recurrenceInterval;
+                foreach (var month in selectedMonths)
+                {
+                    if (period == 0 && month < startDay.Month)
+                    {
+                        continue;
+                    }
+                    if (startDay.Day > DateTime.DaysInMonth((int)year, month))
+                    {
+                        continue;
+                    }
+
+                    var occurrenceDay = new DateOnly((int)year, month, startDay.Day);
+                    if (occurrenceDay.DayNumber < firstDayNumber)
+                    {
+                        continue;
+                    }
+                    if (occurrenceDay > day)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceUntil is { } untilDate && occurrenceDay > untilDate)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceCount is { } count &&
+                        YearlyMonthOccurrenceCountThrough(
+                            period, month, startDay.Year, recurrenceInterval, selectedMonths, startDay.Day,
+                            countPrefix!, monthsBeforeStart) > count)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (++candidateCount > candidateLimit)
+                    {
+                        throw new InvalidDataException("The selected day contains too many events.");
+                    }
+
+                    AddOccurrence(occurrenceDay);
+                }
+            }
+        }
     }
 
     private static byte ParseWeekdays(string value)
@@ -613,6 +714,27 @@ internal readonly record struct ICalendarDateRecurrence(
             }
         }
         return monthDays.ToArray();
+    }
+
+    private static int[] ParseMonths(string value)
+    {
+        var months = new List<int>();
+        var seen = new HashSet<int>();
+        foreach (var month in value.Split(','))
+        {
+            if (!int.TryParse(month, NumberStyles.None, CultureInfo.InvariantCulture, out var monthNumber) ||
+                monthNumber is < 1 or > 12 || !seen.Add(monthNumber))
+            {
+                throw new InvalidDataException("A yearly BYMONTH value is invalid.");
+            }
+            months.Add(monthNumber);
+            if (months.Count > 12)
+            {
+                throw new InvalidDataException("A yearly BYMONTH contains too many values.");
+            }
+        }
+        months.Sort();
+        return months.ToArray();
     }
 
     private static bool MatchesMonthDay(int[] monthDays, DateOnly date)
@@ -770,6 +892,69 @@ internal readonly record struct ICalendarDateRecurrence(
             prefix[period + 1] = prefix[period] + (DateTime.IsLeapYear((int)year) ? 1 : 0);
         }
         return prefix;
+    }
+
+    private static int[] BuildYearlyMonthCountPrefix(
+        int startYear, int interval, int[] months, int dayOfMonth)
+    {
+        const int gregorianCycleYears = 400;
+        var cycleLength = gregorianCycleYears / GreatestCommonDivisor(interval % gregorianCycleYears, gregorianCycleYears);
+        var prefix = new int[cycleLength + 1];
+        for (var period = 0; period < cycleLength; period++)
+        {
+            var year = ((startYear - 1) % gregorianCycleYears + (long)period * interval) %
+                gregorianCycleYears + 1;
+            prefix[period + 1] = prefix[period] +
+                CountValidMonthsThrough(months, (int)year, 12, dayOfMonth);
+        }
+        return prefix;
+    }
+
+    private static int CountValidMonthsBefore(int[] months, int year, int month, int dayOfMonth)
+    {
+        var count = 0;
+        foreach (var selectedMonth in months)
+        {
+            if (selectedMonth >= month)
+            {
+                break;
+            }
+            if (dayOfMonth <= DateTime.DaysInMonth(year, selectedMonth))
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static int CountValidMonthsThrough(int[] months, int year, int month, int dayOfMonth)
+    {
+        var count = 0;
+        foreach (var selectedMonth in months)
+        {
+            if (selectedMonth > month)
+            {
+                break;
+            }
+            if (dayOfMonth <= DateTime.DaysInMonth(year, selectedMonth))
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static long YearlyMonthOccurrenceCountThrough(
+        long period, int month, int startYear, int interval, int[] months, int dayOfMonth, int[] prefix,
+        int monthsBeforeStart)
+    {
+        var cycleLength = prefix.Length - 1;
+        var fullCycles = period / cycleLength;
+        var remainder = (int)(period % cycleLength);
+        var countBeforeYear = fullCycles * prefix[cycleLength] + prefix[remainder];
+        var targetYear = (int)(startYear + period * interval);
+        return countBeforeYear + CountValidMonthsThrough(months, targetYear, month, dayOfMonth) -
+            (period == 0 ? monthsBeforeStart : 0);
     }
 
     private static long YearlyOccurrenceCountThrough(long period, int interval, int[]? prefix)
