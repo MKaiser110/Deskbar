@@ -11,7 +11,7 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
-- Monthly UTC timed CalDAV recurrence supports positive and negative `BYMONTHDAY` selectors, deduplicates overlapping dates, and skips dates missing from a month without consuming `COUNT`.
+- Monthly UTC timed CalDAV recurrence supports `BYDAY` weekdays and ordinals plus positive/negative `BYMONTHDAY`; selectors intersect, duplicate dates collapse, and missing dates do not consume `COUNT`.
 - Daily, weekly, monthly and yearly UTC timed CalDAV recurrence, including weekly `BYDAY` weekday lists, with `INTERVAL`, `COUNT` or inclusive UTC `UNTIL`, plus exact UTC `RDATE`/`EXDATE` values.
 - Live grouped Dock buttons for unpinned running apps, with activation menus for apps that have multiple open windows.
 - Yearly all-day series support positive and negative `BYSETPOS` positions across each year's selected dates.

@@ -1113,7 +1113,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return false;
     }
 
-    private static bool MatchesMonthWeekday(ICalendarRecurrenceByDay[] selectors, DateOnly date) =>
+    internal static bool MatchesMonthWeekday(ICalendarRecurrenceByDay[] selectors, DateOnly date) =>
         (MonthWeekdayMask(date.Year, date.Month, selectors) & (1U << (date.Day - 1))) != 0;
 
     private static bool MatchesYearlyWeekday(
@@ -1227,7 +1227,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return matchingDays;
     }
 
-    private static uint MonthlySelectorMask(
+    internal static uint MonthlySelectorMask(
         int year, int month, int defaultDay, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays)
     {
         var daysInMonth = DateTime.DaysInMonth(year, month);
@@ -1239,6 +1239,59 @@ internal readonly record struct ICalendarDateRecurrence(
         return monthDays is null || weekdays is null
             ? matchingDays
             : matchingDays & MonthWeekdayMask(year, month, weekdays);
+    }
+
+    internal static int MonthlySelectorMatchCount(
+        int year, int month, int defaultDay, int[]? monthDays,
+        ICalendarRecurrenceByDay[]? weekdays, int firstDay, int lastDay)
+    {
+        var matchingDays = MonthlySelectorMask(year, month, defaultDay, monthDays, weekdays);
+        var count = 0;
+        for (var day = firstDay; day <= lastDay; day++)
+        {
+            if ((matchingDays & (1U << (day - 1))) != 0)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    internal static int[] BuildMonthlySelectorCountPrefix(
+        long startMonthIndex, int interval, int defaultDay, int[]? monthDays,
+        ICalendarRecurrenceByDay[]? weekdays)
+    {
+        const int gregorianCycleMonths = 4_800;
+        var cycleLength = gregorianCycleMonths / GreatestCommonDivisor(interval % gregorianCycleMonths, gregorianCycleMonths);
+        var prefix = new int[cycleLength + 1];
+        for (var period = 0; period < cycleLength; period++)
+        {
+            var monthIndex = (startMonthIndex % gregorianCycleMonths + (long)period * interval) %
+                gregorianCycleMonths;
+            var year = (int)(monthIndex / 12) + 1;
+            var month = (int)(monthIndex % 12) + 1;
+            prefix[period + 1] = prefix[period] +
+                MonthlySelectorMatchCount(
+                    year, month, defaultDay, monthDays, weekdays, 1, DateTime.DaysInMonth(year, month));
+        }
+        return prefix;
+    }
+
+    internal static long MonthlySelectorOccurrenceCountThrough(
+        long period, int dayOfMonth, long startMonthIndex, int interval, int defaultDay,
+        int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays, int[] prefix, int daysBeforeStart)
+    {
+        var cycleLength = prefix.Length - 1;
+        var fullCycles = period / cycleLength;
+        var remainder = (int)(period % cycleLength);
+        var countBeforePeriod = fullCycles * prefix[cycleLength] + prefix[remainder];
+        var targetMonthIndex = startMonthIndex + period * interval;
+        var year = (int)(targetMonthIndex / 12) + 1;
+        var month = (int)(targetMonthIndex % 12) + 1;
+        return countBeforePeriod +
+            MonthlySelectorMatchCount(
+                year, month, defaultDay, monthDays, weekdays, 1, dayOfMonth) -
+            daysBeforeStart;
     }
 
     private static uint MonthlySetPositionMask(uint matchingDays, int daysInMonth, int[] positions)
