@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 700 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
+0.1.0 development shell. The app builds successfully with .NET SDK 10.0.202 and Windows App SDK 1.8.250907003; 712 automated tests pass. Dock densities are 52/60/68 DIP. A latest ten-minute Release idle sample at commit `fb0cf07` measured 1.10% CPU and 164.2 MiB private bytes, exceeding both performance budgets.
 
 ## Implemented
 
@@ -66,10 +66,11 @@
 - A Windows Credential Manager adapter stores generic credentials scoped to an account and HTTPS origin without putting passwords in settings JSON. An authenticated-client factory uses the same collection for credential lookup and requests and fails on missing credentials. Synthetic backend and HTTP tests and a read-only native missing-entry probe pass; real writes, real providers and packaged behavior remain unverified.
 - The Dock context menu can add and remove local CalDAV accounts and explicitly test a connection. Settings preserve account IDs, names and HTTPS collection URLs; the password uses Windows Credential Manager. Legacy settings load with an empty account list. Simulated tests cover add/remove, rollback, partial failures, concurrency and shutdown, but real credential writes and account UI have not been tested interactively. The two stores are not atomic, and synchronization is not implemented.
 - Offline Diagnostics and About dialogs expose local version/log/license data without telemetry or update checks.
+- Timed CalDAV recurrence supports daily UTC rules with `INTERVAL`, `COUNT` or inclusive UTC `UNTIL`, exact UTC `RDATE`/`EXDATE`, duration preservation and local-day boundary filtering. Synthetic cases and limits are tested; timed recurrence outside this subset, UI rendering and real providers remain unverified.
 
 ## Open
 
-- Extend the limited on-demand day view to support recurring events, local event time zones, synchronization and offline states. The editing scope and provider compatibility still need definition and validation.
+- Extend the on-demand day view beyond all-day recurrence and daily UTC timed recurrence to support other timed recurrence rules, local event time zones, synchronization and offline states. Define the editing scope and validate provider compatibility.
 - Validate tray menu interaction and icon restoration after an actual Explorer restart; validate fullscreen activation, live theme changes and physical per-window DPI handling interactively.
 - Validate the actual global hotkey, registration conflicts and shutdown with a real interactive Windows session; synthetic `WM_HOTKEY` does not prove registration or activation.
 - Visually validate fullscreen classification with games, video players and maximized windows.

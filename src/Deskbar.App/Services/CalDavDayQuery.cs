@@ -42,20 +42,37 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     var rule = ReadRecurrence(fields);
                     ICalendarEventBaseInterval? interval = null;
                     ICalendarDateRecurrence? recurrence = null;
+                    ICalendarUtcDateTimeRecurrence? timedRecurrence = null;
                     IReadOnlySet<DateOnly>? exceptionDates = null;
                     IReadOnlySet<DateOnly>? additionalDates = null;
+                    IReadOnlySet<DateTime>? timedExceptionDates = null;
+                    IReadOnlySet<DateTime>? timedAdditionalDates = null;
                     if (rule is not null)
                     {
-                        if (fields.Start is { Kind: not ICalendarDateTimeKind.Date })
+                        if (fields.Start is { Kind: ICalendarDateTimeKind.Date })
                         {
-                            throw new NotSupportedException("Only daily, weekly, monthly, and yearly all-day recurrence is supported.");
+                            recurrence = ICalendarDateRecurrence.Parse(rule);
+                            interval = ICalendarEventBaseInterval.Create(fields, timeZone);
+                            exceptionDates = ICalendarDateRecurrence.ReadDates(fields, "EXDATE", cancellationToken);
+                            additionalDates = ICalendarDateRecurrence.ReadDates(fields, "RDATE", cancellationToken);
                         }
-                        recurrence = ICalendarDateRecurrence.Parse(rule);
-                        interval = ICalendarEventBaseInterval.Create(fields, timeZone);
-                        exceptionDates = ICalendarDateRecurrence.ReadDates(fields, "EXDATE", cancellationToken);
-                        additionalDates = ICalendarDateRecurrence.ReadDates(fields, "RDATE", cancellationToken);
+                        else if (fields.Start is { Kind: ICalendarDateTimeKind.Utc } &&
+                                 fields.End is not { Kind: not ICalendarDateTimeKind.Utc })
+                        {
+                            timedRecurrence = ICalendarUtcDateTimeRecurrence.Parse(rule);
+                            interval = ICalendarEventBaseInterval.Create(fields);
+                            timedExceptionDates = ICalendarUtcDateTimeRecurrence.ReadDates(
+                                fields, "EXDATE", cancellationToken);
+                            timedAdditionalDates = ICalendarUtcDateTimeRecurrence.ReadDates(
+                                fields, "RDATE", cancellationToken);
+                        }
+                        else
+                        {
+                            throw new NotSupportedException(
+                                "Only supported all-day rules and daily UTC timed recurrence are supported.");
+                        }
                     }
-                    if (IsCancelledOrRejectUnsupported(fields, recurrence is not null))
+                    if (IsCancelledOrRejectUnsupported(fields, rule is not null))
                     {
                         continue;
                     }
@@ -64,6 +81,16 @@ internal sealed class CalDavDayQuery(Func<Guid, Uri, CalDavCalendarClient> creat
                     {
                         foreach (var occurrence in dateRecurrence.OnDay(interval, day, MaxEvents - results.Count,
                                      cancellationToken, exceptionDates, additionalDates))
+                        {
+                            results.Add(new CalDavDayEvent(resource.Href, occurrence, IsRecurring: true));
+                        }
+                        continue;
+                    }
+                    if (timedRecurrence is { } utcRecurrence)
+                    {
+                        foreach (var occurrence in utcRecurrence.OnRange(interval, utcStart, utcEnd,
+                                     MaxEvents - results.Count, cancellationToken, timedExceptionDates,
+                                     timedAdditionalDates))
                         {
                             results.Add(new CalDavDayEvent(resource.Href, occurrence, IsRecurring: true));
                         }
