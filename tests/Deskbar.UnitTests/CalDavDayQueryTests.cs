@@ -1332,6 +1332,62 @@ public sealed class CalDavDayQueryTests
     }
 
     [Fact]
+    public async Task YearlyBySetPositionSelectsAcrossTheWholeYear()
+    {
+        var firstMonday = Calendar(Event("first-monday",
+            "DTSTART;VALUE=DATE:20260105\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=1,3;BYDAY=MO;BYSETPOS=1;COUNT=2\n"));
+        var lastMonday = Calendar(Event("last-monday",
+            "DTSTART;VALUE=DATE:20260330\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=1,3;BYDAY=MO;BYSETPOS=-1;COUNT=2\n"));
+
+        var first = await Query(ResponseHandler(firstMonday)).QueryAsync(
+            Account(), new DateOnly(2026, 1, 5), TimeZoneInfo.Utc, CancellationToken.None);
+        var nextFirst = await Query(ResponseHandler(firstMonday)).QueryAsync(
+            Account(), new DateOnly(2027, 1, 4), TimeZoneInfo.Utc, CancellationToken.None);
+        var last = await Query(ResponseHandler(lastMonday)).QueryAsync(
+            Account(), new DateOnly(2026, 3, 30), TimeZoneInfo.Utc, CancellationToken.None);
+        var nextLast = await Query(ResponseHandler(lastMonday)).QueryAsync(
+            Account(), new DateOnly(2027, 3, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var unselected = await Query(ResponseHandler(lastMonday)).QueryAsync(
+            Account(), new DateOnly(2026, 1, 5), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(2026, 1, 5), Assert.Single(first).BaseInterval.Start);
+        Assert.Equal(new DateTime(2027, 1, 4), Assert.Single(nextFirst).BaseInterval.Start);
+        Assert.Equal(new DateTime(2026, 3, 30), Assert.Single(last).BaseInterval.Start);
+        Assert.Equal(new DateTime(2027, 3, 29), Assert.Single(nextLast).BaseInterval.Start);
+        Assert.Empty(unselected);
+    }
+
+    [Fact]
+    public async Task YearlyBySetPositionMustSelectStartDate()
+    {
+        var calendar = Calendar(Event("series",
+            "DTSTART;VALUE=DATE:20260105\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=1,3;BYDAY=MO;BYSETPOS=-1\n"));
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Query(ResponseHandler(calendar)).QueryAsync(
+                Account(), new DateOnly(2026, 1, 5), TimeZoneInfo.Utc, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task YearlyBySetPositionCountSkipsMissingDatesAcrossGregorianCycle()
+    {
+        var calendar = Calendar(Event("leap-day",
+            "DTSTART;VALUE=DATE:16000229\n" +
+            "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29;BYSETPOS=1,-1;COUNT=97\n"));
+
+        var finalCountedDate = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(1996, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+        var afterCount = await Query(ResponseHandler(calendar)).QueryAsync(
+            Account(), new DateOnly(2000, 2, 29), TimeZoneInfo.Utc, CancellationToken.None);
+
+        Assert.Equal(new DateTime(1996, 2, 29), Assert.Single(finalCountedDate).BaseInterval.Start);
+        Assert.Empty(afterCount);
+    }
+
+    [Fact]
     public async Task YearlyByDayCountRemainsCorrectAcrossGregorianCycle()
     {
         var calendar = Calendar(Event("series",
@@ -1842,7 +1898,6 @@ public sealed class CalDavDayQueryTests
     [InlineData("RRULE:FREQ=WEEKLY;BYMONTHDAY=15\n")]
     [InlineData("RRULE:FREQ=MONTHLY;BYMONTH=2\n")]
     [InlineData("RRULE:FREQ=WEEKLY;BYDAY=MO;BYSETPOS=1\n")]
-    [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=1;BYSETPOS=1\n")]
     [InlineData("RRULE:FREQ=WEEKLY;WKST=SU\n")]
     [InlineData("RRULE:FREQ=DAILY;BYDAY=MO\n")]
     [InlineData("RDATE;VALUE=DATE:20260301\n")]
@@ -1875,6 +1930,9 @@ public sealed class CalDavDayQueryTests
     [InlineData("RRULE:FREQ=MONTHLY;BYSETPOS=-32;BYDAY=MO\n")]
     [InlineData("RRULE:FREQ=MONTHLY;BYSETPOS=1,1;BYDAY=MO\n")]
     [InlineData("RRULE:FREQ=MONTHLY;BYSETPOS=1\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYSETPOS=1\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYSETPOS=367;BYMONTH=1\n")]
+    [InlineData("RRULE:FREQ=YEARLY;BYSETPOS=-367;BYMONTH=1\n")]
     [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=0\n")]
     [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=32\n")]
     [InlineData("RRULE:FREQ=YEARLY;BYMONTHDAY=-32\n")]
