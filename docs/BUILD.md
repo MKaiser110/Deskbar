@@ -199,4 +199,4 @@ A tag such as `v0.1.0` starts `.github/workflows/release.yml`. The workflow reje
 
 The PFX secret must contain base64-encoded PKCS#12 bytes. Never place the PFX or password in the repository or in workflow YAML. A release is blocked until a trusted signing certificate and externally managed secrets are available.
 
-Timed UTC recurrence is covered by unit tests for daily `INTERVAL`, `COUNT`, inclusive UTC `UNTIL`, exact UTC `RDATE`/`EXDATE`, duration preservation, local-day boundaries and occurrence limits. Provider-backed UI validation remains pending; verify a daily UTC series and its exceptions with an isolated authorized test calendar before relying on live-provider behavior.
+Timed UTC recurrence is covered by unit tests for daily and weekly intervals, `COUNT`, inclusive UTC `UNTIL`, exact UTC `RDATE`/`EXDATE`, duration preservation, local-day boundaries and occurrence limits. Provider-backed UI validation remains pending; verify daily and weekly UTC series and their exceptions with an isolated authorized test calendar before relying on live-provider behavior.

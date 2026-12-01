@@ -2,7 +2,11 @@ using System.Globalization;
 
 namespace Deskbar.Services;
 
-internal readonly record struct ICalendarUtcDateTimeRecurrence(int Interval, int? Count, DateTime? UntilUtc)
+internal readonly record struct ICalendarUtcDateTimeRecurrence(
+    int Interval,
+    ICalendarDateRecurrenceFrequency Frequency,
+    int? Count,
+    DateTime? UntilUtc)
 {
     private const int MaxDateTimesPerType = 10_000;
     private const int UtcDateTimeLength = 16;
@@ -81,7 +85,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(int Interval, int
             }
             else
             {
-                throw new NotSupportedException("Only daily UTC recurrence is supported for timed events.");
+                throw new NotSupportedException("This timed recurrence rule contains unsupported parts.");
             }
         }
 
@@ -89,9 +93,15 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(int Interval, int
         {
             throw new InvalidDataException("An iCalendar recurrence rule is missing FREQ.");
         }
-        if (!frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase))
+        var recurrenceFrequency = frequency.ToUpperInvariant() switch
         {
-            throw new NotSupportedException("Only daily UTC recurrence is supported for timed events.");
+            "DAILY" => ICalendarDateRecurrenceFrequency.Daily,
+            "WEEKLY" => ICalendarDateRecurrenceFrequency.Weekly,
+            _ => (ICalendarDateRecurrenceFrequency?)null
+        };
+        if (recurrenceFrequency is null)
+        {
+            throw new NotSupportedException("Only daily and weekly UTC recurrence is supported for timed events.");
         }
         if (count is not null && untilUtc is not null)
         {
@@ -99,12 +109,13 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(int Interval, int
         }
 
         var intervalDays = interval ?? 1;
-        if (intervalDays > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay)
+        var daysPerPeriod = recurrenceFrequency == ICalendarDateRecurrenceFrequency.Weekly ? 7 : 1;
+        if (intervalDays > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay / daysPerPeriod)
         {
-            throw new InvalidDataException("The daily recurrence interval exceeds the supported date range.");
+            throw new InvalidDataException("The recurrence interval exceeds the supported date range.");
         }
 
-        return new ICalendarUtcDateTimeRecurrence(intervalDays, count, untilUtc);
+        return new ICalendarUtcDateTimeRecurrence(intervalDays, recurrenceFrequency.Value, count, untilUtc);
     }
 
     public static IReadOnlySet<DateTime> ReadDates(
@@ -175,7 +186,7 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(int Interval, int
             rangeEndUtc.Kind != DateTimeKind.Utc ||
             rangeEndUtc <= rangeStartUtc)
         {
-            throw new NotSupportedException("Daily recurrence requires a valid UTC event interval and query range.");
+            throw new NotSupportedException("Timed recurrence requires a valid UTC event interval and query range.");
         }
         if (limit < 0)
         {
@@ -184,7 +195,18 @@ internal readonly record struct ICalendarUtcDateTimeRecurrence(int Interval, int
 
         var startTicks = baseInterval.Start.Ticks;
         var durationTicks = baseInterval.EndExclusive.Ticks - startTicks;
-        var stepTicks = (long)Interval * TimeSpan.TicksPerDay;
+        var daysPerPeriod = Frequency switch
+        {
+            ICalendarDateRecurrenceFrequency.Daily => 1L,
+            ICalendarDateRecurrenceFrequency.Weekly => 7L,
+            _ => throw new NotSupportedException("Only daily and weekly UTC recurrence is supported for timed events.")
+        };
+        if (Interval <= 0 ||
+            Interval > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay / daysPerPeriod)
+        {
+            throw new InvalidDataException("The recurrence interval exceeds the supported date range.");
+        }
+        var stepTicks = Interval * daysPerPeriod * TimeSpan.TicksPerDay;
         var rangeStartTicks = rangeStartUtc.Ticks;
         var rangeEndTicks = rangeEndUtc.Ticks;
         if (UntilUtc is { } untilUtc && untilUtc < baseInterval.Start)
