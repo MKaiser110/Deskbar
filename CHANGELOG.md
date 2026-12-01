@@ -11,7 +11,8 @@ All notable changes to Deskbar are documented here.
 - Calendar day results are ordered across accounts with all-day events first, followed by timed events by start instant.
 
 ### Added
-- All-day weekly calendar series recur on the `DTSTART` weekday and support `INTERVAL`, `COUNT`, inclusive `UNTIL`, and date-only `RDATE`/`EXDATE`.
+- All-day weekly calendar series accept `BYDAY` weekday lists that include the `DTSTART` weekday; ordinal values and custom `WKST` remain unsupported.
+- Without `BYDAY`, all-day weekly calendar series recur on the `DTSTART` weekday; weekly series also support `INTERVAL`, `COUNT`, inclusive `UNTIL`, and date-only `RDATE`/`EXDATE`.
 - All-day daily calendar series support `RDATE;VALUE=DATE` additions, deduplicated against rule occurrences and filtered by `EXDATE`.
 - All-day daily calendar series support `EXDATE;VALUE=DATE` exclusions, including multiple dates and properties.
 - All-day daily calendar series can end on an inclusive `UNTIL` date instead of using `COUNT`.

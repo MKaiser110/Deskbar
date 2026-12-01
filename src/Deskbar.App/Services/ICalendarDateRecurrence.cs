@@ -2,7 +2,8 @@ using System.Globalization;
 
 namespace Deskbar.Services;
 
-internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Count, DateOnly? Until)
+internal readonly record struct ICalendarDateRecurrence(
+    long StepDays, bool IsWeekly, byte WeekdayMask, int? Count, DateOnly? Until)
 {
     private const int MaxDatesPerType = 10_000;
 
@@ -30,6 +31,7 @@ internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Coun
         int? interval = null;
         int? count = null;
         DateOnly? until = null;
+        byte? weekdays = null;
         foreach (var part in property.Value.Split(';'))
         {
             var equals = part.IndexOf('=');
@@ -76,6 +78,14 @@ internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Coun
                 }
                 until = end;
             }
+            else if (name.Equals("BYDAY", StringComparison.OrdinalIgnoreCase))
+            {
+                if (weekdays is not null)
+                {
+                    throw new InvalidDataException("An iCalendar recurrence rule has duplicate BYDAY.");
+                }
+                weekdays = ParseWeekdays(value);
+            }
             else
             {
                 throw new NotSupportedException("This iCalendar recurrence rule is not supported.");
@@ -85,17 +95,22 @@ internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Coun
         {
             throw new InvalidDataException("An iCalendar recurrence rule is missing FREQ.");
         }
-        var daysPerStep = frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase) ? 1 :
-            frequency.Equals("WEEKLY", StringComparison.OrdinalIgnoreCase) ? 7 : 0;
+        var isDaily = frequency.Equals("DAILY", StringComparison.OrdinalIgnoreCase);
+        var isWeekly = frequency.Equals("WEEKLY", StringComparison.OrdinalIgnoreCase);
+        var daysPerStep = isDaily ? 1 : isWeekly ? 7 : 0;
         if (daysPerStep == 0)
         {
             throw new NotSupportedException("Only daily and weekly all-day recurrence is supported.");
+        }
+        if (weekdays is not null && !isWeekly)
+        {
+            throw new NotSupportedException("BYDAY is supported only for weekly all-day recurrence.");
         }
         if (count is not null && until is not null)
         {
             throw new InvalidDataException("An iCalendar recurrence cannot use both COUNT and UNTIL.");
         }
-        return new ICalendarDateRecurrence((long)(interval ?? 1) * daysPerStep, count, until);
+        return new ICalendarDateRecurrence((long)(interval ?? 1) * daysPerStep, isWeekly, weekdays ?? 0, count, until);
     }
 
     public static IReadOnlySet<DateOnly> ReadDates(
@@ -159,7 +174,19 @@ internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Coun
         var result = new List<ICalendarEventBaseInterval>();
         var includedStarts = new HashSet<DateOnly>();
         var daysSinceStart = day.DayNumber - startDay.DayNumber;
-        if (daysSinceStart >= 0)
+        var recurrenceStepDays = StepDays;
+        var recurrenceWeekdayMask = WeekdayMask;
+        var recurrenceCount = Count;
+        var recurrenceUntil = Until;
+        if (IsWeekly && WeekdayMask != 0)
+        {
+            if ((WeekdayMask & WeekdayBit(startDay.DayOfWeek)) == 0)
+            {
+                throw new InvalidDataException("A weekly iCalendar recurrence BYDAY must include DTSTART's weekday.");
+            }
+            AddWeeklyOccurrences();
+        }
+        else if (daysSinceStart >= 0)
         {
             var first = daysSinceStart < duration ? 0 : (daysSinceStart - duration) / StepDays + 1;
             var last = daysSinceStart / StepDays;
@@ -220,7 +247,127 @@ internal readonly record struct ICalendarDateRecurrence(long StepDays, int? Coun
                 throw new InvalidDataException("An iCalendar recurrence exceeds the supported date range.", exception);
             }
         }
+
+        void AddWeeklyOccurrences()
+        {
+            if (daysSinceStart < 0)
+            {
+                return;
+            }
+
+            // Weekly periods use the default Monday boundary; explicit WKST remains unsupported.
+            var weekStart = (long)startDay.DayNumber - MondayOffset(startDay.DayOfWeek);
+            var firstDay = Math.Max((long)startDay.DayNumber, (long)day.DayNumber - duration + 1);
+            var firstPeriod = Math.Max(0, (firstDay - weekStart) / recurrenceStepDays);
+            var lastPeriod = ((long)day.DayNumber - weekStart) / recurrenceStepDays;
+            var candidateLimit = limit + (exceptionDates?.Count ?? 0);
+            var candidateCount = 0;
+            var stop = false;
+
+            for (var period = firstPeriod; period <= lastPeriod && !stop; period++)
+            {
+                var periodStart = weekStart + period * recurrenceStepDays;
+                for (var offset = 0; offset < 7; offset++)
+                {
+                    if ((recurrenceWeekdayMask & WeekdayBitForMondayOffset(offset)) == 0)
+                    {
+                        continue;
+                    }
+
+                    var occurrenceNumber = periodStart + offset;
+                    if (occurrenceNumber < firstDay)
+                    {
+                        continue;
+                    }
+                    if (occurrenceNumber > day.DayNumber)
+                    {
+                        break;
+                    }
+
+                    var occurrenceDay = DateOnly.FromDayNumber((int)occurrenceNumber);
+                    if (recurrenceUntil is { } untilDate && occurrenceDay > untilDate)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (recurrenceCount is { } count &&
+                        WeeklyOccurrenceCountThrough(
+                            startDay, weekStart, recurrenceStepDays, recurrenceWeekdayMask, occurrenceNumber) > count)
+                    {
+                        stop = true;
+                        break;
+                    }
+                    if (++candidateCount > candidateLimit)
+                    {
+                        throw new InvalidDataException("The selected day contains too many events.");
+                    }
+
+                    AddOccurrence(occurrenceDay);
+                }
+            }
+        }
     }
+
+    private static byte ParseWeekdays(string value)
+    {
+        byte mask = 0;
+        foreach (var day in value.Split(','))
+        {
+            var parsedDay = day.ToUpperInvariant() switch
+            {
+                "MO" => DayOfWeek.Monday,
+                "TU" => DayOfWeek.Tuesday,
+                "WE" => DayOfWeek.Wednesday,
+                "TH" => DayOfWeek.Thursday,
+                "FR" => DayOfWeek.Friday,
+                "SA" => DayOfWeek.Saturday,
+                "SU" => DayOfWeek.Sunday,
+                _ => throw new InvalidDataException("An all-day weekly BYDAY value is invalid.")
+            };
+            var bit = WeekdayBit(parsedDay);
+            if ((mask & bit) != 0)
+            {
+                throw new InvalidDataException("An all-day weekly BYDAY value contains a duplicate weekday.");
+            }
+            mask |= bit;
+        }
+        return mask;
+    }
+
+    private static long WeeklyOccurrenceCountThrough(
+        DateOnly startDay, long weekStart, long stepDays, byte weekdayMask, long occurrenceNumber)
+    {
+        var firstOffset = (int)(startDay.DayNumber - weekStart);
+        var period = (occurrenceNumber - weekStart) / stepDays;
+        var occurrenceOffset = (int)(occurrenceNumber - (weekStart + period * stepDays));
+        if (period == 0)
+        {
+            return CountWeekdays(weekdayMask, firstOffset, occurrenceOffset);
+        }
+
+        var firstWeekCount = CountWeekdays(weekdayMask, firstOffset, 6);
+        var fullWeekCount = CountWeekdays(weekdayMask, 0, 6);
+        return firstWeekCount + (period - 1) * fullWeekCount + CountWeekdays(weekdayMask, 0, occurrenceOffset);
+    }
+
+    private static int CountWeekdays(byte weekdayMask, int firstOffset, int lastOffset)
+    {
+        var count = 0;
+        for (var offset = firstOffset; offset <= lastOffset; offset++)
+        {
+            if ((weekdayMask & WeekdayBitForMondayOffset(offset)) != 0)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static int MondayOffset(DayOfWeek day) => ((int)day + 6) % 7;
+
+    private static byte WeekdayBitForMondayOffset(int offset) => (byte)(1 << ((offset + 1) % 7));
+
+    private static byte WeekdayBit(DayOfWeek day) => (byte)(1 << (int)day);
 
     private static int PositiveInteger(string value)
     {
