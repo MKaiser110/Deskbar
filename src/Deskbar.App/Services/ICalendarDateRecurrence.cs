@@ -1080,7 +1080,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return months.ToArray();
     }
 
-    private static int[] ParseSetPositions(string value)
+    internal static int[] ParseSetPositions(string value)
     {
         var positions = new List<int>();
         var seen = new HashSet<int>();
@@ -1294,7 +1294,7 @@ internal readonly record struct ICalendarDateRecurrence(
             daysBeforeStart;
     }
 
-    private static uint MonthlySetPositionMask(uint matchingDays, int daysInMonth, int[] positions)
+    internal static uint MonthlySetPositionMask(uint matchingDays, int daysInMonth, int[] positions)
     {
         Span<int> occurrenceDays = stackalloc int[31];
         var occurrenceCount = 0;
@@ -1318,7 +1318,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return selectedDays;
     }
 
-    private static int CountMonthlySetPositionMatches(
+    internal static int CountMonthlySetPositionMatches(
         int year, int month, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays, int defaultDay,
         int[] positions, int firstDay, int lastDay)
     {
@@ -1357,7 +1357,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return matchingDays & weekdayMask;
     }
 
-    private static bool MatchesYearlySetPosition(
+    internal static bool MatchesYearlySetPosition(
         int year, int[] months, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
         int defaultDay, bool byMonthSpecified, int[] positions, DateOnly target)
     {
@@ -1369,7 +1369,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return selectedDays[target.DayOfYear - 1];
     }
 
-    private static int FillYearlyCandidateDays(
+    internal static int FillYearlyCandidateDays(
         int year, int[] months, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
         int defaultDay, bool byMonthSpecified, Span<int> candidateDays)
     {
@@ -1390,7 +1390,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return candidateCount;
     }
 
-    private static void SelectYearlySetPositionDays(
+    internal static void SelectYearlySetPositionDays(
         ReadOnlySpan<int> candidateDays, int[] positions, Span<bool> selectedDays)
     {
         selectedDays.Clear();
@@ -1581,7 +1581,7 @@ internal readonly record struct ICalendarDateRecurrence(
             daysBeforeStart;
     }
 
-    private static int[] BuildMonthlySetPositionCountPrefix(
+    internal static int[] BuildMonthlySetPositionCountPrefix(
         long startMonthIndex, int interval, int[]? monthDays, ICalendarRecurrenceByDay[]? weekdays,
         int defaultDay, int[] positions)
     {
@@ -1601,7 +1601,7 @@ internal readonly record struct ICalendarDateRecurrence(
         return prefix;
     }
 
-    private static long MonthlySetPositionOccurrenceCountThrough(
+    internal static long MonthlySetPositionOccurrenceCountThrough(
         long period, int dayOfMonth, long startMonthIndex, int interval, int[]? monthDays,
         ICalendarRecurrenceByDay[]? weekdays, int defaultDay, int[] positions, int[] prefix,
         int daysBeforeStart)
